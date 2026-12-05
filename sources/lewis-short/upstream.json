@@ -1,0 +1,110 @@
+{
+  "repository": "https://github.com/helmadik/LewisShortLogeion",
+  "revision": "8678954c11d2d0458aa6c293e943c0bebc6a8bcc",
+  "files": {
+    "LewisShortauthorsworks.txt": {
+      "git_blob_sha1": "8d37ce1e231419882149fa2442d340b8a421d619",
+      "bytes": 28322
+    },
+    "README.md": {
+      "git_blob_sha1": "63a1c1a766f9174bf8d27a3687a93b21224eb15b",
+      "bytes": 1813
+    },
+    "latindico01.xml": {
+      "git_blob_sha1": "d600f2ca484bb7d13f0271a913521217b21cd3e8",
+      "bytes": 7963585
+    },
+    "latindico02.xml": {
+      "git_blob_sha1": "7dbd6adc85c667f47b7c1fd89ca31027ccfd5d74",
+      "bytes": 1588245
+    },
+    "latindico03.xml": {
+      "git_blob_sha1": "5962c93c1c5da664b96823563531c8d73b8536e4",
+      "bytes": 10286538
+    },
+    "latindico04.xml": {
+      "git_blob_sha1": "df8e630af23973e0637c7746bdaf13881f12d080",
+      "bytes": 4611923
+    },
+    "latindico05.xml": {
+      "git_blob_sha1": "969bf48207b2dde77ff8c1de792457ab0bce23f6",
+      "bytes": 3669872
+    },
+    "latindico06.xml": {
+      "git_blob_sha1": "724f0841892801dff3e85205420fa6577fff57fe",
+      "bytes": 3321611
+    },
+    "latindico07.xml": {
+      "git_blob_sha1": "636b0e2a6a7f01f5fa3aeaed455986d0174e6d49",
+      "bytes": 1327589
+    },
+    "latindico08.xml": {
+      "git_blob_sha1": "e7227252f656ae7edcd27b9921c72adb17fb561a",
+      "bytes": 1593030
+    },
+    "latindico09.xml": {
+      "git_blob_sha1": "ca34f4973e44288deb258fd73c5bf1d204743367",
+      "bytes": 5972610
+    },
+    "latindico11.xml": {
+      "git_blob_sha1": "7e06a833fc7618fd9fe60ecf6d5355d03ae6ecb9",
+      "bytes": 14882
+    },
+    "latindico12.xml": {
+      "git_blob_sha1": "7f272c8bacad6787bc8ad42d764f3f5223eae4f5",
+      "bytes": 2770967
+    },
+    "latindico13.xml": {
+      "git_blob_sha1": "72a2e0211a1155fafd55bb0a07e5c1c287ddc83a",
+      "bytes": 3586834
+    },
+    "latindico14.xml": {
+      "git_blob_sha1": "acbef69dd418d0e7616d461de44c7d23c0b748c2",
+      "bytes": 1821553
+    },
+    "latindico15.xml": {
+      "git_blob_sha1": "adc9725d9dcdbc8db0c65db771df01e3fb01b19d",
+      "bytes": 2176425
+    },
+    "latindico16.xml": {
+      "git_blob_sha1": "70fe9e268a02120b605f6fcde4381b7773bcd92a",
+      "bytes": 8451266
+    },
+    "latindico17.xml": {
+      "git_blob_sha1": "c0d55b860f1cc49bda5a1c1a5e3536b59886a586",
+      "bytes": 823664
+    },
+    "latindico18.xml": {
+      "git_blob_sha1": "c2c818d7cec08e6f1512abb82fc7949be1e8231d",
+      "bytes": 3565452
+    },
+    "latindico19.xml": {
+      "git_blob_sha1": "2558d814e8041768733ed02610556d6ae1f7f223",
+      "bytes": 8765590
+    },
+    "latindico20.xml": {
+      "git_blob_sha1": "7af856c01f7f2221cf3cf8f14377f30bdcba8f53",
+      "bytes": 3728949
+    },
+    "latindico21.xml": {
+      "git_blob_sha1": "8c17bf40cced174af73814dfa33b1ab66ecfe567",
+      "bytes": 987051
+    },
+    "latindico22.xml": {
+      "git_blob_sha1": "0ed2ba1113391e24be9fb6df21fb6fb631321139",
+      "bytes": 2691119
+    },
+    "latindico23.xml": {
+      "git_blob_sha1": "0e1a615cd9c6f6bfe33c541f2831208c2006ee01",
+      "bytes": 36161
+    },
+    "latindico24.xml": {
+      "git_blob_sha1": "4d54757c44dc560f9e7358e38c667ae95507f61e",
+      "bytes": 6561
+    },
+    "latindico25.xml": {
+      "git_blob_sha1": "da3af540e727696d0422448756cf45610f0b79c9",
+      "bytes": 63146
+    }
+  }
+}

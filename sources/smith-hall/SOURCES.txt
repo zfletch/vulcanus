@@ -1,0 +1,17 @@
+William Smith and Theophilus D. Hall, A Copious and Critical English-Latin Dictionary,
+1871-copyright text. The main scan bears an American Book Company title
+page and Harper & Brothers' 1871 copyright. Its Internet Archive catalogue
+attributes the publication to Harper & Brothers. Nikita Murzintcev compiled
+the digital source from the Distributed Proofreaders transcription. The publisher designates the edition public
+domain and distributes the repository under CC0 1.0. See LICENSE.upstream and RIGHTS.md.
+https://latin-dict.github.io/dictionaries/SmithHall1871.html
+https://github.com/latin-dict/SmithHall1871/releases/tag/v0.2
+https://archive.org/details/copiouscriticale00smit
+
+Staging package for Vulcanus. Editorial review status is per article. Entry-level
+image review records AI comparison with a facsimile. Locus review covers only
+the named passages. Facsimile links identify the indexed starting page.
+See the edition's canonical JSONL, editorial audit and verification report for
+the source markup, corrections, evidence and unresolved readings. Unplaced
+fragments in the full package are listed in provisional-fragments.jsonl.
+Proposed placements are explicitly identified after the proposed parent article.

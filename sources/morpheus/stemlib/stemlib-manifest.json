@@ -1,0 +1,786 @@
+{
+  "schema": 1,
+  "dataset": "alpheios",
+  "revision": "4632415fe93c85e9fdca47a0c5a13f31385f0023",
+  "subset": "runtime",
+  "languages": [
+    "grc"
+  ],
+  "files": [
+    {
+      "path": "Greek/derivs/indices/derivind",
+      "size": 5993,
+      "sha256": "dcc7dbc28412edddaec2f034f0b7749becb09b1876d8ffb7ed2a1320249baf5b"
+    },
+    {
+      "path": "Greek/endtables/indices/nendind",
+      "size": 35165,
+      "sha256": "d735e603d2b4dd0fca3f45b815935205bfd0fda6b387988838d492d8a4c44d37"
+    },
+    {
+      "path": "Greek/endtables/indices/vbendind",
+      "size": 79291,
+      "sha256": "27e6c4da02e2402f733708f48bed32dc337369f73efdeb91d5912da6648c4185"
+    },
+    {
+      "path": "Greek/endtables/out/a_hs.out",
+      "size": 1400,
+      "sha256": "5dbeecff8cec802b1517421a254624bd623241ff68adcbe4ce6ab88cb07cfd05"
+    },
+    {
+      "path": "Greek/endtables/out/ah_ahs.out",
+      "size": 3241,
+      "sha256": "2ebc028dd7a1b510815d6240053dcbbf0f11acdb0d37d576dad3867571837a0a"
+    },
+    {
+      "path": "Greek/endtables/out/ajw_pr.out",
+      "size": 43623,
+      "sha256": "839379086411f9a3876cff6cfc96f049241e892e4e67dd439f85d6888fcfbc39"
+    },
+    {
+      "path": "Greek/endtables/out/ami_aor.out",
+      "size": 20288,
+      "sha256": "5da14702473ca59d443c82b7be8da00ee0372afaedb9ce2b3029443e4df3c673"
+    },
+    {
+      "path": "Greek/endtables/out/ami_pr.out",
+      "size": 17688,
+      "sha256": "bfb76956410af8024377089e1b9e47d5f5273252d0041df3f693a72c91dc2fcb"
+    },
+    {
+      "path": "Greek/endtables/out/ami_short.out",
+      "size": 11578,
+      "sha256": "ea7172d51e02751a53624439c98464a177dc328b797f6de402f1643eac04a76e"
+    },
+    {
+      "path": "Greek/endtables/out/aor1.out",
+      "size": 14020,
+      "sha256": "da848c532c696502b645a4ea6ee0a7c4a280b0db247dd4fe92afda2243513fa0"
+    },
+    {
+      "path": "Greek/endtables/out/aor2.out",
+      "size": 16063,
+      "sha256": "5a53afa91c28960fffe0845b7027e8748d194718c7f2635d402e90fc4ac8c00d"
+    },
+    {
+      "path": "Greek/endtables/out/aor2_pass.out",
+      "size": 19768,
+      "sha256": "e14950225376818d21010b200ab2771d288b0d557843c89fda7f66198d6f5c76"
+    },
+    {
+      "path": "Greek/endtables/out/aor_pass.out",
+      "size": 14828,
+      "sha256": "c5e473a76e19c831116da90f15715dc9f3949bba5b8df60d3c38faacb6477ef0"
+    },
+    {
+      "path": "Greek/endtables/out/aos_aou.out",
+      "size": 557,
+      "sha256": "373cd46f9fa4a1795d4fe382b10f5e37ba2129d145b52939b05ae515230fde78"
+    },
+    {
+      "path": "Greek/endtables/out/ar_atos.out",
+      "size": 1205,
+      "sha256": "782bd2ff47c31282ebe18713be2bf9d1e510fceba5fd670d0000fe47c8dbff60"
+    },
+    {
+      "path": "Greek/endtables/out/art_adj.out",
+      "size": 3788,
+      "sha256": "06820b0a6c109ffb57f2b8364eb71f9bdc5da24ea581b903e4c2df4dd0892a84"
+    },
+    {
+      "path": "Greek/endtables/out/as_aina_an.out",
+      "size": 2803,
+      "sha256": "fd6db27493b1bcbfa2d97bae7d005a02328ca8725236ab5eeb1cea55ef52cb60"
+    },
+    {
+      "path": "Greek/endtables/out/as_antos.out",
+      "size": 1457,
+      "sha256": "b0f3c51d516a6f9f29e11d9c102397f54f9431d90f796347a18b85d4d4a44fd9"
+    },
+    {
+      "path": "Greek/endtables/out/as_aos.out",
+      "size": 3473,
+      "sha256": "47892488fbebad5e1f12217daa6abe9ad3aa7ba086c137e08d02d27ce632eeb4"
+    },
+    {
+      "path": "Greek/endtables/out/as_asa_an.out",
+      "size": 3720,
+      "sha256": "3ab3585bd926cdf96b85027a8b15a3544318651f80c0faefae45ee9b0af80753"
+    },
+    {
+      "path": "Greek/endtables/out/as_atos.out",
+      "size": 2465,
+      "sha256": "10966594479b2fcb153f1a14409b8bac7c90567a52fbd57de7c94fd65eff912e"
+    },
+    {
+      "path": "Greek/endtables/out/ath_h_aor.out",
+      "size": 18663,
+      "sha256": "59b41641d6aa02ecfcaa08f150b0d4e3242a8cc951d8e747d3137d2a012d154e"
+    },
+    {
+      "path": "Greek/endtables/out/ath_primary.out",
+      "size": 12423,
+      "sha256": "1589703f334dc4f85f40b994a1fb1cacb9b181aa400b5b39dc31e7510b9dfa69"
+    },
+    {
+      "path": "Greek/endtables/out/ath_secondary.out",
+      "size": 7418,
+      "sha256": "2c2ecee8c5f2152c59c55023acd3c4a8b07a65b9245aab67eb666ceb49c83d1e"
+    },
+    {
+      "path": "Greek/endtables/out/ath_u_aor.out",
+      "size": 10343,
+      "sha256": "8652d646c3eb92a0aa46103f4cf5d6d411b8beb99985d4aebb857f3fe17239a1"
+    },
+    {
+      "path": "Greek/endtables/out/ath_w_aor.out",
+      "size": 10603,
+      "sha256": "7392137b7a844302729c1e2f3f0b00575f30fcb7c550699f3dc563e28fa8a7e7"
+    },
+    {
+      "path": "Greek/endtables/out/aw_fut.out",
+      "size": 35368,
+      "sha256": "222e028877c079c0286ca6ee7ba2d00d9d41811e127df927ada430a2dbaf213c"
+    },
+    {
+      "path": "Greek/endtables/out/aw_pr.out",
+      "size": 54283,
+      "sha256": "73761397db19a552a723250cdae0e15c7c36461760c3a2b2d6f7f868979887dd"
+    },
+    {
+      "path": "Greek/endtables/out/c_ggos.out",
+      "size": 1205,
+      "sha256": "879eac7f07b8182d5879b79e533edfa61335345673fa330301769f068ecbb503"
+    },
+    {
+      "path": "Greek/endtables/out/c_gos.out",
+      "size": 1205,
+      "sha256": "9ba9882ae08a6f8cfe3318661dab071c5d613e26000933d546703446297a4d4a"
+    },
+    {
+      "path": "Greek/endtables/out/c_kos.out",
+      "size": 1205,
+      "sha256": "4ba2263ef8b34a20c55a0127cc4dc308867710d54ba84f49b821cbe2c2983942"
+    },
+    {
+      "path": "Greek/endtables/out/c_ktos.out",
+      "size": 1268,
+      "sha256": "21a214d985430873529e8d276aa2d573f28f9126925764bbfc3453dcb96c261f"
+    },
+    {
+      "path": "Greek/endtables/out/c_xos.out",
+      "size": 1205,
+      "sha256": "d36fc7a7f44287daaa151ff07926509e3e6cfd92a37e81bd31db21071a66f14e"
+    },
+    {
+      "path": "Greek/endtables/out/eh_ehs.out",
+      "size": 2753,
+      "sha256": "8eab07a4f71a89627b005171187532648be5c5f7f993dc5a172990244449c2ce"
+    },
+    {
+      "path": "Greek/endtables/out/ehs_eou.out",
+      "size": 3241,
+      "sha256": "3a96f2c726cbd58b96f8d022423f4b7d7f03d6b204e76a41a594ce9f0a0919e7"
+    },
+    {
+      "path": "Greek/endtables/out/eis_enos.out",
+      "size": 1205,
+      "sha256": "5af2dc5484f5dd7e7fcc2e927cd829e6e3dfa6aa9ce2832235ff1925ecd2e2cc"
+    },
+    {
+      "path": "Greek/endtables/out/eis_essa.out",
+      "size": 2803,
+      "sha256": "92dde412fcd65e5387a5400c7b827fa2f932d787454b83f01f9bd83eafe98243"
+    },
+    {
+      "path": "Greek/endtables/out/emi_aor.out",
+      "size": 18338,
+      "sha256": "e70164b4d5e729c3b6f08e22302577c565349d85e6a7f2cb85c2b10062768f56"
+    },
+    {
+      "path": "Greek/endtables/out/emi_pr.out",
+      "size": 14893,
+      "sha256": "1845e89b904b58a0ef6d4fbd521f1c0e4d92db3eba9319fd10f27b1b010434eb"
+    },
+    {
+      "path": "Greek/endtables/out/eos_eh_eon.out",
+      "size": 9143,
+      "sha256": "c652c87d42cd8f8dc11a1e41c8178379d9ea2188fcb33ffdb3494e31f77b7afa"
+    },
+    {
+      "path": "Greek/endtables/out/eos_eou.out",
+      "size": 3729,
+      "sha256": "56361dee9d33b8cedea8197f440e67c5f7f9a577aa2626d282f8071ab5e815ab"
+    },
+    {
+      "path": "Greek/endtables/out/eus_ews.out",
+      "size": 3473,
+      "sha256": "e070d40636e44d21dab21cc882d34a92bb4dbe67cef43db008cb19d5e2084714"
+    },
+    {
+      "path": "Greek/endtables/out/evw_pr.out",
+      "size": 21783,
+      "sha256": "dd5fddd67a5942d485927a35ec06399d8f83897e0140b8851d20c68cd9d82cee"
+    },
+    {
+      "path": "Greek/endtables/out/ew_fut.out",
+      "size": 31468,
+      "sha256": "d90101377c37664ebb5167b1ef1547562492155bb4ca0779348b4078f9cb43bd"
+    },
+    {
+      "path": "Greek/endtables/out/ew_pr.out",
+      "size": 47328,
+      "sha256": "f410c843fb08c8db455ca1e3846e3c0a2ecdad02af694666b22e31cdd3f60cfc"
+    },
+    {
+      "path": "Greek/endtables/out/ewn_ewnos.out",
+      "size": 1205,
+      "sha256": "af53378c36b4fb5023c228edaaecc6b4183d29a0cb3d15b906ff9e2632b511dd"
+    },
+    {
+      "path": "Greek/endtables/out/fut_perf.out",
+      "size": 10148,
+      "sha256": "fee3b879ce338982c39aeb0d9833d75eb750a2e28c31cc6eed051d477b9f9ac6"
+    },
+    {
+      "path": "Greek/endtables/out/gc_gos.out",
+      "size": 1205,
+      "sha256": "7b0fd02b1b5cf3c51d06e1f5b64265fb2cf4ce5a23ee44da3b77e6aaf1986eca"
+    },
+    {
+      "path": "Greek/endtables/out/h_hs.out",
+      "size": 1632,
+      "sha256": "178e834dc3ab558ec53a7b35335425dc314fc1f6c55b6c6df054f4a2160a8312"
+    },
+    {
+      "path": "Greek/endtables/out/hc_ekos.out",
+      "size": 1205,
+      "sha256": "a83a6448413f972053652a12c5b6e1bb753a0ec8118b65a7aa137698485a4e58"
+    },
+    {
+      "path": "Greek/endtables/out/heis_hessa.out",
+      "size": 6118,
+      "sha256": "16d4fe291bde63fa67bcf9ec9a0a68fe46ed7acf5dfc4deaa451372f99aa89c2"
+    },
+    {
+      "path": "Greek/endtables/out/hn_eina_en.out",
+      "size": 2803,
+      "sha256": "a60d19d9a9db26807b76833840d356851aa9c82125c5e63bba5bf23ba8126e36"
+    },
+    {
+      "path": "Greek/endtables/out/hn_enos.out",
+      "size": 1268,
+      "sha256": "f469ae2095bb511754d258ad5dae371ca65b262ceeef8f374b9d85de6a117c1d"
+    },
+    {
+      "path": "Greek/endtables/out/hr_eros.out",
+      "size": 1583,
+      "sha256": "29c2eb2330956fc3da415097e27d49ddf31353ddce2cd4d42bcde940f462fd04"
+    },
+    {
+      "path": "Greek/endtables/out/hr_ros.out",
+      "size": 638,
+      "sha256": "b6f50166e23cfd1c487df7e9eb198be389c881c8d3b5403d5a0686d1a9ab2a0b"
+    },
+    {
+      "path": "Greek/endtables/out/hs_eos.out",
+      "size": 3158,
+      "sha256": "669f8f8d8a4f93b0211c0f4fcd61f97411feb31784763d015a952892bd721271"
+    },
+    {
+      "path": "Greek/endtables/out/hs_es.out",
+      "size": 9032,
+      "sha256": "8f9b7efaf0afd1edde0f06edea01bd27d9cedf1d396ae48c1088c0fd5eb613ff"
+    },
+    {
+      "path": "Greek/endtables/out/hs_ou.out",
+      "size": 2212,
+      "sha256": "d60f0f903de186bc13ddc1d3b52ac2b5a4180ab73d0ca1e652cf96158a0240e0"
+    },
+    {
+      "path": "Greek/endtables/out/irreg_mi.out",
+      "size": 12423,
+      "sha256": "1589703f334dc4f85f40b994a1fb1cacb9b181aa400b5b39dc31e7510b9dfa69"
+    },
+    {
+      "path": "Greek/endtables/out/is_ews.out",
+      "size": 4796,
+      "sha256": "77c1f97f404ea4e5504d5a189a31d18c00b95db9553d6d781ba87623c7d0702d"
+    },
+    {
+      "path": "Greek/endtables/out/is_iCdos.out",
+      "size": 1457,
+      "sha256": "6ad8bb726a723bf29b832f3c2bbc8ca3e8f5134f17cbb6385c3458278a0fdf8c"
+    },
+    {
+      "path": "Greek/endtables/out/is_idos.out",
+      "size": 1583,
+      "sha256": "8284358ab255e0bc600da82d544492deca847585743e1c0b85ed4f0177a2da5d"
+    },
+    {
+      "path": "Greek/endtables/out/is_idos_adj.out",
+      "size": 1736,
+      "sha256": "db53bae3ee0114c18e0961dda852416cd26bdf0be1097088b68a863ecff66404"
+    },
+    {
+      "path": "Greek/endtables/out/is_itos.out",
+      "size": 1394,
+      "sha256": "7514133152de70aed0bf21fd0a8f5dc31ac67565fff4a47497cc0afcae159570"
+    },
+    {
+      "path": "Greek/endtables/out/is_itos_adj.out",
+      "size": 1352,
+      "sha256": "499ffc3b6e3b8ef8761259a82489769b37639c8e66315e16421f8e76fc0c7683"
+    },
+    {
+      "path": "Greek/endtables/out/klehs_kleous.out",
+      "size": 1898,
+      "sha256": "5aece99e52e106d8a2e92c232132005936bb41d684b171b71e8c11247be81a23"
+    },
+    {
+      "path": "Greek/endtables/out/ma_matos.out",
+      "size": 1205,
+      "sha256": "0a10bc2f7f9724d05fdce9c544b9e76d508cd9d1df818e75441271193998f63f"
+    },
+    {
+      "path": "Greek/endtables/out/n_nos.out",
+      "size": 1205,
+      "sha256": "0aa08fea1ad1c3dea5575fd73385cb1cd1bb1018a646fe4c828ca34db85ee41f"
+    },
+    {
+      "path": "Greek/endtables/out/n_nos_adj.out",
+      "size": 1178,
+      "sha256": "bf059870edc4105a56c9faacf8fbfa83601eaf31f78b094a75df36707cb3741b"
+    },
+    {
+      "path": "Greek/endtables/out/n_ntos.out",
+      "size": 1205,
+      "sha256": "072e99c89c278751e15c5983c1e172e7d1ee20129666d4a8db1faa0cc25f443f"
+    },
+    {
+      "path": "Greek/endtables/out/oeis_oentos.out",
+      "size": 3851,
+      "sha256": "1539f89cdc21bf872fd2a4577b05da34f3e58c71864c9f49d366e5db50e7dac4"
+    },
+    {
+      "path": "Greek/endtables/out/oeis_oessa.out",
+      "size": 12553,
+      "sha256": "a34900913b947016e5260c82703a5636253e32cc77a851a85b1c3597adfe62e2"
+    },
+    {
+      "path": "Greek/endtables/out/omi_aor.out",
+      "size": 16323,
+      "sha256": "4c0851527cf7af98791c8e50d5dbf7f7c06ace36639396a5a9055beb7c434d83"
+    },
+    {
+      "path": "Greek/endtables/out/omi_pr.out",
+      "size": 17948,
+      "sha256": "67b0a089f3a4385e36108395fcf9596d9ffb8ad55d816ab4bad82fa93399552a"
+    },
+    {
+      "path": "Greek/endtables/out/oos_oh_oon.out",
+      "size": 6749,
+      "sha256": "09ac2e944a9dff40c580d7c927ba1bc51b3018bc830c5e333b489cac3746cb7a"
+    },
+    {
+      "path": "Greek/endtables/out/oos_oon.out",
+      "size": 4808,
+      "sha256": "73ccd41efcb7bc90e0f7ed7025f55d6ee8f8765f8ea51cf686b1b2f1fbc93f0f"
+    },
+    {
+      "path": "Greek/endtables/out/oos_oou.out",
+      "size": 2143,
+      "sha256": "51d5df1696dd00cfeaf5e566fa4122d46464852f8cc62e60901d359a21b53eea"
+    },
+    {
+      "path": "Greek/endtables/out/os_h_on.out",
+      "size": 15254,
+      "sha256": "54ff6a2f4007433325f3fd7641c51730729ee845f65b6231e2dd71df8d6b7730"
+    },
+    {
+      "path": "Greek/endtables/out/os_on.out",
+      "size": 13427,
+      "sha256": "ce2b0fcd5e8f97ed295d17a39abe9e8694a1332a18ef01ae3dc6a7d4fae901fc"
+    },
+    {
+      "path": "Greek/endtables/out/os_ou.out",
+      "size": 1228,
+      "sha256": "e95c79fbc88d153fa109e846753312c1b749ef36a5fba3be1cb0e46dc6faa38d"
+    },
+    {
+      "path": "Greek/endtables/out/ous_ontos.out",
+      "size": 1331,
+      "sha256": "6e8c7f181f616581bcdfd4d888c60d93b58d844f37d42c9d71c4ffb049b07cb8"
+    },
+    {
+      "path": "Greek/endtables/out/ow_pr.out",
+      "size": 38813,
+      "sha256": "406c9a14744f54bf981055c6130c98065fe4071aa56124b81ba51acbce1a738e"
+    },
+    {
+      "path": "Greek/endtables/out/perf2_act.out",
+      "size": 8653,
+      "sha256": "292a02321a29b99fda3a6d7333b2f58f2c7eed1ecc39292baf697352c97d3ef0"
+    },
+    {
+      "path": "Greek/endtables/out/perf_act.out",
+      "size": 7758,
+      "sha256": "244dbe92884ea247cbfc227359d5381d1253a677343449ddb17ab7e64ea58bfc"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_d.out",
+      "size": 8588,
+      "sha256": "ed98248e35707d35abc4f7d4e8e97615f577829f3703a661d300aa5a08c8ef92"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_g.out",
+      "size": 4558,
+      "sha256": "613ba5fc8839605dbb4a56c83323db83f381cc253ccc6c66ce3ccddb5915436a"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_gg.out",
+      "size": 4428,
+      "sha256": "09b6cf0264b41bb1c0a01c31b544609409bae10750ac2eb2b46406d6a37f2be8"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_gx.out",
+      "size": 4428,
+      "sha256": "2de4b6ca57de9497ce25788ea6198ee28eb10cd23a1c1c0615a062f83a94c43a"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_l.out",
+      "size": 4428,
+      "sha256": "48ef0ef77e658bf201e6b4dc6de097953c5a90d3f842c4127874c5adfe439f65"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_mp.out",
+      "size": 4428,
+      "sha256": "6de2f2946a0b9ea73fa5d1390bf3cf70e16327952acdabce6fc22d26bfb172d0"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_n.out",
+      "size": 4428,
+      "sha256": "8ebbb07a340731ca00c57949aa4b99e8d766b1e05067fd18bb6e924acc248be8"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_p.out",
+      "size": 4558,
+      "sha256": "db01e15a41fa8d7a5ba5421c90c2529a26156d5b2dc06497710b7afd695ac84f"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_r.out",
+      "size": 4558,
+      "sha256": "2ed93ce5f36ac189b02a4845be8f042586fbe142106a4fe4426036d1d52942c0"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_s.out",
+      "size": 4428,
+      "sha256": "fda3ea4c4685521d5663e7e777f8f8cfbb3ee2d87708a08f00e39084b10961ba"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_un.out",
+      "size": 4428,
+      "sha256": "cd978df3b670eb1acde580679f6ebfdb3306227d13e7699442574d94e83735b0"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_v.out",
+      "size": 4428,
+      "sha256": "bacf359bc90aa80c2a2f93ef07dc7c9158639ed087168288dc9079084b636a14"
+    },
+    {
+      "path": "Greek/endtables/out/perfp_vow.out",
+      "size": 4658,
+      "sha256": "dadd413e09af5e70e300ee112c046342c07856b285e9e2f74e7473f956639637"
+    },
+    {
+      "path": "Greek/endtables/out/pous_podos.out",
+      "size": 1698,
+      "sha256": "981ad96c822144c7c852a3325a4ef7ee6a6045857e35bfa934f74c923781b939"
+    },
+    {
+      "path": "Greek/endtables/out/qric_trixos.out",
+      "size": 1142,
+      "sha256": "fb1771c462d920cf3e927f1db5d18c0a7440bf99f84f634d3d6c7d1fa699e0c6"
+    },
+    {
+      "path": "Greek/endtables/out/r_ros.out",
+      "size": 1331,
+      "sha256": "c3045abb17295489e57b0b77c0dba0e1e1af726d024e55722a0296d3f3583fdd"
+    },
+    {
+      "path": "Greek/endtables/out/r_rtos.out",
+      "size": 1205,
+      "sha256": "624167a245774883add1705a07e1d7eadc49950bce559202a043fee22def3345"
+    },
+    {
+      "path": "Greek/endtables/out/r_tos.out",
+      "size": 1016,
+      "sha256": "f648e54734657786508b992f7c6f65a1803db87d196f2166a19c621be94f60cf"
+    },
+    {
+      "path": "Greek/endtables/out/reg_fut.out",
+      "size": 31132,
+      "sha256": "7163d409d169de53d3be4eee1e5da7a6be2780e2e2679c820b8d3631eae206a6"
+    },
+    {
+      "path": "Greek/endtables/out/s_dos.out",
+      "size": 1646,
+      "sha256": "93a3bd2f57a6bc750895c335eab7521adc067eef34ef898666b678cf0e357479"
+    },
+    {
+      "path": "Greek/endtables/out/s_nos.out",
+      "size": 1205,
+      "sha256": "604151a7ca647361f71417fdf7e8e2f0a2f4d071147854f465b1c988b7dc32ec"
+    },
+    {
+      "path": "Greek/endtables/out/s_ntos.out",
+      "size": 1205,
+      "sha256": "0de227b3bd3a537cd1ed14d92c5193c95b9af32bb9fac3bb1da7bc104cbab26e"
+    },
+    {
+      "path": "Greek/endtables/out/s_os.out",
+      "size": 1268,
+      "sha256": "56cb240f3122951f247ec03737540de26a807a9d98a10454c1c66658238a4983"
+    },
+    {
+      "path": "Greek/endtables/out/s_qos.out",
+      "size": 1268,
+      "sha256": "d112cc55e027df69a6e0395dd1d8631d92db914774fbbb2aa8a6f3f0a5fae361"
+    },
+    {
+      "path": "Greek/endtables/out/s_ros.out",
+      "size": 1268,
+      "sha256": "7b20ab82c844a0e0f1ff7e781fe202dea4993afecd5d910b0d6f3e792aa0c8c6"
+    },
+    {
+      "path": "Greek/endtables/out/s_tos.out",
+      "size": 1205,
+      "sha256": "b72f68f3dd170118f781e0e1adcae31717b5b13f089997ec5e63fad6ecc2affc"
+    },
+    {
+      "path": "Greek/endtables/out/t_tos.out",
+      "size": 1205,
+      "sha256": "525e79bf7fdaf4b49b655d7611418e884e4f871184906378568ed4771fb0d79a"
+    },
+    {
+      "path": "Greek/endtables/out/uLs_uos.out",
+      "size": 1331,
+      "sha256": "aec603733a94df8010c760b3eb0ef903c9dae95859aa63969ccfdff2ba25f875"
+    },
+    {
+      "path": "Greek/endtables/out/umi_pr.out",
+      "size": 14763,
+      "sha256": "e21e2f277880c9cf7ffc0239ac714984a03aa6d43f0739a908ef3c8c0f4576c7"
+    },
+    {
+      "path": "Greek/endtables/out/us_eia_u.out",
+      "size": 7418,
+      "sha256": "71a0c23b418d811c45a03834ba1fd55ec67ee45e9f1a122682de49790c954c47"
+    },
+    {
+      "path": "Greek/endtables/out/us_ews.out",
+      "size": 2654,
+      "sha256": "963e05fbb0848ffa2488646ef804d48aaa2ba834e7464c58954c9d9c4d42677b"
+    },
+    {
+      "path": "Greek/endtables/out/us_u.out",
+      "size": 3973,
+      "sha256": "e36f5c38a035ef78db7d041762187c3e09ed2af99e8b9f315a9370f33bb33d1e"
+    },
+    {
+      "path": "Greek/endtables/out/us_uos.out",
+      "size": 1457,
+      "sha256": "802c7a09e4a017218294f68de5d446876c9a1056622efd47c87c95075ef51aa6"
+    },
+    {
+      "path": "Greek/endtables/out/verb_adj1.out",
+      "size": 1268,
+      "sha256": "e891b7d89f135ae016779d468e7441554457bd5a56dd31eeffe35560cc9b2280"
+    },
+    {
+      "path": "Greek/endtables/out/verb_adj2.out",
+      "size": 3158,
+      "sha256": "266c4e55fbfe5b12db5991032748563123e7f772d03360ad1b85c7677dea5d40"
+    },
+    {
+      "path": "Greek/endtables/out/wCn_wCntos.out",
+      "size": 1205,
+      "sha256": "c3009411e6590fa9d9725a48ed13885bd57f4a2aa98ef6e9bc217d6bfeb01b3b"
+    },
+    {
+      "path": "Greek/endtables/out/w_oos.out",
+      "size": 3599,
+      "sha256": "5ab50f16b81b6d2dce8452efa24d899a3a633590d8375d41c1eba1ad11c4a4ea"
+    },
+    {
+      "path": "Greek/endtables/out/w_stem.out",
+      "size": 15632,
+      "sha256": "798cdd0953574bd13ece64eb56a3ca12083be36fd7bb55044218be58a73af754"
+    },
+    {
+      "path": "Greek/endtables/out/wn_nos.out",
+      "size": 1142,
+      "sha256": "768db2e9124203fc0380120cffdfa06e6ec32fbd7b2c5ad567337070d5c8ea4b"
+    },
+    {
+      "path": "Greek/endtables/out/wn_on.out",
+      "size": 7678,
+      "sha256": "da1fb325024ea36384e4c42a5dc79b41e240abf0a35b89c6930969b310d98774"
+    },
+    {
+      "path": "Greek/endtables/out/wn_on_comp.out",
+      "size": 1608,
+      "sha256": "b5c61a84cd940808da3df2f5888eb2ed242f4121a9661b40ec2f68c18a95891a"
+    },
+    {
+      "path": "Greek/endtables/out/wn_onos.out",
+      "size": 1268,
+      "sha256": "7a99ccb0f01c1b38a10b3c8cd751a07188f3449a3912fb81d9bd2ec5fefce87c"
+    },
+    {
+      "path": "Greek/endtables/out/wn_ontos.out",
+      "size": 1394,
+      "sha256": "5badf381879ec3fb609f3e57541f834231a6fa77e561f1d347b718945dfe94db"
+    },
+    {
+      "path": "Greek/endtables/out/wn_ousa_on.out",
+      "size": 3843,
+      "sha256": "f5a722b7722ed56701a6e1eb080d8af299e6781b3f28f3d5c1da1b35fc2c4902"
+    },
+    {
+      "path": "Greek/endtables/out/wr_oros.out",
+      "size": 1268,
+      "sha256": "e886c3bce35af161c6642c46c03e96d89592c2aa4d19627a08e1fa14078fffbc"
+    },
+    {
+      "path": "Greek/endtables/out/ws_oos.out",
+      "size": 3536,
+      "sha256": "8850ed53979411d921c461c4c758f2ae1fab7ff72ef25784febdf00d8e68d744"
+    },
+    {
+      "path": "Greek/endtables/out/ws_w.out",
+      "size": 638,
+      "sha256": "5863632f6f78c05775c2bbc3d37c420147f8e20cac03c9b6a7badfbc359c39f5"
+    },
+    {
+      "path": "Greek/endtables/out/ws_w_long.out",
+      "size": 260,
+      "sha256": "2f7cf1b23d287e3cb4a25d301760eac9f3531b68aefbaa0818ecf51177b5bbb2"
+    },
+    {
+      "path": "Greek/endtables/out/ws_wn.out",
+      "size": 953,
+      "sha256": "f62e42a7ab21e0005c12651507ed85c839e26ebc670c02fc3c04a486f01610f3"
+    },
+    {
+      "path": "Greek/endtables/out/ws_wn_long.out",
+      "size": 4355,
+      "sha256": "e3e8c7210aa3c65d555dcdc1f656980fd1b2a6eee6c4217fe7b23c1de58d729d"
+    },
+    {
+      "path": "Greek/endtables/out/ws_wos.out",
+      "size": 1394,
+      "sha256": "2d43b68376e9aeade0062696834af22e1f076fb13eeea7775bbf08d0d03e2dc6"
+    },
+    {
+      "path": "Greek/endtables/out/ww_pr.out",
+      "size": 54738,
+      "sha256": "1845488be57718b899be0ab4754d2254dfbd458fa5c1c64758e431c696916557"
+    },
+    {
+      "path": "Greek/endtables/out/y_bos.out",
+      "size": 1205,
+      "sha256": "6df5f38b98175c19e8b0cba243048948bfa6bce077bd184d95b7cfa0d90ec4b6"
+    },
+    {
+      "path": "Greek/endtables/out/y_fos.out",
+      "size": 1205,
+      "sha256": "955d70bc841ab70d2d9c1d6259234d59e11fb45842e22d1b8b63f3554fbab954"
+    },
+    {
+      "path": "Greek/endtables/out/y_pos.out",
+      "size": 1205,
+      "sha256": "1e2c5d82da85f8eef9a48eb7c9d1e54f932dbe5ae8cbd266f6fabaac7cbcf82e"
+    },
+    {
+      "path": "Greek/rule_files/conseuph.old",
+      "size": 987,
+      "sha256": "d5869a3041cdb58032b9d9d826b44c24d1497e32e894530e45a6a686292bae2f"
+    },
+    {
+      "path": "Greek/rule_files/conseuph.table",
+      "size": 961,
+      "sha256": "5a57e9a548bddae833e6543cf641a4322144c93bb70769f934ac5371b3ea2dd3"
+    },
+    {
+      "path": "Greek/rule_files/derivtypes.table",
+      "size": 739,
+      "sha256": "a3c902d80ea8eab9f61e7196ecca704497607090029b9a453f96126cb299233f"
+    },
+    {
+      "path": "Greek/rule_files/domainlist.table",
+      "size": 1797,
+      "sha256": "470801ee001f9e75d2818f8667a42c0a379418ea893543f83c64f56440ec5bcc"
+    },
+    {
+      "path": "Greek/rule_files/ppasslist.table",
+      "size": 167,
+      "sha256": "2c026e5f432e9e822d3f096e7956049ba7efe97d77e04e1683cfdf00f158d0ac"
+    },
+    {
+      "path": "Greek/rule_files/raw_prev.bak",
+      "size": 2796,
+      "sha256": "649cfadf6117513be93f4e80da3015e10fdd890728bdeb4dbbffe613bcae8261"
+    },
+    {
+      "path": "Greek/rule_files/raw_preverbs.table",
+      "size": 2796,
+      "sha256": "584f03e37cd9962e551e24137b85f543e0bca86244b84455b63d3e87f1918d8a"
+    },
+    {
+      "path": "Greek/rule_files/stemtypes.table",
+      "size": 2964,
+      "sha256": "472a41c107375d6759ba67a60c006ff20b46a7d549f1ec7996f6a207c7be9fb7"
+    },
+    {
+      "path": "Greek/rule_files/vowcontr.old",
+      "size": 2320,
+      "sha256": "e2cd75056dfe6781fca4029b44ccd55e35392e21d4f618cdba7e43550c24eef0"
+    },
+    {
+      "path": "Greek/rule_files/vowcontr.table",
+      "size": 2333,
+      "sha256": "c874d95be8dbbc23c156cd8380807004461cad576a39e700e5c4727ea1b5c107"
+    },
+    {
+      "path": "Greek/steminds/nomind",
+      "size": 3825270,
+      "sha256": "e9b43912033237ae687fbd93d120e433da21f38bc54eb3c70edb0700861b46a8"
+    },
+    {
+      "path": "Greek/steminds/nomind.lindex",
+      "size": 106764,
+      "sha256": "cec380c86bde34b03463ac4ed7d2d891958b4bb854bba8b8a79f21ec71584bad"
+    },
+    {
+      "path": "Greek/steminds/vbind",
+      "size": 862396,
+      "sha256": "0d35bdb11bfca6bc0a1561f6784714a42d1ed07c9b25a6d5f51214ed4edd87b7"
+    },
+    {
+      "path": "Greek/steminds/vbind.lindex",
+      "size": 24876,
+      "sha256": "6cb027471981a7e88d8d13e762b593d7ed2bb31493e032eb645f735a4dd60dbd"
+    },
+    {
+      "path": "Greek/stemsrc/lemlist",
+      "size": 392994,
+      "sha256": "ee0ca2c68b19ea6d117f802430ca2e5a56b6a2ef4b0082829a2b5db62f944c09"
+    },
+    {
+      "path": "Greek/stemsrc/vbs.cmp.ml",
+      "size": 557520,
+      "sha256": "44126fc091fdf96ada0f40acc35e0a9c277b6bc711138c2508788d530ac1e9f1"
+    }
+  ]
+}

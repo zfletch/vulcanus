@@ -1,0 +1,358 @@
+{
+  "repository": "helmadik/LSJLogeion",
+  "revision": "52c6f0735179539dabe8c4251ff700773051c5c2",
+  "files": {
+    "LICENSE.md": {
+      "path": "LICENSE.md",
+      "git_blob_sha1": "f2f21f8d80079d78e20aea93fc029733884949fd"
+    },
+    "README.md": {
+      "path": "README.md",
+      "git_blob_sha1": "dd0d6a49eae4c989af8500b86e0b343e58cd2afd"
+    },
+    "greatscott01.xml": {
+      "path": "greatscott01.xml",
+      "git_blob_sha1": "5e0e9cfbf13cd7c7f16a3a01e0c9d39b48ccfac9"
+    },
+    "greatscott02.xml": {
+      "path": "greatscott02.xml",
+      "git_blob_sha1": "b9750418711fe50ccb6c1498a8cf8a118bea7063"
+    },
+    "greatscott03.xml": {
+      "path": "greatscott03.xml",
+      "git_blob_sha1": "02484b5f1820c100a9cd9cf3dfd899f8d9ccb184"
+    },
+    "greatscott04.xml": {
+      "path": "greatscott04.xml",
+      "git_blob_sha1": "35fe323e04eee47c11ae50165f9c8b1492fde850"
+    },
+    "greatscott05.xml": {
+      "path": "greatscott05.xml",
+      "git_blob_sha1": "88b3addb5b496e7a875bf14060291aab544074ba"
+    },
+    "greatscott06.xml": {
+      "path": "greatscott06.xml",
+      "git_blob_sha1": "68f4b5da850b6d43a24596c275baa5bfbc84b7e7"
+    },
+    "greatscott07.xml": {
+      "path": "greatscott07.xml",
+      "git_blob_sha1": "0dda602600b5f69bf6bae13bfe2804b05890321d"
+    },
+    "greatscott08.xml": {
+      "path": "greatscott08.xml",
+      "git_blob_sha1": "fc427d13925c34fbfdc4a8fe9ed1d4da2d3f5b4f"
+    },
+    "greatscott09.xml": {
+      "path": "greatscott09.xml",
+      "git_blob_sha1": "7c7da2cb45a4903db0ec2074382de131cff665b2"
+    },
+    "greatscott10.xml": {
+      "path": "greatscott10.xml",
+      "git_blob_sha1": "bb0d34fac7b71e6b4937576faf52305bcfb5eb49"
+    },
+    "greatscott11.xml": {
+      "path": "greatscott11.xml",
+      "git_blob_sha1": "76eb054e1509d56540fb865b02ab2eae24bdbc3e"
+    },
+    "greatscott12.xml": {
+      "path": "greatscott12.xml",
+      "git_blob_sha1": "4846f1991d5b32361094cb85cb135d25d5e002f3"
+    },
+    "greatscott13.xml": {
+      "path": "greatscott13.xml",
+      "git_blob_sha1": "ae945d2a874c40db171b46c134c4129920a6d6c0"
+    },
+    "greatscott14.xml": {
+      "path": "greatscott14.xml",
+      "git_blob_sha1": "5a8c7d2ceea64a4b2fda2454c1fbfb7d3e1921c7"
+    },
+    "greatscott15.xml": {
+      "path": "greatscott15.xml",
+      "git_blob_sha1": "0640fb0469b922da48c4e87e4d991a438a4fe561"
+    },
+    "greatscott16.xml": {
+      "path": "greatscott16.xml",
+      "git_blob_sha1": "8589a81a5a12c924d15c17b4eabdbb60c860e567"
+    },
+    "greatscott17.xml": {
+      "path": "greatscott17.xml",
+      "git_blob_sha1": "f8a43b260c6a704646521f8c9e85ce89c1e3aeb7"
+    },
+    "greatscott18.xml": {
+      "path": "greatscott18.xml",
+      "git_blob_sha1": "21b538b2dbd1c26cbb448380fcd78a79b3b39653"
+    },
+    "greatscott19.xml": {
+      "path": "greatscott19.xml",
+      "git_blob_sha1": "8baafae62e8d42b39e963d88554812458b300255"
+    },
+    "greatscott20.xml": {
+      "path": "greatscott20.xml",
+      "git_blob_sha1": "0dd9de83aa565fcb98e790cc4ada982c4668be2d"
+    },
+    "greatscott21.xml": {
+      "path": "greatscott21.xml",
+      "git_blob_sha1": "a7fcb0b101f770ae647ceec5eacf93f1051127b2"
+    },
+    "greatscott22.xml": {
+      "path": "greatscott22.xml",
+      "git_blob_sha1": "5e7e5a7e245b912f7ddc9d0e5e1e3b7cf98498a5"
+    },
+    "greatscott23.xml": {
+      "path": "greatscott23.xml",
+      "git_blob_sha1": "faa225ba558e369dad3b859bb9525d3046bee0c5"
+    },
+    "greatscott24.xml": {
+      "path": "greatscott24.xml",
+      "git_blob_sha1": "19f0e2bbb99abd46ef1a26916ded9aa41be16baa"
+    },
+    "greatscott25.xml": {
+      "path": "greatscott25.xml",
+      "git_blob_sha1": "0be955e7e08bd93bb31b049511c7df69d231d5ff"
+    },
+    "greatscott26.xml": {
+      "path": "greatscott26.xml",
+      "git_blob_sha1": "3c40998b872594fcf35e2eed5d700e50370a4f35"
+    },
+    "greatscott27.xml": {
+      "path": "greatscott27.xml",
+      "git_blob_sha1": "94fc0ccbd552af43dbc26c366c34621a6eedad90"
+    },
+    "greatscott28.xml": {
+      "path": "greatscott28.xml",
+      "git_blob_sha1": "8a568082324481dc9bdae64d631e3e7da14e0f2e"
+    },
+    "greatscott29.xml": {
+      "path": "greatscott29.xml",
+      "git_blob_sha1": "72e80e7eef6a9fc2de15e2e317954808f0112c5d"
+    },
+    "greatscott30.xml": {
+      "path": "greatscott30.xml",
+      "git_blob_sha1": "86338460c064106e56327dd4e19513901b4f2d94"
+    },
+    "greatscott31.xml": {
+      "path": "greatscott31.xml",
+      "git_blob_sha1": "de5a9077cf2f8a31c8527bb4d144e7d7d583d89e"
+    },
+    "greatscott32.xml": {
+      "path": "greatscott32.xml",
+      "git_blob_sha1": "cf258798983a5fa682a7d148ea5decf6cbd89999"
+    },
+    "greatscott33.xml": {
+      "path": "greatscott33.xml",
+      "git_blob_sha1": "1a6869aa9413ee6c13d5d38baac6fca58881ba80"
+    },
+    "greatscott34.xml": {
+      "path": "greatscott34.xml",
+      "git_blob_sha1": "96406d2f03257393c5bedc6750f85f841ee50766"
+    },
+    "greatscott35.xml": {
+      "path": "greatscott35.xml",
+      "git_blob_sha1": "74814933a6829e99b6ae19dcba3f266dbda0ba09"
+    },
+    "greatscott36.xml": {
+      "path": "greatscott36.xml",
+      "git_blob_sha1": "e2c63b2e91abb27f3a50496fb40edc48a5294901"
+    },
+    "greatscott37.xml": {
+      "path": "greatscott37.xml",
+      "git_blob_sha1": "f1611f0e3b44b11f6e2792e48a804ca9dacaf76a"
+    },
+    "greatscott38.xml": {
+      "path": "greatscott38.xml",
+      "git_blob_sha1": "b57baabe9d8cd755c64b7ae753773ae8ad3f9248"
+    },
+    "greatscott39.xml": {
+      "path": "greatscott39.xml",
+      "git_blob_sha1": "ee362d6f9bc4032459a50c7197f30f386faaa8d8"
+    },
+    "greatscott40.xml": {
+      "path": "greatscott40.xml",
+      "git_blob_sha1": "e42c0b348a621fe613dce798c8b86e4ee75c93a3"
+    },
+    "greatscott41.xml": {
+      "path": "greatscott41.xml",
+      "git_blob_sha1": "3772ec0657bc5e41d9cf2315aa10aeb368e46a32"
+    },
+    "greatscott42.xml": {
+      "path": "greatscott42.xml",
+      "git_blob_sha1": "0d28fa15973ad61912dc660311c5e87b964b3910"
+    },
+    "greatscott43.xml": {
+      "path": "greatscott43.xml",
+      "git_blob_sha1": "11288e19cc49caaf5356f5d89b99a168a80c929f"
+    },
+    "greatscott44.xml": {
+      "path": "greatscott44.xml",
+      "git_blob_sha1": "b7388d3d05a0d4ab7638042c32fb45771b735027"
+    },
+    "greatscott45.xml": {
+      "path": "greatscott45.xml",
+      "git_blob_sha1": "f25da462eb73c13c453fb904a372e505b79dd3be"
+    },
+    "greatscott46.xml": {
+      "path": "greatscott46.xml",
+      "git_blob_sha1": "f460825ed9ce5e79ca48edffb3e0cdcbc52fc8cd"
+    },
+    "greatscott47.xml": {
+      "path": "greatscott47.xml",
+      "git_blob_sha1": "99a16d598b2f2e5e174d3768aef4eaf8892ec050"
+    },
+    "greatscott48.xml": {
+      "path": "greatscott48.xml",
+      "git_blob_sha1": "f2a7f745531ef4c04845bd8b312e4ad8e295279a"
+    },
+    "greatscott49.xml": {
+      "path": "greatscott49.xml",
+      "git_blob_sha1": "cb9d64056f6556b3749b3a6b636dfb1cbc7af246"
+    },
+    "greatscott50.xml": {
+      "path": "greatscott50.xml",
+      "git_blob_sha1": "acbef01e0f2675d456e5f18a277b22c49a21edcf"
+    },
+    "greatscott51.xml": {
+      "path": "greatscott51.xml",
+      "git_blob_sha1": "89e02d9e93dda8dc031e1e4bcf149e6bff7cfc0b"
+    },
+    "greatscott52.xml": {
+      "path": "greatscott52.xml",
+      "git_blob_sha1": "75ecd90937c4a154398caa630c00cb6adf5ad2fe"
+    },
+    "greatscott53.xml": {
+      "path": "greatscott53.xml",
+      "git_blob_sha1": "fe8ccc7c9995eb218bf064fe12c93ba17cd568b6"
+    },
+    "greatscott54.xml": {
+      "path": "greatscott54.xml",
+      "git_blob_sha1": "bb0538fca9efa9227ac85368c3825cbd5f933ada"
+    },
+    "greatscott55.xml": {
+      "path": "greatscott55.xml",
+      "git_blob_sha1": "b648163a690c5e0592ad22cd77e870e7d3951b96"
+    },
+    "greatscott56.xml": {
+      "path": "greatscott56.xml",
+      "git_blob_sha1": "a32256e8871b513401674e4f361eaa6737c37e0d"
+    },
+    "greatscott57.xml": {
+      "path": "greatscott57.xml",
+      "git_blob_sha1": "a4d38305801e3dfb4e1ed34d79e2eb914e817b35"
+    },
+    "greatscott58.xml": {
+      "path": "greatscott58.xml",
+      "git_blob_sha1": "e6068faa5b7588b8ff8fa42352bbaccc9bda2d07"
+    },
+    "greatscott59.xml": {
+      "path": "greatscott59.xml",
+      "git_blob_sha1": "053b2c4a2d8d94740facb31dad68ea439e1e0989"
+    },
+    "greatscott60.xml": {
+      "path": "greatscott60.xml",
+      "git_blob_sha1": "356223b0e22856888ea8423675104bb8018e86af"
+    },
+    "greatscott61.xml": {
+      "path": "greatscott61.xml",
+      "git_blob_sha1": "839bab591e14b1915974cbbdcc9fadbf0ce6cb3b"
+    },
+    "greatscott62.xml": {
+      "path": "greatscott62.xml",
+      "git_blob_sha1": "583c26bd646feac7aad452de2bc17dbc4574ca5e"
+    },
+    "greatscott63.xml": {
+      "path": "greatscott63.xml",
+      "git_blob_sha1": "cc48f23d772b628ab886aaf0a3e37e2fa6bf5752"
+    },
+    "greatscott64.xml": {
+      "path": "greatscott64.xml",
+      "git_blob_sha1": "3e13bc89c855ead70a3403c0cb0c7e914cc905da"
+    },
+    "greatscott65.xml": {
+      "path": "greatscott65.xml",
+      "git_blob_sha1": "52c4dfa652844cea1b8a16e34375b022a7900993"
+    },
+    "greatscott66.xml": {
+      "path": "greatscott66.xml",
+      "git_blob_sha1": "4a0f2f26cd5b7bafcb720f14f5fe681d516f62fa"
+    },
+    "greatscott67.xml": {
+      "path": "greatscott67.xml",
+      "git_blob_sha1": "89274105bc317dad3d3bd571f03367407aff83e5"
+    },
+    "greatscott68.xml": {
+      "path": "greatscott68.xml",
+      "git_blob_sha1": "4d714b8ff3cb30b270f47d4c3af5dfa01047af4b"
+    },
+    "greatscott69.xml": {
+      "path": "greatscott69.xml",
+      "git_blob_sha1": "e2e11dd1dbd7639201e64540cae1b9848b276521"
+    },
+    "greatscott70.xml": {
+      "path": "greatscott70.xml",
+      "git_blob_sha1": "6adabd66be49574ced7a9f3fb90478077b095242"
+    },
+    "greatscott71.xml": {
+      "path": "greatscott71.xml",
+      "git_blob_sha1": "8f27ca9fce3e70d4007ac39a8471218b41f49344"
+    },
+    "greatscott72.xml": {
+      "path": "greatscott72.xml",
+      "git_blob_sha1": "3aed005258a4454a61ee90581ef7c295a28d283b"
+    },
+    "greatscott73.xml": {
+      "path": "greatscott73.xml",
+      "git_blob_sha1": "f49520ef9a86fa6db3dcae34fe72fb40a8eac628"
+    },
+    "greatscott74.xml": {
+      "path": "greatscott74.xml",
+      "git_blob_sha1": "67ef4b3ecd1b5c064f8f961229600edf0acb685b"
+    },
+    "greatscott75.xml": {
+      "path": "greatscott75.xml",
+      "git_blob_sha1": "af759e6bebd2b301eb59d9ab022dac7afe9d32c3"
+    },
+    "greatscott76.xml": {
+      "path": "greatscott76.xml",
+      "git_blob_sha1": "03376cf334b46397ced35d3f1622e25e56ee257c"
+    },
+    "greatscott77.xml": {
+      "path": "greatscott77.xml",
+      "git_blob_sha1": "6d04f45ccfc3d9f797e5c90fa507178f95806607"
+    },
+    "greatscott78.xml": {
+      "path": "greatscott78.xml",
+      "git_blob_sha1": "3f2143f4bea6a64eba99888da33823f9108270b8"
+    },
+    "greatscott79.xml": {
+      "path": "greatscott79.xml",
+      "git_blob_sha1": "501a4b9ff01a808b3f864186fe03e6ae4c08eba7"
+    },
+    "greatscott80.xml": {
+      "path": "greatscott80.xml",
+      "git_blob_sha1": "4322542b048b695bae12d96404be7f63c57ccac7"
+    },
+    "greatscott81.xml": {
+      "path": "greatscott81.xml",
+      "git_blob_sha1": "13ce474b396efcf767c04737e1b33faa9f1fecd2"
+    },
+    "greatscott82.xml": {
+      "path": "greatscott82.xml",
+      "git_blob_sha1": "4c958176570577b8279297b838aefd7a064e5e79"
+    },
+    "greatscott83.xml": {
+      "path": "greatscott83.xml",
+      "git_blob_sha1": "fb27292bc8866b42c3d9c2e96f8fdc27d0e68c6e"
+    },
+    "greatscott84.xml": {
+      "path": "greatscott84.xml",
+      "git_blob_sha1": "62b334d1ec5d43adebbf07aeb7f4a3ac45b3af4b"
+    },
+    "greatscott85.xml": {
+      "path": "greatscott85.xml",
+      "git_blob_sha1": "60d60bd907a731cf858437708c1e6f41e642421e"
+    },
+    "greatscott86.xml": {
+      "path": "greatscott86.xml",
+      "git_blob_sha1": "63a32ec46a55da52d4bda9fd3cd2e5eff8dbe0ac"
+    }
+  }
+}

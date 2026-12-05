@@ -1,0 +1,144 @@
+{
+  "bailly": {
+    "bailly-stardict.zip": {
+      "url": "https://chaerephon.e-monsite.com/medias/files/bailly.zip",
+      "archiveSha256": "659bfdc1fc3ac203e75fb2b945644ba1181c3615e996478e455d675271783e35",
+      "sha256": "1e4d3a25ef602f654e9e469dd26f5856b780307d05fddf912eb6490c86eacb56",
+      "members": [
+        "bailly/Bailly2020-v.4.8 LICENCE.txt",
+        "bailly/Bailly.4.8.dict.dz",
+        "bailly/Bailly.4.8.idx",
+        "bailly/Bailly.4.8.ifo",
+        "bailly/biblio.2020.dict.dz",
+        "bailly/biblio.2020.idx",
+        "bailly/biblio.2020.ifo"
+      ]
+    },
+    "LICENSE.txt": {
+      "url": "https://chaerephon.e-monsite.com/medias/files/bailly.zip",
+      "archiveSha256": "659bfdc1fc3ac203e75fb2b945644ba1181c3615e996478e455d675271783e35",
+      "sha256": "774dfdc6224f6f8f5c2281c9d6f22a5662e5348dd2c783c00507cc1d6db9957b",
+      "members": [
+        "bailly/Bailly2020-v.4.8 LICENCE.txt"
+      ]
+    }
+  },
+  "gaffiot": {
+    "gaffiot.json.gz": {
+      "url": "https://raw.githubusercontent.com/Gaffiot/digital-gaffiot-json/f88dc7480d44e6f3713e46770ef2c473fee77694/gaffiot.json",
+      "sha256": "516b5707364f7198282948316ba0f35d1ea06d11796496d356e58268d9f9fc0c",
+      "originalSha256": "4ece01f2d1f5a5ab83bbc437776d737a31fd4186fd1b53571e42031ec24dcc30"
+    },
+    "README.upstream.md": {
+      "url": "https://raw.githubusercontent.com/Gaffiot/digital-gaffiot-json/f88dc7480d44e6f3713e46770ef2c473fee77694/README.md",
+      "sha256": "5f968cf894bfdb064caf27e92e61234bec1cc0aa85e929418e244e4ffdbad3a4",
+      "originalSha256": "5f968cf894bfdb064caf27e92e61234bec1cc0aa85e929418e244e4ffdbad3a4"
+    }
+  },
+  "middle-liddell": {
+    "intermediate.xml.gz": {
+      "url": "https://raw.githubusercontent.com/blinskey/middle-liddell/5db8d88a20066e182ca3fc6ee758c9f61ac60603/Perseus_text_1999.04.0058.xml",
+      "sha256": "e6104768ca1aea3872ada1b7e2b1033727f161fad8810c7dc03ddec089216594",
+      "originalSha256": "1b0e2ed672ac23399fbdb031b06119e7736ccefc78c229f6c9302b7c6348c811"
+    },
+    "LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/blinskey/middle-liddell/5db8d88a20066e182ca3fc6ee758c9f61ac60603/LICENSE.md",
+      "sha256": "a02a918bf7967dcfa60fd2a7ea3b087882711ea000d9894464e0de508909677a",
+      "originalSha256": "a02a918bf7967dcfa60fd2a7ea3b087882711ea000d9894464e0de508909677a"
+    },
+    "README.upstream.md": {
+      "url": "https://raw.githubusercontent.com/blinskey/middle-liddell/5db8d88a20066e182ca3fc6ee758c9f61ac60603/README.md",
+      "sha256": "0bff46432ccf06c8f4341c94125c07d7fcdede4730f387510a588a2457142f15",
+      "originalSha256": "0bff46432ccf06c8f4341c94125c07d7fcdede4730f387510a588a2457142f15"
+    }
+  },
+  "lewis-elementary": {
+    "elementary.xml.gz": {
+      "url": "https://raw.githubusercontent.com/PerseusDL/lexica/1c34cdf756c63cf37db61bd366d733431dbd7aa0/CTS_XML_TEI/perseus/pdllex/lat/viaf2845558/viaf001/viaf2845558.viaf001.xml",
+      "sha256": "ac8606cbe2c50a57efdb0bf6072db00b5875165406d6834de70cc2afc88cc28c",
+      "originalSha256": "f6087b2fcfc0d10d4a74a946bcbb45ded41b1e68ce112a39eb5b95817475195e"
+    },
+    "LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/PerseusDL/lexica/1c34cdf756c63cf37db61bd366d733431dbd7aa0/license.md",
+      "sha256": "ccf0e8ce183761bf82700126cc45a4e907b2cede024e65e3fef5c2338b9b7063",
+      "originalSha256": "ccf0e8ce183761bf82700126cc45a4e907b2cede024e65e3fef5c2338b9b7063"
+    },
+    "README.upstream.md": {
+      "url": "https://raw.githubusercontent.com/PerseusDL/lexica/1c34cdf756c63cf37db61bd366d733431dbd7aa0/README.md",
+      "sha256": "11f2e61a2514e75979798e42e75a449d8cf189340ebd0eeacc95235c3c352635",
+      "originalSha256": "11f2e61a2514e75979798e42e75a449d8cf189340ebd0eeacc95235c3c352635"
+    }
+  },
+  "cunliffe": {
+    "open-greek.zip": {
+      "url": "https://codeload.github.com/open-greek/lexicon-cunliffe/tar.gz/7dfa8c456a9441516d127292b011c318fb314df5",
+      "archiveSha256": "d1b48606c17a0b0f1c79a9c9521ce6965e01eb11441adfa9cb1da3257d46cdfc",
+      "sha256": "30644bdc7928a45a347d7fe9b55cf1c73faf30ed458a5ca12ca80a1f9545f9c4",
+      "members": [
+        "LICENSE",
+        "README.md",
+        "corrections.json",
+        "entries/0001.jsonl",
+        "entries/0002.jsonl",
+        "entries/0003.jsonl",
+        "entries/0004.jsonl",
+        "entries/0005.jsonl",
+        "entries/0006.jsonl",
+        "entries/0007.jsonl",
+        "entries/0008.jsonl",
+        "entries/0009.jsonl",
+        "entries/0010.jsonl",
+        "entries/0011.jsonl",
+        "entries/0012.jsonl",
+        "entries/0013.jsonl",
+        "entries/0014.jsonl",
+        "entries/0015.jsonl",
+        "entries/0016.jsonl",
+        "entries/0017.jsonl",
+        "entries/0018.jsonl",
+        "entries/0019.jsonl",
+        "entries/0020.jsonl",
+        "keys.json",
+        "manifest.json",
+        "pages.json"
+      ]
+    },
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/open-greek/lexicon-cunliffe/7dfa8c456a9441516d127292b011c318fb314df5/LICENSE",
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "README.open-greek.md": {
+      "url": "https://raw.githubusercontent.com/open-greek/lexicon-cunliffe/7dfa8c456a9441516d127292b011c318fb314df5/README.md",
+      "sha256": "90432a03b6224b4fc563475b3568144a7ce81d7c7e468002c953be998b7ca912"
+    }
+  },
+  "ubs": {
+    "dictionary.json.gz": {
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/a15a96cfaa4ca18a6c0339016645ba1e534db3c8/dictionaries/greek/JSON/UBSGreekNTDic-v1.1-en.JSON",
+      "sha256": "c37433c7635d00dc09757e85ec3af96464d214f160be7a3e2073f045807bb5f0",
+      "originalSha256": "d84bb9077a43fa4a4f7e571fe2ffa460fa655d7b78439b366281ce527fd56893"
+    },
+    "domains.json.gz": {
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/a15a96cfaa4ca18a6c0339016645ba1e534db3c8/dictionaries/greek/JSON/UBSGreekNTDicLexicalDomains-v1.1-en.JSON",
+      "sha256": "25b61b8741661849d234b9f219f34777bd6e2256f4093ec704c5afb843f03761",
+      "originalSha256": "a816a6bb2bdbdd7df6f46f771b5ddb1b9c019d73c3f0147e5a5cead5cfef8b4b"
+    },
+    "README.upstream.md": {
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/a15a96cfaa4ca18a6c0339016645ba1e534db3c8/dictionaries/greek/README.md",
+      "sha256": "29ffe0e7c9bd51b312abac5d1f68af47604e9ec24580377777afe86d035d51ed",
+      "originalSha256": "29ffe0e7c9bd51b312abac5d1f68af47604e9ec24580377777afe86d035d51ed"
+    },
+    "LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/a15a96cfaa4ca18a6c0339016645ba1e534db3c8/dictionaries/greek/LICENSE.md",
+      "sha256": "7abe19ec9bb73b36141b999b861d24ad855e808bafe0f81e84cce28556f6c297",
+      "originalSha256": "7abe19ec9bb73b36141b999b861d24ad855e808bafe0f81e84cce28556f6c297"
+    }
+  },
+  "wikimedia-greek": {
+    "glossary.json.gz": {
+      "url": "https://incubator.wikimedia.org/w/api.php?action=parse&oldid=6719350&prop=text%7Cwikitext%7Crevid&format=json&formatversion=2",
+      "sha256": "07ead450b0ee486059155fcb1d670095e409f016f032f17301ba8da4d66ded69",
+      "originalSha256": "3a953f67f26f32604e9bc687cec7bcd15e3c357bde378a8594977455dd742948"
+    }
+  }
+}

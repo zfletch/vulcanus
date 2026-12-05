@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "packageVersion": "0.3.0",
+  "dataset": "alpheios",
+  "languages": [
+    "grc"
+  ],
+  "source": {
+    "repository": "https://github.com/alpheios-project/morpheus",
+    "revision": "4632415fe93c85e9fdca47a0c5a13f31385f0023",
+    "archiveUrl": "https://codeload.github.com/alpheios-project/morpheus/tar.gz/4632415fe93c85e9fdca47a0c5a13f31385f0023"
+  },
+  "files": {
+    "count": 237,
+    "treeSha256": "ab3b52c50a0c970647a81cd2dce56317fd7502eab697caa58da4dd97cec743a0"
+  },
+  "subset": {
+    "name": "runtime",
+    "count": 155,
+    "treeSha256": "3b0caa8d21a70355d1b626fe2b439d8f7edee1a054169158713d88edf9a19c8c"
+  },
+  "generation": {
+    "experimental": true,
+    "available": false,
+    "indexSha256": null,
+    "supportSource": null
+  },
+  "manifest": "stemlib-manifest.json"
+}

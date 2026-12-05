@@ -1,0 +1,38 @@
+{
+  "repository": "https://github.com/FergusJPWalsh/riddle-arnold",
+  "revision": "26da0948fb88d19faf64c0868249990e80a9aa16",
+  "files": {
+    "LICENSE.md": {
+      "git_blob_sha1": "3b7b82d0da2db857eda1a798dbd908ea136f07b5",
+      "bytes": 20131
+    },
+    "README.md": {
+      "git_blob_sha1": "f91a59f843f4209923d227a686d4d17984405540",
+      "bytes": 3416
+    },
+    "author_names.txt": {
+      "git_blob_sha1": "e87de0fe14086384cd32c5abc1951dbf20eb5830",
+      "bytes": 1146
+    },
+    "riddle-arnold-abbreviations.txt": {
+      "git_blob_sha1": "b6e3e6a9e46cf9389cb6db7cb7a834b4f8292938",
+      "bytes": 1018
+    },
+    "riddle-arnold-frontmatter.txt": {
+      "git_blob_sha1": "2a1dd2147ad679ee82e745532394eb1084979769",
+      "bytes": 7936
+    },
+    "riddle-arnold-proper-names.tsv": {
+      "git_blob_sha1": "9c977324d4ef8ed37641e5b5d192c0bc02a51265",
+      "bytes": 417377
+    },
+    "riddle-arnold.tsv": {
+      "git_blob_sha1": "7d30e4d6c5e71b570bbb32b241ab9c3bed571624",
+      "bytes": 8090068
+    },
+    "riddle-arnold.xml": {
+      "git_blob_sha1": "8368620ab4e2669a646da1c0a65afbde3ee30e64",
+      "bytes": 17891519
+    }
+  }
+}
