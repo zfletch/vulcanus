@@ -75,6 +75,6 @@ VULCANUS_MORPH_AUDIT=1 node --test tests/morphology.test.cjs
 
 Every full or partial data build also stamps the static reader. For a reader-only change, run `python3 scripts/build.py reader`. The release identifier covers the reader, phone icons, dictionary indexes and parser models. The indexes identify their article blocks by content hash. The same files work under a static host’s project subdirectory.
 
-The optional mobile-browser suite runs with `node --test tests/reader.browser.cjs` when Playwright Core and its Chromium and WebKit browsers are available. It serves test releases on loopback. Set `VULCANUS_READER_URL` to exercise the UI against a running Mini as well.
+The optional mobile-browser suite runs with `node --test tests/reader.browser.cjs` when Playwright Core and its Chromium and WebKit browsers are available. It serves test releases on loopback. Set `VULCANUS_READER_URL` to the Mini or Pages URL to exercise that reader as well, including Greek morphology across page loads.
 
 The build verifies the Git blob hashes of the pinned dictionary sources, checks the Silva articles against the publisher’s full index, and checks the WASM package and Greek stem files before packaging them. The seven additional source snapshots and their SHA-256 checksums are recorded in `sources/dictionary-inputs.json`. To rebuild them, run `python3 scripts/build.py elem middle cun ubs wiki gaff bailly`. Reading the app requires only a browser. Rebuilding uses Python’s standard library.

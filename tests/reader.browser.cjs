@@ -111,6 +111,29 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       }
     });
 
+    await t.test("Greek parsing reuses downloaded stem data across page loads",async () => {
+      const fresh = await browser.newContext(devices[device]);
+      try {
+        const reader = await fresh.newPage();
+        const downloads = [];
+        reader.on("request",request => {
+          const url = new URL(request.url());
+          if (url.hostname === "raw.githubusercontent.com") downloads.push(url.pathname);
+        });
+        async function parse(word, expected) {
+          await reader.goto(app + "?" + new URLSearchParams({lang:"grc", q:word}));
+          await ready(reader);
+          assert.match(await reader.locator(".morph-group").first().innerText(),expected);
+        }
+        await parse("μῆνιν",/μῆνις/);
+        const firstLookup = downloads.length;
+        await parse("ἔλυσα",/λύω/);
+        assert.equal(downloads.length,firstLookup,"the second document should reuse the Greek stem data");
+      } finally {
+        await fresh.close();
+      }
+    });
+
     await t.test("seven new editions honor defaults, saved choices and lookup directions",async () => {
       const fresh = await browser.newContext(devices[device]);
       const reader = await fresh.newPage();

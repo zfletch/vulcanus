@@ -89,6 +89,30 @@
     return Uint8Array.from(atob(encoded), letter => letter.charCodeAt(0));
   }
 
+  async function stemStorage(mode, operation) {
+    let db;
+    try {
+      if (!globalThis.indexedDB) return;
+      db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("vulcanus-morpheus", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("stems");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return await new Promise((resolve, reject) => {
+        const transaction = db.transaction("stems", mode);
+        const request = operation(transaction.objectStore("stems"));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } catch {
+      // Storage can be unavailable or full. The current lookup can still use the download.
+      return undefined;
+    } finally {
+      db?.close();
+    }
+  }
+
   async function stemBuffer(stems) {
     if (stems.gzip) {
       const stream = new Blob([bytes(stems.gzip)]).stream().pipeThrough(new DecompressionStream("gzip"));
@@ -96,17 +120,12 @@
     }
 
     // On Pages each browser acquires the pinned Alpheios files from upstream.
-    const cacheKey = "app/data/morpheus/" + stems.sha256;
-    const cache = await globalThis.caches?.open("vulcanus-morpheus").catch(() => undefined);
-    const cached = await cache?.match(cacheKey).catch(() => undefined);
+    const cached = await stemStorage("readonly", store => store.get(stems.sha256));
     async function verified(buffer) {
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", buffer));
       return Array.from(digest, b => b.toString(16).padStart(2, "0")).join("") === stems.sha256;
     }
-    if (cached) {
-      const buffer = await cached.arrayBuffer();
-      if (await verified(buffer)) return buffer;
-    }
+    if (cached instanceof ArrayBuffer && await verified(cached)) return cached;
 
     let total = 0;
     const parts = stems.files.map(([path, size]) => {
@@ -129,7 +148,7 @@
     }
     await Promise.all(Array.from({length:Math.min(8, parts.length)}, download));
     if (!await verified(data)) throw new Error("Greek morphology data checksum mismatch");
-    await cache?.put(cacheKey, new Response(data)).catch(() => undefined);
+    await stemStorage("readwrite", store => store.put(data.buffer, stems.sha256));
     return data.buffer;
   }
 
