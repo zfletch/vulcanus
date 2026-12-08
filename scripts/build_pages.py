@@ -5,20 +5,10 @@ import json
 from pathlib import Path
 import shutil
 
+from offline_data import public_sources
 import reader_release
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_SOURCE_FILES = (
-    "autenrieth/homericdictiona00aute.pdf",
-    "morpheus/wasm-0.3.0.tgz",
-    "morpheus/stemlib/MORPHEUS-DATA.json",
-    "morpheus/stemlib/stemlib-manifest.json",
-    "morpheus/stemlib/UPSTREAM-LICENSE",
-    "riddle-arnold/riddle-arnold-frontmatter.txt",
-    "smith-hall/SOURCES.txt",
-)
-NOTICE_PATTERNS = ("*/README*", "*/NOTICE.md", "*/LICENSE*", "*/*-LICENSE.md",
-                   "*/*-README.md", "*/RIGHTS.md")
 ASSET_PREFIX = "document.currentScript.lexiconData="
 
 
@@ -49,6 +39,7 @@ def stage(output):
         shutil.copyfile(ROOT / relative, target)
 
     copy("index.html")
+    copy("offline-worker.js")
     html = (ROOT / "index.html").read_text()
     for match in reader_release.ASSET.finditer(html):
         copy(match[2])
@@ -68,12 +59,8 @@ def stage(output):
     stems = json.dumps(upstream_stems(), separators=(",", ":"))
     (output / "app/data/morpheus/stems.js").write_text(ASSET_PREFIX + stems + ";\n")
 
-    sources = ROOT / "sources"
-    for name in PUBLIC_SOURCE_FILES:
-        copy(Path("sources") / name)
-    for pattern in NOTICE_PATTERNS:
-        for notice in sources.glob(pattern):
-            copy(notice.relative_to(ROOT))
+    for notice in public_sources(ROOT):
+        copy(notice.relative_to(ROOT))
     return reader_release.stamp(output)
 
 

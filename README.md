@@ -25,11 +25,19 @@ Press Control-C to stop the server. Repeat the same command to restart it. Both 
 
 ## Reader settings and phone access
 
-The triangle beside a dictionary name collapses that article. The headword and homograph number stay visible. Open the gear beside **Sources** to select dictionaries for results, suggestions, and sidebar links. Choices are stored in the current browser. Bailly 2020 (Greek–French) and Gaffiot 2016 (Latin–French) start switched off. All other dictionaries start enabled. LatMor and Morpheus can still analyze a form with every dictionary switched off.
+The homepage opens the Greek form μῆνιν. Choose a form in the rail to read its dictionary entries, or use **Browse headwords** to scroll through neighboring entries. On a phone, **Other analyses** expands the list of forms. The theme button saves a light or dark preference in this browser.
+
+The triangle beside a dictionary name collapses that article. The headword and homograph number stay visible. Use the gear in the top bar to select dictionaries for results, suggestions, and the alphabetical index. Choices are stored in the current browser. Bailly 2020 (Greek–French) and Gaffiot 2016 (Latin–French) start switched off. All other dictionaries start enabled. LatMor and Morpheus can still analyze a form with every dictionary switched off.
 
 Open Vulcanus on the phone while connected to the Mini’s network. In Safari, use **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. In Android Chrome, use the browser menu to install Vulcanus or create a Home Screen shortcut. Compatible browsers also offer an install button in Settings.
 
 The phone loads dictionary data as needed from the host. The Mini’s HTTP address supports Home Screen shortcuts and automatic reader updates. HTTPS hosts also support Chrome’s install prompt. The update check runs when the reader opens, returns to the foreground, or navigates. It checks periodically while visible and applies the new build at the next lookup or return. A partially typed search can be submitted before the update takes effect.
+
+The **Offline dictionaries** section in Settings saves complete editions on this device. The first download also saves the reader, source notices and both morphology engines. The size beside an edition includes its index and every article block. Autenrieth also includes its illustrated PDF. **Download all** includes the two French dictionaries, and the dictionary switches still control which editions appear in searches.
+
+The HTTPS site verifies each file before marking an edition ready. An interrupted download can reuse files it already verified. **Discard partial download** frees those files while keeping saved dictionaries. When a new release arrives, the reader keeps using the previous release until the selected editions and shared files have been verified together. Removing the last edition also frees the shared files. A browser may clear local storage. Reopen Settings to check the saved editions or repair missing files.
+
+The [MIT license](LICENSE) covers the Vulcanus software. Each dictionary and morphology engine retains the terms listed on the reader’s Sources page.
 
 ## Editions
 
@@ -76,5 +84,7 @@ VULCANUS_MORPH_AUDIT=1 node --test tests/morphology.test.cjs
 Every full or partial data build also stamps the static reader. For a reader-only change, run `python3 scripts/build.py reader`. The release identifier covers the reader, phone icons, dictionary indexes and parser models. The indexes identify their article blocks by content hash. The same files work under a static host’s project subdirectory.
 
 The optional mobile-browser suite runs with `node --test tests/reader.browser.cjs` when Playwright Core and its Chromium and WebKit browsers are available. It serves test releases on loopback. Set `VULCANUS_READER_URL` to the Mini or Pages URL to exercise that reader as well, including Greek morphology across page loads.
+
+The offline-browser suite takes a staged Pages directory. Run `python3 scripts/build_pages.py _site`, then `VULCANUS_OFFLINE_SITE=_site node --test tests/offline.browser.cjs` with Playwright Core, Chromium, and WebKit installed. The tests use temporary browser profiles and a loopback server. Set `VULCANUS_TEST_TLS_CERT` and `VULCANUS_TEST_TLS_KEY` to a temporary test certificate and key to exercise HTTPS.
 
 The build verifies the Git blob hashes of the pinned dictionary sources, checks the Silva articles against the publisher’s full index, and checks the WASM package and Greek stem files before packaging them. The seven additional source snapshots and their SHA-256 checksums are recorded in `sources/dictionary-inputs.json`. To rebuild them, run `python3 scripts/build.py elem middle cun ubs wiki gaff bailly`. Reading the app requires only a browser. Rebuilding uses Python’s standard library.
