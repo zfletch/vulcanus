@@ -199,7 +199,7 @@
     return [...words.values()].slice(0,limit).map(word => word.label);
   }
 
-  const api = {indexEdition, exact, related, suggestions, entriesForLookup, latinKey, englishKey};
+  const api = {indexEdition, exact, related, suggestions, suggestionLabel, entriesForLookup, latinKey, englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();

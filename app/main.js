@@ -209,44 +209,19 @@
     return '<article class="article" id="article-' + esc(entry.id) + '"><header><h2><button type="button" class="entry-toggle" aria-label="' +
       buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(names[source]) + '</button></h2>' +
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
-      '</span></header><div id="' + panel + '"><div class="article-body ' +
+      '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
       (source === "si" ? "silva" : source) + '"' + (newEditions[source]?.language === "French" ? ' lang="fr"' : "") + '>' + heading + bodyHTML +
-      '</div><div class="article-source">' + credits[source] + ' · <a href="' + external + '">' + sourceLabel + '</a> · ' +
+      '</div><div class="article-source"><a href="' + external + '">' + credits[source] + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }
 
-  async function renderEntries(direct, linked, requestedId, lang) {
+  async function renderEntries(entries, lang) {
     if (!enabledSources(lang).length) {
       return '<p class="miss">No dictionaries selected for ' + languageNames[lang] +
         '. <a data-local href="' + esc(viewURL("settings")) + '">Choose dictionaries in Settings</a>.</p>';
     }
-    const entries = LexiconLookup.entriesForLookup(direct,linked,requestedId);
     if (!entries.length) return '<p class="miss">' + noMatch + '</p>';
     return (await Promise.all(entries.map(entryCard))).join("");
-  }
-
-  function directHeadwords(links) {
-    if (!links.length) return "";
-    return '<section><h2>Direct headwords</h2><ul class="side-links">' +
-      links.map(item => '<li>' + item + '</li>').join("") + '</ul></section>';
-  }
-
-  function home() {
-    const examples = [["la","malo"],["en","computer"],["grc","μῆνιν"],["en-grc","river"]];
-    const table = [["ls","L&S","Lewis & Short","Latin headwords and senses"],["","LM","LatMor","Inflected Latin forms"],
-      ["ra","R&A","Riddle & Arnold","English headwords and proper names"],["sh","S&H","Smith & Hall","English to Latin · 1871 working edition"],
-      ["si","MO","Morgan–Owens Silva","Neo-Latin vocabulary"],["lsj","LSJ","Liddell–Scott–Jones","Ancient Greek headwords and senses"],
-      ["aut","Aut.","Autenrieth","Homeric Greek"],["","M","Morpheus","Inflected Ancient Greek forms"],["wood","W","Woodhouse","English to Attic Greek"]];
-    for (const ids of Object.values(directions)) {
-      for (const id of ids) if (newEditions[id]) {
-        const entry = newEditions[id];
-        table.push([id,entry.code,entry.name,entry.description]);
-      }
-    }
-    return '<div class="home"><aside class="side"><section><h2>Example lookups</h2><ul class="example-list">' +
-      examples.map(([lang,word]) => '<li>' + link(lang,word,esc(word) + '<small>' + languageNames[lang] + '</small>') + '</li>').join("") +
-      '</ul></section></aside><section class="collection"><h2>Reference works</h2>' +
-      table.filter(([id]) => !disabled.has(id)).map(([,code,title,description]) => '<div class="catalog-row"><span class="source-code" aria-hidden="true">' + esc(code) + '</span><div><h3>' + esc(title) + '</h3><p>' + description + '</p></div></div>').join("") + '</section></div>';
   }
 
   function relatedList(rows, lang) {
@@ -282,39 +257,36 @@
     return parts.map(part => part.tags.map(t => tags[t] || t).join(" · ")).filter(Boolean).join(" + ");
   }
 
-  function morphology(analyses, rows, term, asciiRows, showReferences) {
-    if (!analyses.length) return '<section><h2>LatMor</h2><p>No analysis for this form.</p></section>';
-    const groups = groupAnalyses(analyses);
-    const entriesById = new Map(rows.map(x=>[x.id,x]));
+  function latinForms(analyses, rows, asciiRows, term) {
+    const entriesById = new Map(rows.map(e => [e.id,e]));
+    function dictionaryLemma(part) {
+      const heads = part.entries.map(id => entriesById.get(id)?.head).filter(Boolean);
+      if (!heads.length || !heads.every(h => LexiconLookup.latinKey(h) === LexiconLookup.latinKey(heads[0]))) return part.lemma;
+      // Prefer the most fully quantity-marked published spelling of a shared citation form.
+      const marks = head => (head.normalize("NFD").match(/[\u0304\u0306]/gu) || []).length;
+      return heads.reduce((best,head) => marks(head) > marks(best) ? head : best);
+    }
+    const groups = groupAnalyses(analyses).map(group => ({
+      key:group.rows[0].raw,
+      lemma:group.parts.map(dictionaryLemma).join(" + "),
+      pos:group.parts.map(p => titles[p.pos] || p.pos).join(" + "),
+      entries:[...new Set(group.parts.flatMap(p => p.entries.map(id => entriesById.get(id)).filter(Boolean)))],
+      features:[...new Set(group.rows.map(a => readable(a.parts)).filter(Boolean))]
+    }));
     const asciiDetails = asciiRows.map(raw => {
-      const ids = new Set(analyses.filter(a=>a.raw.normalize("NFD").replace(/\p{M}/gu,"") === raw)
-        .flatMap(a=>a.parts[0].entries));
+      const ids = new Set(analyses.filter(a => a.raw.normalize("NFD").replace(/\p{M}/gu,"") === raw)
+        .flatMap(a => a.parts[0].entries));
       const split = raw.match(/^([^<\s]+)(<.*)$/u);
       const text = ids.size === 1 && split ? link("la",term,esc(split[1]),[...ids][0]) + esc(split[2]) : esc(raw);
       return '<code>' + text + '</code>';
     });
-    const blocks = groups.map(group => {
-      const heading = group.parts.map(p => {
-        const lemma = p.entries.length === 1 ? link("la",term,esc(p.lemma),p.entries[0]) : esc(p.lemma);
-        return '<strong lang="la">' + lemma + '</strong> <span class="part-name">' + esc(titles[p.pos] || p.pos) + '</span>';
-      }).join(' <span>+</span> ');
-      const references = group.parts.map(p => {
-        const matches = p.entries.map(id=>entriesById.get(id)).filter(Boolean);
-        return matches.length ? matches.map(e=>link("la",term,esc(names[e.source]) + " · " + cleanLabel(e),e.id)).join("<br>") :
-          '<span class="part-name">' + noMatch + '</span>';
-      }).join(" + ");
-      const features = [...new Set(group.rows.map(a=>readable(a.parts)).filter(Boolean))];
-      return '<div class="morph-group"><div class="morph-name">' + heading + '</div><div class="morph-entries">' +
-        (showReferences ? references : "") + '</div><ul>' + features.map(row => '<li>' + esc(row) + '</li>').join("") + '</ul></div>';
-    }).join("");
-    return '<section><h2>LatMor <span class="count">' + number(analyses.length) + (analyses.length === 1 ? ' analysis' : ' analyses') + '</span></h2>' + blocks +
-      '<details class="raw"><summary>Transducer output</summary>' +
-      '<h3>Quantity-marked lemmas</h3>' + analyses.map(a=>'<code>' + esc(a.raw) + '</code>').join("") +
-      (asciiDetails.length ? '<h3>Unmacronized lemmas</h3>' + asciiDetails.join("") : "") +
-      '</details></section>';
+    const raw = analyses.length ? '<details class="raw"><summary>Transducer output</summary>' +
+      '<h3>Quantity-marked lemmas</h3>' + analyses.map(a => '<code>' + esc(a.raw) + '</code>').join("") +
+      (asciiDetails.length ? '<h3>Unmacronized lemmas</h3>' + asciiDetails.join("") : "") + '</details>' : "";
+    return {name:"LatMor",groups,raw};
   }
 
-  async function latin(term, requestedId) {
+  async function latin(term, requestedId, analysisKey) {
     const [catalogs, models] = await Promise.all([catalogsFor("la"), modelsFor(term)]);
     const editions = new Map(catalogs.map(c => [c.source,c]));
     const direct = catalogs.flatMap(c => LexiconLookup.exact(c,term));
@@ -322,17 +294,8 @@
       catalogs.filter(c => c.source !== "ls").map(c => c.byKey));
     const linkedIds = new Set(analyses.flatMap(a => a.parts.flatMap(p => p.entries)));
     const linked = [...linkedIds].map(id => editions.get(id.split("-")[0]).byId.get(id));
-    const reading = await renderEntries(direct,linked,requestedId,"la");
-    const links = direct.map(e => link("la",term,esc(names[e.source]) + " · " + cleanLabel(e) +
-      (e.sense === undefined ? "" : ' <small>in ' + esc(editions.get(e.source).records[e.ordinal].head) + '</small>'),e.id));
-    const related = new Map();
-    if (!direct.length && !linked.length) {
-      for (const c of catalogs) for (const row of LexiconLookup.related(c,term)) related.set(row.head,row);
-    }
-    const sidebar = directHeadwords(links) + morphology(analyses,linked,term,models.ascii?.analyze(term) || [],catalogs.length) +
-      relatedList([...related.values()],"la");
-    return '<div class="results"><aside class="side"><p class="query-label" lang="la">' + esc(term) + '</p>' + sidebar +
-      '</aside><div class="reading">' + reading + '</div></div>';
+    const forms = latinForms(analyses,linked,models.ascii?.analyze(term) || [],term);
+    return lookupResult("la",term,catalogs,direct,forms,requestedId,analysisKey);
   }
 
   let greekAnalyzer;
@@ -345,7 +308,7 @@
     return greekAnalyzer.then(analyze => analyze(term));
   }
 
-  async function greek(term, requestedId) {
+  async function greek(term, requestedId, analysisKey) {
     const [catalogs, analysis] = await Promise.all([
       catalogsFor("grc"),
       analyzeGreek(term).catch(error => ({rows:[], raw:"", error:error.message}))
@@ -366,49 +329,131 @@
       if (row.features) groups.get(key).readings.add(row.features);
     }
 
-    const linked = [...groups.values()].flatMap(group => group.matches);
-    const entryLink = e => link("grc",term,esc(names[e.source]) + " · " + cleanLabel(e),e.id);
-    const directSection = directHeadwords(direct.map(entryLink));
-    const parsed = [...groups.values()].map(({row,matches,readings}) => {
-      const lemma = esc(row.lemma) + (row.homonym ? " " + esc(row.homonym) : "");
-      const title = matches.length ? link("grc",term,lemma,matches[0].id) : lemma;
-      return '<div class="morph-group"><div class="morph-name"><strong lang="grc">' + title +
-        '</strong><span class="part-name">' + esc(row.pos) + '</span></div>' +
-        '<div class="morph-entries">' + (matches.length ? matches.map(entryLink).join("<br>") : catalogs.length ? noMatch : "") +
-        '</div><ul>' + [...readings].map(r => '<li>' + esc(r) + '</li>').join("") + '</ul></div>';
-    }).join("");
-    const raw = analysis.raw ? '<details class="raw"><summary>Morpheus output</summary><pre>' + esc(analysis.raw.trim()) + '</pre></details>' : "";
-    const status = analysis.error ? '<p class="miss">Morpheus could not load. ' + esc(analysis.error) + '</p>' :
-      '<p>No analysis for this form.</p>';
-    const morph = '<section><h2>Morpheus <span class="count">' + number(analysis.rows.length) +
-      (analysis.rows.length === 1 ? " analysis" : " analyses") + '</span></h2>' + (parsed || status) + raw + '</section>';
-    const reading = await renderEntries(direct,linked,requestedId,"grc");
-    const related = new Map();
-    if (!direct.length && !linked.length) {
-      for (const catalog of catalogs) for (const row of LexiconLookup.related(catalog,term))
-        related.set(row.head,row);
-    }
-    return '<div class="results"><aside class="side"><p class="query-label" lang="grc">' + esc(term) +
-      '</p>' + directSection + morph + relatedList([...related.values()],"grc") + '</aside><div class="reading">' +
-      reading + '</div></div>';
+    const forms = {
+      name:"Morpheus",
+      groups:[...groups.values()].map(({row,matches,readings}) => ({
+        key:row.betaLemma + "|" + row.pos,
+        lemma:[row.lemma,row.homonym].filter(Boolean).join(" "), pos:row.pos,
+        entries:matches, features:[...readings]
+      })),
+      raw:analysis.raw ? '<details class="raw"><summary>Morpheus output</summary><pre>' + esc(analysis.raw.trim()) + '</pre></details>' : "",
+      error:analysis.error
+    };
+    return lookupResult("grc",term,catalogs,direct,forms,requestedId,analysisKey);
   }
 
   async function english(term, lang, requestedId) {
     const catalogs = await catalogsFor(lang);
-    const related = new Map();
-    const direct = [], links = [];
-    for (const catalog of catalogs) {
-      const matches = LexiconLookup.exact(catalog,term);
-      direct.push(...matches);
-      for (const entry of matches) {
-        links.push(link(lang,term,esc(names[catalog.source]) + " · " + cleanLabel(entry,displayHomonym(entry,catalog)),entry.id));
-      }
-      for (const row of LexiconLookup.related(catalog,term)) related.set(LexiconLookup.englishKey(row.head),row);
-    }
-    const reading = await renderEntries(direct,[],requestedId,lang);
-    return '<div class="results"><aside class="side"><p class="query-label">' + esc(term) + '</p>' +
-      directHeadwords(links) + relatedList([...related.values()],lang) + '</aside><div class="reading">' + reading + '</div></div>';
+    const direct = catalogs.flatMap(catalog => LexiconLookup.exact(catalog,term));
+    return lookupResult(lang,term,catalogs,direct,null,requestedId);
   }
+
+  function analysisURL(lang, term, key) {
+    return href(lang,term) + "&" + new URLSearchParams({analysis:key});
+  }
+
+  async function lookupResult(lang, term, catalogs, direct, forms, requestedId, analysisKey) {
+    const groups = forms?.groups || [];
+    const selected = groups.find(g => g.key === analysisKey);
+    const linked = [...new Set(groups.flatMap(g => g.entries))];
+    // Browsing may select a separately indexed sense shadowed by a standalone headword.
+    let requested = requestedId && catalogs.map(c => c.byId.get(requestedId)).find(Boolean);
+    if (requested && !direct.includes(requested) && !linked.includes(requested)) {
+      const catalog = catalogs.find(c => c.source === requested.source);
+      if (catalog.keyOf(requested.head) === catalog.keyOf(term)) direct.push(requested);
+      else requested = undefined;
+    }
+    const active = selected || groups.find(g => g.entries.some(e => e.id === requestedId)) ||
+      groups.find(g => g.entries.some(e => direct.includes(e))) || groups[0];
+    const entries = selected ? selected.entries : LexiconLookup.entriesForLookup(direct,linked,requestedId);
+    const reading = await renderEntries(entries,lang);
+    const related = new Map();
+    if (!forms || (!direct.length && !linked.length)) {
+      for (const c of catalogs) for (const row of LexiconLookup.related(c,term)) related.set(c.keyOf(row.head),row);
+    }
+    const heading = selected || (active && entries.length && entries.every(e => active.entries.includes(e)) ? active : null);
+    const title = heading?.lemma || requested?.head || (lang === "grc" ? VulcanusGreek.unicode(term) : term);
+    const titleHTML = '<header class="read-title"><h1 lang="' + (lang.startsWith("en") ? "en" : lang) + '">' + esc(title) + '</h1>' +
+      (heading?.pos ? '<span>' + esc(heading.pos) + '</span>' : '') +
+      (heading?.features.length === 1 ? '<small>' + esc(heading.features[0]) + '</small>' : '') + '</header>';
+    const formsHTML = forms ? formList(forms,active,term,lang,catalogs,direct,linked,entries) : "";
+    return {catalogs, lang, term, requestedId:requested?.id, formsHTML:formsHTML + relatedList([...related.values()],lang),
+      reading:'<div class="reading">' + titleHTML + reading + '</div>'};
+  }
+
+  function formList(forms, active, term, lang, catalogs, direct, linked, visibleEntries) {
+    const blocks = forms.groups.map(group => {
+      const chosen = group === active;
+      return '<div class="morph-group' + (chosen ? ' selected' : '') + '"><a class="form-choice" data-local href="' +
+        esc(analysisURL(lang,term,group.key)) + '"' + (chosen ? ' aria-current="true"' : '') + '><span class="morph-name"><strong lang="' +
+        lang + '">' + esc(group.lemma) + '</strong><span class="part-name">' + esc(group.pos) + '</span></span>' +
+        '<ul>' + group.features.map(f => '<li>' + esc(f) + '</li>').join("") + '</ul></a></div>';
+    }).join("");
+    const alternatives = forms.groups.length > 1 ? '<button class="other-forms" type="button" aria-expanded="false" aria-controls="form-options">Other analyses <span aria-hidden="true">▾</span></button>' : "";
+    const refs = [...new Set([...linked,...direct.filter(e => !visibleEntries.includes(e))])];
+    const references = refs.length ? '<details class="form-refs"><summary>Dictionary entries</summary><div class="morph-entries">' +
+      refs.map(e => {
+        const c = catalogs.find(c => c.source === e.source);
+        const under = e.sense === undefined ? '' : ' <small>in ' + esc(c.records[e.ordinal].head) + '</small>';
+        return link(lang,term,esc(names[e.source]) + ' · ' + cleanLabel(e,displayHomonym(e,c)) + under,e.id);
+      }).join("") + '</div></details>' : "";
+    const empty = forms.error ? esc(forms.name + " could not load. " + forms.error) : "No analysis for this form.";
+    return '<section class="forms"><div class="form-heading"><h2>' + esc(forms.name) + '</h2>' + alternatives + '</div>' +
+      '<div id="form-options">' + (blocks || '<p class="rail-message">' + empty + '</p>') + '</div><div class="form-details">' +
+      references + forms.raw + '</div></section>';
+  }
+
+  const rail = q("#rail"), modeButton = q("#rail-mode"), formsPanel = q("#forms-panel"), browserPanel = q("#headword-panel");
+  const railModes = new Map();
+  const shortNames = {ls:"L&S",ra:"R&A",sh:"S&H",si:"Silva",lsj:"LSJ",aut:"Aut.",wood:"Wood."};
+  let railPage, browseIndex, unmountBrowser;
+  function showRail(result, focusBrowser = false) {
+    unmountBrowser?.();
+    unmountBrowser = undefined;
+    railPage = result;
+    const {lang,catalogs,term,requestedId} = result;
+    const browsing = railModes.get(lang) ?? lang.startsWith("en");
+    rail.dataset.mode = browsing ? "browse" : "forms";
+    const label = browsing ? (lang.startsWith("en") ? "Related headwords" : "Show analyses") : "Browse headwords";
+    modeButton.querySelector("span").textContent = label;
+    modeButton.classList.toggle("show-forms",browsing);
+    formsPanel.hidden = browsing;
+    browserPanel.hidden = !browsing;
+    rail.hidden = false;
+    if (!browsing) {
+      browserPanel.replaceChildren();
+      formsPanel.innerHTML = result.formsHTML || (term ? '<p class="rail-message">No related headwords.</p>' : "");
+      return;
+    }
+    formsPanel.replaceChildren();
+    if (!browseIndex || browseIndex.lang !== lang || browseIndex.catalogs.length !== catalogs.length ||
+        !catalogs.every((c,i) => browseIndex.catalogs[i] === c)) browseIndex = VulcanusHeadwords.alphabet(catalogs,lang);
+    const at = VulcanusHeadwords.anchor(browseIndex,term,requestedId);
+    if (at < 0) {
+      browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
+      return;
+    }
+    unmountBrowser = VulcanusHeadwords.mount(browserPanel,browseIndex,at,(entry,catalog) => {
+      const homonym = displayHomonym(entry,catalog);
+      const under = entry.sense === undefined ? "" : " · " + catalog.records[entry.ordinal].head;
+      return {href:href(lang,entry.head,entry.id), label:[LexiconLookup.suggestionLabel(entry),homonym].filter(Boolean).join(" ") + under,
+        source:names[entry.source], code:shortNames[entry.source] || newEditions[entry.source].code};
+    });
+    if (focusBrowser) browserPanel.querySelector(".browse-viewport")?.focus({preventScroll:true});
+  }
+
+  modeButton.addEventListener("click",() => {
+    if (!railPage) return;
+    railModes.set(railPage.lang,browserPanel.hidden);
+    showRail(railPage,true);
+  });
+  rail.addEventListener("click",event => {
+    const control = event.target.closest(".other-forms");
+    if (!control) return;
+    const expanded = control.getAttribute("aria-expanded") === "false";
+    control.setAttribute("aria-expanded",String(expanded));
+    control.closest(".forms").classList.toggle("expanded",expanded);
+  });
 
   function direction(lang) {
     form.elements.lang.value = lang;
@@ -453,34 +498,55 @@
     const current = ++generation;
     const params = new URLSearchParams(location.search);
     const view = params.get("view");
-    const page = view === "sources" || view === "settings" ? view : "lookup";
+    const page = ["sources","settings","about"].includes(view) ? view : "lookup";
+    if (page === "lookup" && !params.has("lang") && !params.has("q") && !params.has("entry")) {
+      const url = new URL(location.href);
+      params.set("lang","grc");
+      params.set("q","μῆνιν");
+      url.search = params;
+      try { history.replaceState(history.state,"",url.href); }
+      catch { location.replace(url.href); return; }
+    }
     const language = params.get("lang");
     const lang = Object.hasOwn(directions,language) ? language : "la";
     const term = querySpelling(lang,(params.get("q") || "").trim().slice(0,180));
+    const refocus = browserPanel.contains(document.activeElement);
     direction(lang);
     input.value = term;
+    document.body.dataset.page = page;
     q("#search-panel").hidden = page !== "lookup";
-    for (const name of ["lookup","sources","settings"]) {
+    for (const name of ["lookup","sources","about","settings"]) {
       const nav = q("#nav-" + name);
-      nav.setAttribute("href",name === "lookup" && page === "lookup" ? "?" : viewURL(name === "lookup" ? "" : name));
+      nav.setAttribute("href",viewURL(name === "lookup" ? "" : name));
       if (name === page) nav.setAttribute("aria-current","page");
       else nav.removeAttribute("aria-current");
     }
-    document.title = ({sources:"Sources",settings:"Settings"}[page] || term || "Greek and Latin lexicon") + " · Vulcanus";
+    document.title = ({sources:"Sources",settings:"Settings",about:"About"}[page] || term || "Lookup") + " · Vulcanus";
     content.removeAttribute("aria-busy");
-    if (page === "settings") { settings(); return; }
-    if (page === "sources") {
-      content.replaceChildren(q("#sources-page").content.cloneNode(true));
-      editionNotices();
+    if (page !== "lookup") {
+      rail.hidden = true;
+      railPage = undefined;
+      unmountBrowser?.();
+      unmountBrowser = undefined;
+      if (page === "settings") settings();
+      else {
+        content.replaceChildren(q("#" + page + "-page").content.cloneNode(true));
+        if (page === "sources") editionNotices();
+      }
       return;
     }
-    if (!term) { content.innerHTML = home(); return; }
     content.setAttribute("aria-busy","true");
     try {
       const entryId = params.get("entry");
-      const result = lang === "la" ? await latin(term,entryId) : lang === "grc" ? await greek(term,entryId) : await english(term,lang,entryId);
+      const analysis = params.get("analysis");
+      let result;
+      if (!term) result = {lang,term,catalogs:await catalogsFor(lang),formsHTML:"",reading:'<div class="reading"></div>'};
+      else if (lang === "la") result = await latin(term,entryId,analysis);
+      else if (lang === "grc") result = await greek(term,entryId,analysis);
+      else result = await english(term,lang,entryId);
       if (current !== generation) return;
-      content.innerHTML = result;
+      content.innerHTML = result.reading;
+      showRail(result,refocus);
       for (const head of content.querySelectorAll(".article-body.ls > .lemma, .article-body.lsj > .lemma, .article-body.aut > .orth")) {
         joinPrintedHead(head);
       }
@@ -493,14 +559,17 @@
           joinPrintedHead(target?.querySelector(":scope > .orth"));
         }
       }
-      if (articles.length === 1) {
+      if (articles.length === 1 && browserPanel.hidden) {
         const target = articles[0].querySelector(".selected-sense");
         if (target) target.scrollIntoView({block:"center"});
-        else if (articles[0].id === "article-" + entryId && matchMedia("(max-width:650px)").matches) articles[0].scrollIntoView();
+        else if (articles[0].id === "article-" + entryId && matchMedia("(max-width:700px)").matches) articles[0].scrollIntoView();
       }
-      q("#announcement").textContent = "Lookup complete for " + term;
+      q("#announcement").textContent = term ? "Lookup complete for " + term : "";
     } catch (error) {
-      if (current === generation) content.innerHTML = '<p class="miss" role="alert">' + esc(error.message) + '</p>';
+      if (current === generation) {
+        rail.hidden = true;
+        content.innerHTML = '<p class="miss" role="alert">' + esc(error.message) + '</p>';
+      }
       console.error(error);
     } finally {
       if (current === generation) content.removeAttribute("aria-busy");
@@ -573,7 +642,7 @@
     if (editing) { input.value = draft; showSuggestions(); }
   });
 
-  content.addEventListener("toggle", e => {
+  rail.addEventListener("toggle", e => {
     const details = e.target;
     if (details.matches("details.related") && details.open && !details.querySelector("ul").childElementCount) moreWords(details);
   }, true);

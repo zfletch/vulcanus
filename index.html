@@ -3,22 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f8f7f2">
-  <meta name="vulcanus-release" content="fa7de08ec6883881fea5bf9c">
+  <meta name="theme-color" content="#FAFAF8">
+  <meta name="vulcanus-release" content="d8873b7be1346bd985cbc5da">
   <meta name="apple-mobile-web-app-title" content="Vulcanus">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=fa7de08ec6883881fea5bf9c">
+  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=d8873b7be1346bd985cbc5da">
   <title>Vulcanus · Greek and Latin lexicon</title>
-  <link rel="icon" href="app/icon.svg?v=fa7de08ec6883881fea5bf9c" type="image/svg+xml">
-  <link rel="stylesheet" href="app/style.css?v=fa7de08ec6883881fea5bf9c">
-  <script defer src="app/orthography.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="scripts/sfst.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="scripts/morphology.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="app/greek.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="app/lookup.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="app/install.js?v=fa7de08ec6883881fea5bf9c"></script>
-  <script defer src="app/main.js?v=fa7de08ec6883881fea5bf9c"></script>
+  <link rel="icon" href="app/icon.svg?v=d8873b7be1346bd985cbc5da" type="image/svg+xml">
+  <script src="app/theme.js?v=d8873b7be1346bd985cbc5da"></script>
+  <link rel="stylesheet" href="app/style.css?v=d8873b7be1346bd985cbc5da">
+  <script defer src="app/orthography.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="scripts/sfst.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="scripts/morphology.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="app/greek.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="app/lookup.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="app/headwords.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="app/install.js?v=d8873b7be1346bd985cbc5da"></script>
+  <script defer src="app/main.js?v=d8873b7be1346bd985cbc5da"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to entries</a>
@@ -28,18 +30,22 @@
       <nav aria-label="Main navigation">
         <a id="nav-lookup" data-local href="?">Lookup</a>
         <a id="nav-sources" data-local href="?view=sources">Sources</a>
+        <a id="nav-about" data-local href="?view=about">About</a>
         <a id="nav-settings" data-local href="?view=settings" aria-label="Settings" title="Settings">
           <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
             <path d="m10 2-.5 2.3-1.8.9-2.2-.7-2 3.4 1.7 1.6-.1 2.2L3.4 13l1.8 3.6 2.3-.4 1.8 1.1.4 2.3h4l.6-2.3 1.9-1 2.2.6 2-3.5-1.7-1.6V9.7l1.7-1.6-2-3.5-2.2.7-1.9-1-.5-2.3z" transform="translate(0 1)"/>
             <circle cx="12" cy="12" r="3.2"/>
           </svg>
         </a>
+        <button id="theme-switch" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch theme">
+          <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5 9 9 0 1 0 20.5 14.6Z"/></svg>
+          <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        </button>
       </nav>
     </div>
   </header>
-  <main class="wrap">
+  <main id="workspace">
     <section id="search-panel" class="search-panel">
-      <div class="search-title"><h1>Greek and Latin lexicon</h1></div>
       <form id="search" autocomplete="off" method="get">
         <fieldset class="directions">
           <legend class="sr-only">Lookup direction</legend>
@@ -58,13 +64,29 @@
         </div>
       </form>
     </section>
+    <aside id="rail" class="side" aria-label="Word navigation" hidden>
+      <div class="rail-tools">
+        <button id="rail-mode" type="button" aria-controls="forms-panel headword-panel">
+          <svg class="book" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>
+          <svg class="forms-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
+          <span>Browse headwords</span>
+        </button>
+      </div>
+      <div id="forms-panel"></div>
+      <section id="headword-panel" aria-label="Alphabetical headwords" hidden></section>
+    </aside>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
     <div id="content" tabindex="-1">
       <p class="loading">Opening the lexicon…</p>
     </div>
   </main>
-  <footer class="wrap footer"><span>Vulcanus</span><a data-local href="?view=sources">Sources and licenses</a></footer>
   <noscript><p>Enable JavaScript to search the local dictionaries.</p></noscript>
+  <template id="about-page">
+    <section class="about">
+      <h1>About Vulcanus</h1>
+      <p>Vulcanus brings Greek and Latin dictionaries together in one place. You can look up a Greek or Latin word, see how an inflected form relates to its headword, and compare what different dictionaries say about it. You can also start with an English word to find Greek or Latin equivalents.</p>
+    </section>
+  </template>
   <template id="settings-page">
     <section class="settings">
       <h1>Settings</h1>
