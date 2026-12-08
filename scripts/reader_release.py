@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import tempfile
 
+import offline_data
+
 META = re.compile(r'(<meta name="vulcanus-release" content=")[^"]+(">)')
 ASSET = re.compile(r'((?:src|href)=")((?:app|scripts)/[^"?]+\.(?:css|js|png|svg))(?:\?v=[a-z0-9]+)?(")')
 
@@ -45,7 +47,14 @@ def stamp(root):
     paths.update((data / "models").glob("*.js"))
     paths.update((data / "morpheus").glob("*.js"))
 
+    offline = None
+    worker = root / "offline-worker.js"
+    if worker.is_file():
+        paths.add(worker)
+        offline = offline_data.inventory(root, paths)
     digest = hashlib.sha256(html.encode())
+    if offline:
+        digest.update(json.dumps(offline, separators=(",", ":")).encode())
     for path in sorted(paths):
         digest.update(path.relative_to(root).as_posix().encode() + b"\0")
         digest.update(hashlib.sha256(path.read_bytes()).digest())
@@ -53,5 +62,9 @@ def stamp(root):
     html = ASSET.sub(lambda m: m[1] + m[2] + "?v=" + version + m[3], html)
     html = META.sub(lambda m: m[1] + version + m[2], html)
     write_changed(index, html.encode())
+    if offline:
+        offline["release"] = version
+        offline["shared"].insert(0, offline_data.asset(index, root))
+        write_changed(data / "offline.json", json.dumps(offline, separators=(",", ":")).encode())
     write_changed(root / "app/release.json", (json.dumps({"version": version}) + "\n").encode())
     return version

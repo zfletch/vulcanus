@@ -75,7 +75,13 @@
   }
 
   const enabledSources = lang => directions[lang].filter(id => !disabled.has(id));
-  const catalogsFor = lang => Promise.all(enabledSources(lang).map(edition));
+  async function catalogsFor(lang, savedOnly = false) {
+    const ids = enabledSources(lang), saved = await VulcanusOffline.savedEditions();
+    const cached = () => Promise.all(ids.filter(id => saved.includes(id)).map(edition));
+    if (saved && (savedOnly || !navigator.onLine)) return cached();
+    try { return await Promise.all(ids.map(edition)); }
+    catch (error) { if (saved) return cached(); throw error; }
+  }
   const placeholders = {la:"Latin headword or inflected form", en:"Word or phrase to translate", grc:"Greek word or Beta Code", "en-grc":"Word or phrase to translate"};
   const titles = {V:"verb",N:"noun",ADJ:"adjective",ADV:"adverb",INTJ:"interjection",CONJ:"conjunction",NUM:"numeral",PRO:"pronoun",PREP:"preposition",PN:"proper name",PART:"particle"};
   const tags = {pres:"present",imperf:"imperfect",perf:"perfect",pqperf:"pluperfect",future:"future",futureI:"future",futureII:"future perfect",ind:"indicative",subj:"subjunctive",imp:"imperative",inf:"infinitive",part:"participle",gerund:"gerund",gerundivum:"gerundive",supinI:"first supine",supinII:"second supine",active:"active",passive:"passive",deponens:"deponent",sg:"singular",pl:"plural",masc:"masculine",fem:"feminine",neut:"neuter",nom:"nominative",gen:"genitive",dat:"dative",acc:"accusative",abl:"ablative",voc:"vocative",loc:"locative",1:"1st person",2:"2nd person",3:"3rd person",positive:"positive",comparative:"comparative",superlative:"superlative",card:"cardinal",ord:"ordinal",dist:"distributive",mult:"multiplicative",dig:"digits",dem:"demonstrative",indef:"indefinite",pers:"personal",poss:"possessive",quest:"interrogative",refl:"reflexive",rel:"relative",adj:"adjectival",alt:"alternate form",CAP:"capitalized",Cap:"capitalized",UC:"uppercase",i2j:"j spelling"};
@@ -85,6 +91,8 @@
   const querySpelling = (lang,word) => lang === "la" || lang === "grc" ? VulcanusOrthography.joinHeadword(word) : word;
   const href = (lang, query, entry) => "?" + new URLSearchParams(Object.assign({lang, q:querySpelling(lang,query)}, entry ? {entry} : {})).toString();
   const link = (lang, term, label = esc(term), id) => '<a data-local href="' + esc(href(lang,term,id)) + '">' + label + '</a>';
+
+  class AssetLoadError extends Error {}
 
   function load(path) {
     if (cache.has(path)) return cache.get(path);
@@ -98,7 +106,7 @@
         if (value === undefined) reject(new Error("Empty local data file " + path));
         else resolve(value);
       };
-      script.onerror = () => { script.remove(); reject(new Error("Could not open app/data/" + path + ".js")); };
+      script.onerror = () => { script.remove(); reject(new AssetLoadError("Could not open app/data/" + path + ".js")); };
       document.head.append(script);
     }).catch(error => { cache.delete(path); throw error; });
     cache.set(path,promise);
@@ -215,11 +223,13 @@
       licenseLink + recordId + shared + '</div></div></article>';
   }
 
-  async function renderEntries(entries, lang) {
+  async function renderEntries(entries, lang, catalogs) {
     if (!enabledSources(lang).length) {
       return '<p class="miss">No dictionaries selected for ' + languageNames[lang] +
         '. <a data-local href="' + esc(viewURL("settings")) + '">Choose dictionaries in Settings</a>.</p>';
     }
+    if (!catalogs.length) return '<p class="miss">No offline dictionaries for this direction. <a data-local href="' +
+      esc(viewURL("settings")) + '">Manage downloads in Settings</a>.</p>';
     if (!entries.length) return '<p class="miss">' + noMatch + '</p>';
     return (await Promise.all(entries.map(entryCard))).join("");
   }
@@ -286,8 +296,8 @@
     return {name:"LatMor",groups,raw};
   }
 
-  async function latin(term, requestedId, analysisKey) {
-    const [catalogs, models] = await Promise.all([catalogsFor("la"), modelsFor(term)]);
+  async function latin(term, requestedId, analysisKey, savedOnly) {
+    const [catalogs, models] = await Promise.all([catalogsFor("la",savedOnly), modelsFor(term)]);
     const editions = new Map(catalogs.map(c => [c.source,c]));
     const direct = catalogs.flatMap(c => LexiconLookup.exact(c,term));
     const analyses = LatinMorphology.analyze(term,models,editions.get("ls")?.byKey,
@@ -308,9 +318,9 @@
     return greekAnalyzer.then(analyze => analyze(term));
   }
 
-  async function greek(term, requestedId, analysisKey) {
+  async function greek(term, requestedId, analysisKey, savedOnly) {
     const [catalogs, analysis] = await Promise.all([
-      catalogsFor("grc"),
+      catalogsFor("grc",savedOnly),
       analyzeGreek(term).catch(error => ({rows:[], raw:"", error:error.message}))
     ]);
     const direct = catalogs.flatMap(c => LexiconLookup.exact(c,term));
@@ -342,8 +352,8 @@
     return lookupResult("grc",term,catalogs,direct,forms,requestedId,analysisKey);
   }
 
-  async function english(term, lang, requestedId) {
-    const catalogs = await catalogsFor(lang);
+  async function english(term, lang, requestedId, savedOnly) {
+    const catalogs = await catalogsFor(lang,savedOnly);
     const direct = catalogs.flatMap(catalog => LexiconLookup.exact(catalog,term));
     return lookupResult(lang,term,catalogs,direct,null,requestedId);
   }
@@ -366,7 +376,7 @@
     const active = selected || groups.find(g => g.entries.some(e => e.id === requestedId)) ||
       groups.find(g => g.entries.some(e => direct.includes(e))) || groups[0];
     const entries = selected ? selected.entries : LexiconLookup.entriesForLookup(direct,linked,requestedId);
-    const reading = await renderEntries(entries,lang);
+    const reading = await renderEntries(entries,lang,catalogs);
     const related = new Map();
     if (!forms || (!direct.length && !linked.length)) {
       for (const c of catalogs) for (const row of LexiconLookup.related(c,term)) related.set(c.keyOf(row.head),row);
@@ -492,6 +502,7 @@
     syncCheckboxes();
     showStorageStatus();
     VulcanusInstall.showControls();
+    VulcanusOffline.mount(q("#offline-editions"),names,directions,languageNames);
   }
 
   async function render() {
@@ -539,11 +550,21 @@
     try {
       const entryId = params.get("entry");
       const analysis = params.get("analysis");
+      async function lookup(savedOnly) {
+        if (!term) return {lang,term,catalogs:await catalogsFor(lang,savedOnly),formsHTML:"",reading:'<div class="reading"></div>'};
+        if (lang === "la") return latin(term,entryId,analysis,savedOnly);
+        if (lang === "grc") return greek(term,entryId,analysis,savedOnly);
+        return english(term,lang,entryId,savedOnly);
+      }
       let result;
-      if (!term) result = {lang,term,catalogs:await catalogsFor(lang),formsHTML:"",reading:'<div class="reading"></div>'};
-      else if (lang === "la") result = await latin(term,entryId,analysis);
-      else if (lang === "grc") result = await greek(term,entryId,analysis);
-      else result = await english(term,lang,entryId);
+      try { result = await lookup(false); }
+      catch (error) {
+        // A warm online index may still be in memory after its unsaved article blocks become unreachable.
+        if (!(error instanceof AssetLoadError)) throw error;
+        const saved = await VulcanusOffline.savedEditions();
+        if (!saved || enabledSources(lang).every(id => saved.includes(id))) throw error;
+        result = await lookup(true);
+      }
       if (current !== generation) return;
       content.innerHTML = result.reading;
       showRail(result,refocus);

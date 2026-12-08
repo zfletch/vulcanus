@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FAFAF8">
-  <meta name="vulcanus-release" content="d8873b7be1346bd985cbc5da">
+  <meta name="vulcanus-release" content="5984d48da445b15b3ff7231c">
   <meta name="apple-mobile-web-app-title" content="Vulcanus">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=d8873b7be1346bd985cbc5da">
+  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=5984d48da445b15b3ff7231c">
   <title>Vulcanus · Greek and Latin lexicon</title>
-  <link rel="icon" href="app/icon.svg?v=d8873b7be1346bd985cbc5da" type="image/svg+xml">
-  <script src="app/theme.js?v=d8873b7be1346bd985cbc5da"></script>
-  <link rel="stylesheet" href="app/style.css?v=d8873b7be1346bd985cbc5da">
-  <script defer src="app/orthography.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="scripts/sfst.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="scripts/morphology.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="app/greek.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="app/lookup.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="app/headwords.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="app/install.js?v=d8873b7be1346bd985cbc5da"></script>
-  <script defer src="app/main.js?v=d8873b7be1346bd985cbc5da"></script>
+  <link rel="icon" href="app/icon.svg?v=5984d48da445b15b3ff7231c" type="image/svg+xml">
+  <script src="app/theme.js?v=5984d48da445b15b3ff7231c"></script>
+  <link rel="stylesheet" href="app/style.css?v=5984d48da445b15b3ff7231c">
+  <script defer src="app/orthography.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="scripts/sfst.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="scripts/morphology.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/stems.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/greek.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/lookup.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/headwords.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/offline.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/install.js?v=5984d48da445b15b3ff7231c"></script>
+  <script defer src="app/main.js?v=5984d48da445b15b3ff7231c"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to entries</a>
@@ -95,6 +97,13 @@
         <p>Choose the dictionaries to include in lookups and suggestions. Your choices are saved in this browser.</p>
         <div class="dictionary-groups"></div>
         <p class="storage-status" role="status"></p>
+      </section>
+      <section id="offline-editions" aria-labelledby="offline-title">
+        <h2 id="offline-title">Offline dictionaries</h2>
+        <div class="offline-controls"></div>
+        <p class="offline-status" role="status"></p>
+        <progress class="offline-progress" aria-label="Download progress" hidden></progress>
+        <div class="offline-list"></div>
       </section>
       <section aria-labelledby="home-screen-title">
         <h2 id="home-screen-title">Home Screen</h2>

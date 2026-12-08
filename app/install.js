@@ -10,7 +10,8 @@
   let navigating = false;
 
   function dataURL(path) {
-    const mutable = path.endsWith("/index") || path.startsWith("models/") || path.startsWith("morpheus/");
+    const mutable = path.endsWith("/index") || path.startsWith("models/") || path.startsWith("morpheus/") ||
+      (served && navigator.serviceWorker?.controller);
     return "app/data/" + path + ".js" + (served && mutable ? "?v=" + current : "");
   }
 
@@ -58,6 +59,7 @@
           if (!data || !/^[0-9a-f]{24}$/.test(data.version)) return;
           if (data.version === current) { pendingRelease = undefined; return; }
           if (data.version === pendingRelease) return;
+          if (!await VulcanusOffline.prepareUpdate(data.version)) return;
           // Check that the new HTML has reached this host before leaving the working reader.
           const response = await fetch("index.html?_v=" + data.version,{cache:"no-store"});
           if (!response.ok) return;
