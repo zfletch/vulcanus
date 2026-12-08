@@ -179,13 +179,14 @@
   }
 
   function editionNotices() {
+    const fontLicenses = q("#font-licenses");
     for (const info of Object.values(directions).flat().filter(id => newEditions[id])) {
       const e = newEditions[info];
       const references = ['<a href="' + esc(e.url) + '">Source edition</a>',editionLicense(info)];
       if (e.referenceURL) references.push('<a href="' + esc(e.referenceURL) + '">Editors’ reference edition</a>');
       if (e.perseus) references.push('<a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a>');
       references.push('<a href="' + esc(e.notes) + '">' + esc(e.notesLabel || "Edition notes") + '</a>');
-      q(".sources .page-sections").insertAdjacentHTML("beforeend",'<article class="notice"><div><span class="source-code">' +
+      fontLicenses.insertAdjacentHTML("beforebegin",'<article class="notice"><div><span class="source-code">' +
         esc(e.code) + '</span></div><div><h2>' + esc(e.name) + '</h2><p>' + esc(e.notice) +
         '</p><p class="references">' + references.join(" ") + '</p></div></article>');
     }
@@ -194,11 +195,12 @@
   function card(entry, body, catalog) {
     const source = entry.source;
     const external = esc(body.url || sources[source]);
-    const label = source === "ls" ? (entry.sense !== undefined ? "Under " + esc(body.head) : entry.homonym ? "Homonym " + esc(entry.homonym) : "")
+    const homonymLabel = entry.homonym ? '<span class="sr-only">Homonym </span>' + esc(entry.homonym) : "";
+    const label = source === "ls" ? (entry.sense !== undefined ? "Under " + esc(body.head) : homonymLabel)
       : source === "sh" ? [body.role === "subentry" ? "Subentry" : "", body.sourcePage && "p. " + esc(body.sourcePage),
         smithHallReview[body.reviewStatus]].filter(Boolean).join(" · ")
       : source === "si" ? (body.sharedUrl ? "Silva 3.1 · Published index" : "Silva 3.1")
-      : body.division ? esc(body.division) : [entry.homonym ? "Homonym " + esc(entry.homonym) : "",
+      : body.division ? esc(body.division) : [homonymLabel,
         body.page ? "p. " + esc(body.page) : ""].filter(Boolean).join(" · ");
     let bodyHTML = body.html;
     if (source === "ra") {
@@ -238,8 +240,13 @@
     return (await Promise.all(entries.map(entryCard))).join("");
   }
 
-  function relatedList(rows, lang) {
-    if (!rows.length) return "";
+  function relatedList(catalogs, term, lang) {
+    const related = new Map();
+    for (const catalog of catalogs) {
+      for (const row of LexiconLookup.related(catalog,term)) related.set(catalog.keyOf(row.head),row);
+    }
+    const rows = [...related.values()];
+    if (!rows.length) return '<p class="rail-message">No related headwords.</p>';
     const item = row => '<li>' + link(lang,row.head) + '</li>';
     const preview = rows.slice(0,8).map(item).join("");
     const more = rows.length > 8 ? '<details class="related" data-lang="' + lang + '"><summary>More headwords (' + number(rows.length-8) +
@@ -402,16 +409,12 @@
     const grouped = headword ? VulcanusHeadwords.entries(catalogs,lang,term) : null;
     const {active,entries} = LexiconLookup.readingSelection(groups,direct,requested,analysis,grouped);
     const reading = await renderEntries(entries,lang,catalogs);
-    const related = new Map();
-    if (!forms || (!direct.length && !linked.length)) {
-      for (const c of catalogs) for (const row of LexiconLookup.related(c,term)) related.set(c.keyOf(row.head),row);
-    }
     const title = active?.lemma || requested?.head || (lang === "grc" ? VulcanusGreek.unicode(term) : term);
     const titleHTML = '<header class="read-title"><h1 lang="' + (lang.startsWith("en") ? "en" : lang) + '">' + esc(title) + '</h1>' +
       (active?.pos ? '<span>' + esc(active.pos) + '</span>' : '') +
       (active?.features.length === 1 ? '<small>' + esc(active.features[0]) + '</small>' : '') + '</header>';
-    const formsHTML = forms ? formList(forms,active,term,lang,catalogs,direct,linked,entries) : "";
-    return {catalogs, lang, term, requestedId:requested?.id, formsHTML:formsHTML + relatedList([...related.values()],lang),
+    const formsHTML = forms ? formList(forms,active,term,lang,catalogs,direct,linked,entries) : relatedList(catalogs,term,lang);
+    return {catalogs, lang, term, requestedId:requested?.id, formsHTML,
       reading:'<div class="reading">' + titleHTML + reading + '</div>'};
   }
 
@@ -449,7 +452,7 @@
     const {lang,catalogs,term,requestedId} = result;
     const browsing = railModes.get(lang) ?? lang.startsWith("en");
     rail.dataset.mode = browsing ? "browse" : "forms";
-    const label = browsing ? (lang.startsWith("en") ? "Related headwords" : "Show analyses") : "Browse headwords";
+    const label = browsing ? (lang.startsWith("en") ? "Show related headwords" : "Show analyses") : "Browse headwords";
     modeButton.querySelector("span").textContent = label;
     modeButton.classList.toggle("show-forms",browsing);
     formsPanel.hidden = browsing;
@@ -459,7 +462,7 @@
     railScroll.setAttribute("aria-label",browsing ? "Dictionary headwords" : (lang.startsWith("en") ? "Related headwords" : "Word analyses"));
     if (!browsing) {
       browserPanel.replaceChildren();
-      formsPanel.innerHTML = result.formsHTML || (term ? '<p class="rail-message">No related headwords.</p>' : "");
+      formsPanel.innerHTML = result.formsHTML;
       return;
     }
     formsPanel.replaceChildren();

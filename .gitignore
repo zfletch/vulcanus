@@ -3,3 +3,5 @@ __pycache__/
 /app/data/
 receipts/
 /_site/
+/index.html
+/app/release.json

@@ -283,7 +283,7 @@ self.addEventListener("message",event => {
   }));
 });
 
-const types = {html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",
+const types = {html:"text/html",js:"text/javascript",css:"text/css",woff2:"font/woff2",webmanifest:"application/manifest+json",
   png:"image/png",svg:"image/svg+xml",json:"application/json",pdf:"application/pdf",bin:"application/octet-stream",tgz:"application/gzip"};
 function serveBlob(blob,path,range) {
   const mime = types[path.split(".").pop()] || "text/plain";
@@ -308,8 +308,12 @@ async function respond(event,url,path) {
   if (!active) return fetch(event.request);
   const version = url.searchParams.get("v") || url.searchParams.get("_v");
   const nav = path === "index.html";
-  const snapshot = snapshotFor(saved,version) || (!version || (nav && event.request.mode === "navigate") ? active : null);
+  let snapshot = snapshotFor(saved,version) || (!version || (nav && event.request.mode === "navigate") ? active : null);
   if (!snapshot) return new Response("This reader version is no longer available. Reload the reader.",{status:409});
+  // Font URLs are pinned to their upstream revision in CSS, independent of the reader release.
+  if (!version && path.startsWith("app/fonts/") && saved.previous && !records(snapshot.manifest).has(path)) {
+    snapshot = saved.previous;
+  }
   const row = records(snapshot.manifest).get(path);
   if (!row) return path.startsWith("app/data/") ? new Response(null,{status:404}) : fetch(event.request);
   // Only serve committed data. A verified file staged by an interrupted download is not a saved dictionary.

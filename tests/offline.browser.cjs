@@ -7,6 +7,7 @@ const os = require("node:os");
 const http = require("node:http");
 const {chromium,webkit,devices} = require("playwright-core");
 const {serve} = require("./offline-fixture.cjs");
+const {revision,checkWebfonts} = require("./webfonts.cjs");
 
 const site = process.env.VULCANUS_OFFLINE_SITE;
 const evidence = process.env.VULCANUS_OFFLINE_SCREENSHOTS;
@@ -129,6 +130,19 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const cold = await settings();
     assert.ok(cold.fromServiceWorker(),"Fresh process served its shell from the worker");
     assert.deepEqual(await saved(),["elem","ra","ubs","wiki"]);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
+    await checkWebfonts(page);
+    const nav = page.getByRole("navigation",{name:"Main navigation"});
+    const about = nav.getByRole("link",{name:"About",exact:true});
+    await about.click();
+    await page.locator(".about").waitFor();
+    assert.ok((await page.reload()).fromServiceWorker());
+    await page.locator(".about").waitFor();
+    assert.equal(await nav.getByRole("link").count(),4);
+    assert.equal(await about.getAttribute("aria-current"),"page");
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
+    await nav.getByRole("link",{name:"Settings",exact:true}).click();
+    await button("wiki","remove").waitFor();
     const previousShell = await checksum(page,"index.html");
     for (const [lang,word,edition,lemma] of [["la","malis","elem","mālō"],["grc","λύσεις","ubs","λύσις"]]) {
       const response = await lookup(lang,word,edition);
@@ -164,6 +178,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     }
     await page.getByRole("link",{name:"Sources",exact:true}).click();
     assert.ok(await page.locator(".sources").isVisible());
+    const fontLicenses = await page.locator("#font-licenses a").evaluateAll(links =>
+      Promise.all(links.map(async link => (await (await fetch(link.href)).text()).includes("SIL OPEN FONT LICENSE"))));
+    assert.deepEqual(fontLicenses,[true,true]);
     const localRights = await page.evaluate(async()=>{const r=await fetch("sources/smith-hall/RIGHTS.md");return [r.ok,(await r.text()).includes("CC0")];});
     assert.deepEqual(localRights,[true,true]);
     const license = await page.evaluate(async()=>{const r=await fetch("LICENSE");return r.ok && (await r.text()).includes("Copyright (c) 2026 Zachary Fletcher");});
@@ -220,6 +237,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await checksum(page,"index.html"),previousShell);
     await launch(true); await lookup("en-grc","hydrogen","wiki");
     assert.equal(await page.locator('meta[name="vulcanus-release"]').getAttribute("content"),host.original);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
     const upgradeStart=control.requests.length;
     control.corrupt=null; control.disconnected=false;
     const oldTab=page;
@@ -231,6 +249,13 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(new URL(page.url()).searchParams.get("q"),"hydrogen");
     assert.deepEqual(await saved(),["elem","ra","ubs","wiki"]);
     assert.notEqual(await checksum(page,"index.html"),previousShell);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+host.nextRevision);
+    const oldHtml = await page.evaluate(async version=>(await fetch("index.html?v="+version)).text(),host.original);
+    assert.ok(oldHtml.includes(">Version "+revision+"</footer>"));
+    const beforeFonts = control.requests.length;
+    for (const url of host.fontPaths) assert.equal(await checksum(page,url),host.fontHash);
+    assert.ok(!control.requests.slice(beforeFonts).some(req=>host.fontPaths.includes(req.name)),
+      "Both an older open tab and the new release can use their verified font without a download");
     assert.equal(await checksum(page,"index.html?v="+host.original),previousShell,"An open old reader can request its exact shell");
     await oldTab.close();
     const updates=control.requests.slice(upgradeStart).filter(r=>/app\/data\/[^/]+\/[a-f0-9]{20}\.js$/.test(r.name));
