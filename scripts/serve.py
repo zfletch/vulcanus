@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class LexiconHandler(http.server.SimpleHTTPRequestHandler):
     def send_head(self):
         path = unquote(urlsplit(self.path).path)
-        public = path in ("/", "/index.html", "/offline-worker.js", "/scripts/sfst.js", "/scripts/morphology.js")
+        public = path in ("/", "/index.html", "/LICENSE", "/offline-worker.js", "/scripts/sfst.js", "/scripts/morphology.js")
         public = public or path.startswith(("/app/", "/sources/"))
         if not public or any(part.startswith(".") for part in path.split("/")):
             self.send_error(404)

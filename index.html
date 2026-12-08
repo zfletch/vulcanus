@@ -4,25 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FAFAF8">
-  <meta name="vulcanus-release" content="5984d48da445b15b3ff7231c">
+  <meta name="vulcanus-release" content="eaf7759b139ea8cc3dc1acf4">
   <meta name="apple-mobile-web-app-title" content="Vulcanus">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=5984d48da445b15b3ff7231c">
+  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=eaf7759b139ea8cc3dc1acf4">
   <title>Vulcanus · Greek and Latin lexicon</title>
-  <link rel="icon" href="app/icon.svg?v=5984d48da445b15b3ff7231c" type="image/svg+xml">
-  <script src="app/theme.js?v=5984d48da445b15b3ff7231c"></script>
-  <link rel="stylesheet" href="app/style.css?v=5984d48da445b15b3ff7231c">
-  <script defer src="app/orthography.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="scripts/sfst.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="scripts/morphology.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/stems.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/greek.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/lookup.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/headwords.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/offline.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/install.js?v=5984d48da445b15b3ff7231c"></script>
-  <script defer src="app/main.js?v=5984d48da445b15b3ff7231c"></script>
+  <link rel="icon" href="app/icon.svg?v=eaf7759b139ea8cc3dc1acf4" type="image/svg+xml">
+  <script src="app/theme.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <link rel="stylesheet" href="app/style.css?v=eaf7759b139ea8cc3dc1acf4">
+  <script defer src="app/orthography.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="scripts/sfst.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="scripts/morphology.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/stems.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/greek.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/lookup.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/headwords.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/offline.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/install.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <script defer src="app/main.js?v=eaf7759b139ea8cc3dc1acf4"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to entries</a>
@@ -74,8 +74,10 @@
           <span>Browse headwords</span>
         </button>
       </div>
-      <div id="forms-panel"></div>
-      <section id="headword-panel" aria-label="Alphabetical headwords" hidden></section>
+      <div id="rail-scroll" tabindex="0">
+        <div id="forms-panel"></div>
+        <section id="headword-panel" aria-label="Alphabetical headwords" hidden></section>
+      </div>
     </aside>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
     <div id="content" tabindex="-1">
@@ -83,82 +85,80 @@
     </div>
   </main>
   <noscript><p>Enable JavaScript to search the local dictionaries.</p></noscript>
-  <template id="about-page">
-    <section class="about">
-      <h1>About Vulcanus</h1>
-      <p>Vulcanus brings Greek and Latin dictionaries together in one place. You can look up a Greek or Latin word, see how an inflected form relates to its headword, and compare what different dictionaries say about it. You can also start with an English word to find Greek or Latin equivalents.</p>
+  <template id="reference-page">
+    <section class="reference-page">
+      <h1></h1>
+      <hr>
+      <div class="page-sections"></div>
     </section>
   </template>
-  <template id="settings-page">
-    <section class="settings">
-      <h1>Settings</h1>
-      <section aria-labelledby="dictionary-title">
-        <h2 id="dictionary-title">Dictionaries</h2>
-        <p>Choose the dictionaries to include in lookups and suggestions. Your choices are saved in this browser.</p>
-        <div class="dictionary-groups"></div>
-        <p class="storage-status" role="status"></p>
-      </section>
-      <section id="offline-editions" aria-labelledby="offline-title">
-        <h2 id="offline-title">Offline dictionaries</h2>
-        <div class="offline-controls"></div>
-        <p class="offline-status" role="status"></p>
-        <progress class="offline-progress" aria-label="Download progress" hidden></progress>
-        <div class="offline-list"></div>
-      </section>
-      <section aria-labelledby="home-screen-title">
-        <h2 id="home-screen-title">Home Screen</h2>
-        <div id="install-help">
-          <p><strong>iPhone or iPad</strong> · In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown, then tap Add.</p>
-          <p><strong>Android</strong> · Open Chrome’s menu and choose Add to Home screen or Install and create shortcut.</p>
-          <button type="button" class="submit" id="install-button" hidden>Install Vulcanus</button>
-        </div>
-        <p>When connected, Vulcanus picks up updates as you reopen it or move to your next lookup.</p>
-      </section>
+  <template id="about-page" data-title="About Vulcanus">
+    <p>Vulcanus is an application that provides a searchable set of lexica and morphological analyses for ancient Greek and Latin. It is free and open source software released under the MIT license. The source is available at <a href="https://www.github.com/zfletch/vulcanus">https://www.github.com/zfletch/vulcanus</a>.</p>
+  </template>
+  <template id="settings-page" data-title="Settings">
+    <section aria-labelledby="dictionary-title">
+      <h2 id="dictionary-title">Dictionaries</h2>
+      <p>Choose the dictionaries to include in lookups and suggestions. Your choices are saved in this browser.</p>
+      <div class="dictionary-groups"></div>
+      <p class="storage-status" role="status"></p>
+    </section>
+    <section id="offline-editions" aria-labelledby="offline-title">
+      <h2 id="offline-title">Offline dictionaries</h2>
+      <div class="offline-controls"></div>
+      <p class="offline-status" role="status"></p>
+      <progress class="offline-progress" aria-label="Download progress" hidden></progress>
+      <div class="offline-list"></div>
+    </section>
+    <section aria-labelledby="home-screen-title">
+      <h2 id="home-screen-title">Home Screen</h2>
+      <div id="install-help">
+        <p><strong>iPhone or iPad</strong> · In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown, then tap Add.</p>
+        <p><strong>Android</strong> · Open Chrome’s menu and choose Add to Home screen or Install and create shortcut.</p>
+        <button type="button" class="submit" id="install-button" hidden>Install Vulcanus</button>
+      </div>
+      <p>When connected, Vulcanus picks up updates as you reopen it or move to your next lookup.</p>
     </section>
   </template>
-  <template id="sources-page">
-    <section class="sources">
-      <h1>Sources and licenses</h1>
-      <article class="notice"><div><span class="source-code">L&amp;S</span></div><div>
-        <h2>Lewis &amp; Short</h2><p>Charlton T. Lewis and Charles Short, <i>A Latin Dictionary</i> (Oxford, 1879). Electronic edition prepared by the Perseus Project at Tufts under Gregory Crane, supervised by Lisa Cerrato, William Merrill, Elli Mylonas, and David Smith, with funding from the National Endowment for the Humanities. Chicago XML edited by Helma Dik, with citation work by Josh Dillon, Paul McKenna, Gabi Garcia, and Kasey Corra.</p>
-        <p>The Perseus edition carries CC BY-SA 4.0. Vulcanus indexes the Chicago XML, displays the original headword quantities, and renders its TEI markup as HTML.</p>
-        <p class="references"><a href="https://github.com/helmadik/LewisShortLogeion">Chicago edition</a><a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a><a href="https://github.com/PerseusDL/lexica">Perseus source</a><a href="sources/lewis-short/README.md">Editorial credits</a><a href="sources/lewis-short/PERSEUS-README.md">Reuse notice</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">LM</span></div><div>
-        <h2>LatMor</h2><p>Uwe Springmann, Helmut Schmid, and Dietmar Najock. “LatMor: A Latin Finite-State Morphology Encoding Vowel Quantity.” <i>Open Linguistics</i> 2 (2016), 386–392. The published SFST transducers run locally. Vulcanus links their lemmas to the selected Latin dictionaries.</p>
-        <p class="references"><a href="https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/">Published transducers</a><a href="sources/latmor/README">Original documentation</a><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">R&amp;A</span></div><div>
-        <h2>Riddle &amp; Arnold</h2><p>Joseph Esmond Riddle and Thomas Kerchever Arnold, <i>A Copious and Critical English-Latin Lexicon</i> (1847). American edition revised by Charles Anthon (1849). Digitized by Fergus Walsh from the 1864 printing. The searchable text includes the main dictionary and the dictionary of proper names. Vulcanus indexes the TSV edition and renders its sense divisions.</p>
-        <p class="references"><a href="https://github.com/FergusJPWalsh/riddle-arnold">Walsh edition</a><a href="sources/riddle-arnold/riddle-arnold-frontmatter.txt">Original front matter</a><a href="sources/riddle-arnold/README.md">Edition notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">S&amp;H</span></div><div>
-        <h2>Smith &amp; Hall</h2><p>William Smith and Theophilus D. Hall, <i>A Copious and Critical English–Latin Dictionary</i> (1871). This working edition contains 28,867 searchable main-dictionary articles and subentries. It draws on Distributed Proofreaders’ transcription and Nikita Murzintcev’s digital edition.</p>
-        <p>Each entry links to its starting page in the facsimile and shows its editorial review status. The editors restored 1,095 passages to their 245 printed entries. This checkpoint includes direct comparisons of 19 of the 964 main-dictionary pages with the facsimile. Notes explain 48 readings across 45 entries. The separate Index of Proper Names is available in the facsimile.</p>
-        <p class="references"><a href="https://latin-dict.github.io/dictionaries/SmithHall1871.html">Digital source</a><a href="https://archive.org/details/copiouscriticale00smit">Printed dictionary</a><a href="https://archive.org/details/copiouscriticale00smit/page/n986/mode/1up">Index of Proper Names</a><a href="sources/smith-hall/RIGHTS.md">Public domain and CC0</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">MO</span></div><div>
-        <h2>Morgan–Owens Neo-Latin Lexicon</h2><p>David W. Morgan and Patrick M. Owens, editor. <i>Silva</i>, searchable edition, version 3.1. Entries retain the publisher’s wording, spellings, order, and citations. The published index has 11,339 headwords at 11,323 article URLs. Where two headwords share a URL, the additional record displays its published index text.</p>
-        <p>This work is licensed under a <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License</a>.</p>
-        <p class="references"><a href="https://neolatinlexicon.org/latin/">Published headwords</a><a href="https://neolatinlexicon.org/search/">Edition description</a><a href="https://neolatinlexicon.org/sources/">Publisher’s bibliography</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">LSJ</span></div><div>
-        <h2>Liddell–Scott–Jones</h2><p>Henry George Liddell and Robert Scott’s <i>A Greek–English Lexicon</i>, revised by Henry Stuart Jones with Roderick McKenzie. Vulcanus uses the Perseus transcription edited by Helma Dik and the Logeion team at Chicago.</p>
-        <p class="references"><a href="https://github.com/helmadik/LSJLogeion">Chicago edition</a><a href="sources/lsj/README.md">Editorial credits</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">Aut.</span></div><div>
-        <h2>Autenrieth’s Homeric Dictionary</h2><p><i>A Homeric Dictionary for Schools and Colleges</i>, based on Georg Autenrieth’s German edition, translated by Robert P. Keep and revised by Isaac Flagg. The Perseus transcription includes Homeric forms, glosses, and references to the <i>Iliad</i> and <i>Odyssey</i>. Figure numbers link to pages of the printed dictionary.</p>
-        <p class="references"><a href="https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml">Perseus XML</a><a href="sources/autenrieth/homericdictiona00aute.pdf">Illustrated dictionary (PDF)</a><a href="sources/autenrieth/NOTICE.md">Edition notes</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">M</span></div><div>
-        <h2>Morpheus</h2><p>The Perseus morphological analyzer runs in the browser through libmorpheus WebAssembly, using the Alpheios Greek stem library. The readings retain grammatical alternatives and dialects. Select a linked lemma to read its dictionary entries.</p>
-        <p class="references"><a href="https://github.com/defense-humanites/libmorpheus">libmorpheus</a><a href="https://github.com/alpheios-project/morpheus">Alpheios stem library</a><a href="sources/morpheus/NOTICE.md">Versions and licenses</a></p>
-      </div></article>
-      <article class="notice"><div><span class="source-code">W</span></div><div>
-        <h2>Woodhouse</h2><p>S. C. Woodhouse’s <i>English–Greek Dictionary: A Vocabulary of the Attic Language</i> (1910). James Tauber’s Greek Learner Texts edition supplies the main dictionary and proper names, including vowel lengths, usage notes, and citations.</p>
-        <p class="references"><a href="https://github.com/jtauber/woodhouse">Greek Learner Texts edition</a><a href="sources/woodhouse/README.md">Digitization notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-      </div></article>
-    </section>
+  <template id="sources-page" data-title="Sources and licenses">
+    <article class="notice"><div><span class="source-code">L&amp;S</span></div><div>
+      <h2>Lewis &amp; Short</h2><p>Charlton T. Lewis and Charles Short, <i>A Latin Dictionary</i> (Oxford, 1879). Electronic edition prepared by the Perseus Project at Tufts under Gregory Crane, supervised by Lisa Cerrato, William Merrill, Elli Mylonas, and David Smith, with funding from the National Endowment for the Humanities. Chicago XML edited by Helma Dik, with citation work by Josh Dillon, Paul McKenna, Gabi Garcia, and Kasey Corra.</p>
+      <p>The Perseus edition carries CC BY-SA 4.0. Vulcanus indexes the Chicago XML, displays the original headword quantities, and renders its TEI markup as HTML.</p>
+      <p class="references"><a href="https://github.com/helmadik/LewisShortLogeion">Chicago edition</a><a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a><a href="https://github.com/PerseusDL/lexica">Perseus source</a><a href="sources/lewis-short/README.md">Editorial credits</a><a href="sources/lewis-short/PERSEUS-README.md">Reuse notice</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">LM</span></div><div>
+      <h2>LatMor</h2><p>Uwe Springmann, Helmut Schmid, and Dietmar Najock. “LatMor: A Latin Finite-State Morphology Encoding Vowel Quantity.” <i>Open Linguistics</i> 2 (2016), 386–392. The published SFST transducers run locally. Vulcanus links their lemmas to the selected Latin dictionaries.</p>
+      <p class="references"><a href="https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/">Published transducers</a><a href="sources/latmor/README">Original documentation</a><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">R&amp;A</span></div><div>
+      <h2>Riddle &amp; Arnold</h2><p>Joseph Esmond Riddle and Thomas Kerchever Arnold, <i>A Copious and Critical English-Latin Lexicon</i> (1847). American edition revised by Charles Anthon (1849). Digitized by Fergus Walsh from the 1864 printing. The searchable text includes the main dictionary and the dictionary of proper names. Vulcanus indexes the TSV edition and renders its sense divisions.</p>
+      <p class="references"><a href="https://github.com/FergusJPWalsh/riddle-arnold">Walsh edition</a><a href="sources/riddle-arnold/riddle-arnold-frontmatter.txt">Original front matter</a><a href="sources/riddle-arnold/README.md">Edition notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">S&amp;H</span></div><div>
+      <h2>Smith &amp; Hall</h2><p>William Smith and Theophilus D. Hall, <i>A Copious and Critical English–Latin Dictionary</i> (1871). This working edition contains 28,867 searchable main-dictionary articles and subentries. It draws on Distributed Proofreaders’ transcription and Nikita Murzintcev’s digital edition.</p>
+      <p>Each entry links to its starting page in the facsimile and shows its editorial review status. The editors restored 1,095 passages to their 245 printed entries. This checkpoint includes direct comparisons of 19 of the 964 main-dictionary pages with the facsimile. Notes explain 48 readings across 45 entries. The separate Index of Proper Names is available in the facsimile.</p>
+      <p class="references"><a href="https://latin-dict.github.io/dictionaries/SmithHall1871.html">Digital source</a><a href="https://archive.org/details/copiouscriticale00smit">Printed dictionary</a><a href="https://archive.org/details/copiouscriticale00smit/page/n986/mode/1up">Index of Proper Names</a><a href="sources/smith-hall/RIGHTS.md">Public domain and CC0</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">MO</span></div><div>
+      <h2>Morgan–Owens Neo-Latin Lexicon</h2><p>David W. Morgan and Patrick M. Owens, editor. <i>Silva</i>, searchable edition, version 3.1. Entries retain the publisher’s wording, spellings, order, and citations. The published index has 11,339 headwords at 11,323 article URLs. Where two headwords share a URL, the additional record displays its published index text.</p>
+      <p>This work is licensed under a <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License</a>.</p>
+      <p class="references"><a href="https://neolatinlexicon.org/latin/">Published headwords</a><a href="https://neolatinlexicon.org/search/">Edition description</a><a href="https://neolatinlexicon.org/sources/">Publisher’s bibliography</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">LSJ</span></div><div>
+      <h2>Liddell–Scott–Jones</h2><p>Henry George Liddell and Robert Scott’s <i>A Greek–English Lexicon</i>, revised by Henry Stuart Jones with Roderick McKenzie. Vulcanus uses the Perseus transcription edited by Helma Dik and the Logeion team at Chicago.</p>
+      <p class="references"><a href="https://github.com/helmadik/LSJLogeion">Chicago edition</a><a href="sources/lsj/README.md">Editorial credits</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">Aut.</span></div><div>
+      <h2>Autenrieth’s Homeric Dictionary</h2><p><i>A Homeric Dictionary for Schools and Colleges</i>, based on Georg Autenrieth’s German edition, translated by Robert P. Keep and revised by Isaac Flagg. The Perseus transcription includes Homeric forms, glosses, and references to the <i>Iliad</i> and <i>Odyssey</i>. Figure numbers link to pages of the printed dictionary.</p>
+      <p class="references"><a href="https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml">Perseus XML</a><a href="sources/autenrieth/homericdictiona00aute.pdf">Illustrated dictionary (PDF)</a><a href="sources/autenrieth/NOTICE.md">Edition notes</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">M</span></div><div>
+      <h2>Morpheus</h2><p>The Perseus morphological analyzer runs in the browser through libmorpheus WebAssembly, using the Alpheios Greek stem library. The readings retain grammatical alternatives and dialects. Select a linked lemma to read its dictionary entries.</p>
+      <p class="references"><a href="https://github.com/defense-humanites/libmorpheus">libmorpheus</a><a href="https://github.com/alpheios-project/morpheus">Alpheios stem library</a><a href="sources/morpheus/NOTICE.md">Versions and licenses</a></p>
+    </div></article>
+    <article class="notice"><div><span class="source-code">W</span></div><div>
+      <h2>Woodhouse</h2><p>S. C. Woodhouse’s <i>English–Greek Dictionary: A Vocabulary of the Attic Language</i> (1910). James Tauber’s Greek Learner Texts edition supplies the main dictionary and proper names, including vowel lengths, usage notes, and citations.</p>
+      <p class="references"><a href="https://github.com/jtauber/woodhouse">Greek Learner Texts edition</a><a href="sources/woodhouse/README.md">Digitization notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+    </div></article>
   </template>
 </body>
 </html>

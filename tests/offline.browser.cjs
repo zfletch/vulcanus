@@ -130,6 +130,24 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.ok(cold.fromServiceWorker(),"Fresh process served its shell from the worker");
     assert.deepEqual(await saved(),["elem","ra","ubs","wiki"]);
     const previousShell = await checksum(page,"index.html");
+    for (const [lang,word,edition,lemma] of [["la","malis","elem","mālō"],["grc","λύσεις","ubs","λύσις"]]) {
+      const response = await lookup(lang,word,edition);
+      assert.ok(response.fromServiceWorker());
+      const getIds = () => page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
+      const initial = await getIds();
+      assert.equal(await page.locator(".selected strong").innerText(),lemma);
+      assert.equal(initial.length,1);
+      const choice = page.locator(".selected a").first();
+      const original = await choice.getAttribute("href");
+      await page.locator(".other-forms").click();
+      await page.locator(".morph-group:not(.selected) a").first().click(); await ready(page);
+      await page.locator(".other-forms").click();
+      await page.locator(".form-choice").filter({has:page.getByText(lemma,{exact:true})}).first().click();
+      await ready(page);
+      assert.equal(await page.locator(".selected a").getAttribute("href"),original);
+      assert.deepEqual(await getIds(),initial);
+      await page.reload(); await ready(page); assert.deepEqual(await getIds(),initial);
+    }
     for (const [lang,query,edition] of [["la","amabant","elem"],["grc","λόγου","ubs"],["en","river","ra"],["en-grc","oxygen","wiki"]]) {
       const response = await lookup(lang,query,edition);
       assert.ok(response.fromServiceWorker());
@@ -139,8 +157,8 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       }
       const list = page.getByRole("listbox",{name:"Dictionary headwords"});
       await list.focus(); await list.press("ArrowDown"); await list.press("Enter"); await ready(page);
-      assert.ok(new URL(page.url()).searchParams.get("entry"));
-      assert.equal(await page.locator(".reading .article").count(),1);
+      assert.equal(new URL(page.url()).searchParams.get("headword"),"1");
+      assert.ok(await page.locator(".reading .article").count() >= 1);
       const reload = await page.reload(); await ready(page);
       assert.ok(reload.fromServiceWorker());
     }
@@ -148,6 +166,8 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.ok(await page.locator(".sources").isVisible());
     const localRights = await page.evaluate(async()=>{const r=await fetch("sources/smith-hall/RIGHTS.md");return [r.ok,(await r.text()).includes("CC0")];});
     assert.deepEqual(localRights,[true,true]);
+    const license = await page.evaluate(async()=>{const r=await fetch("LICENSE");return r.ok && (await r.text()).includes("Copyright (c) 2026 Zachary Fletcher");});
+    assert.ok(license,"The offline copy includes the software license");
     await settings();
     await page.locator('input[data-dictionary][value="wiki"]').uncheck();
     await page.goto(url+"?lang=en-grc&q=hydrogen"); await ready(page);

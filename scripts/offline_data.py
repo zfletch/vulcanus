@@ -7,7 +7,7 @@ FACSIMILE = "sources/autenrieth/homericdictiona00aute.pdf"
 STEM_PATH = "app/data/morpheus/stemlib.bin"
 MODEL_NAMES = ("ascii", "generator", "macronizer", "quantity", "surface")
 PUBLIC_SOURCE_FILES = (
-    FACSIMILE, "sources/morpheus/wasm-0.3.0.tgz",
+    "LICENSE", FACSIMILE, "sources/morpheus/wasm-0.3.0.tgz",
     "sources/morpheus/stemlib/MORPHEUS-DATA.json", "sources/morpheus/stemlib/stemlib-manifest.json",
     "sources/morpheus/stemlib/UPSTREAM-LICENSE", "sources/riddle-arnold/riddle-arnold-frontmatter.txt",
     "sources/smith-hall/SOURCES.txt",

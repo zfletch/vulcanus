@@ -103,6 +103,68 @@
     return direct.length ? direct : [...new Set(linked)];
   }
 
+  function greekAnalysisEntries(catalog, row) {
+    const spelling = word => Greek.unicode(word).normalize("NFD").replace(/[\u0304\u0306]/gu,"")
+      .replace(/ς/gu,"σ").normalize("NFC");
+    const lemma = spelling(row.lemma);
+    const candidates = exact(catalog,row.lemma);
+    const matches = candidates.filter(entry => [entry.head,...entry.aliases].some(word => spelling(word) === lemma));
+    // Some editions capitalize a lemma that Morpheus writes in lower case.
+    let pool = matches.length ? matches : candidates.filter(entry => [entry.head,...entry.aliases]
+      .some(word => spelling(word).toLowerCase() === lemma.toLowerCase()));
+    // Some lexica print a grave on enclitics that the parser leaves unaccented.
+    if (!pool.length && !/[\u0300\u0301\u0342]/u.test(lemma.normalize("NFD"))) {
+      pool = candidates.filter(entry => spelling(entry.head).normalize("NFD").replace(/\u0300/gu,"") === lemma.normalize("NFD"));
+    }
+    if (!row.homonym || !["lsj","aut"].includes(catalog.source)) return pool;
+    const numbered = pool.filter(entry => entry.homonym === row.homonym);
+    return numbered.length ? numbered : pool.filter(entry => !entry.homonym);
+  }
+
+  // Consult the printed grammatical opening when an edition's index links multiple
+  // homographs. Homograph numbers from different dictionaries are independent.
+  function latinGrammar(html) {
+    const opening = html.replace(/^[\s\S]*?<\/(?:strong|h3)>/i,"").split(/<div class="sense|<br\b|<cite\b/i)[0]
+      .replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim().slice(0,130);
+    const gender = opening.match(/(?:^|,\s*)([mfn])\.?(?=\s*(?:[,;:(]|$))/i)?.[1]?.toLowerCase();
+    if (gender) return {pos:"N",gender:{m:"masc",f:"fem",n:"neut"}[gender]};
+    if (/^(?:adv\.|.*?\bpris advt\b)/i.test(opening)) return {pos:"ADV"};
+    if (/^(?:adj\.|a,\s*um\b)/i.test(opening)) return {pos:"ADJ"};
+    if (/^(?:prep|prép)\./i.test(opening)) return {pos:"PREP"};
+    if (/^(?:conj|conjc)\./i.test(opening)) return {pos:"CONJ"};
+    if (/^(?:pron)\./i.test(opening)) return {pos:"PRO"};
+    if (/^(?:interj)\./i.test(opening)) return {pos:"INTJ"};
+    if (/\b(?:tr|intr)\.(?:\s|,|$)/i.test(opening)) return {pos:"V"};
+    return {};
+  }
+
+  function latinHomographs(part, candidates, grammar) {
+    const pos = part.pos === "PN" ? "N" : part.pos;
+    const matches = candidates.filter(entry => {
+      const hint = grammar.get(entry.id) || {};
+      return (!hint.pos || hint.pos === pos) && (!hint.gender || !part.tags.some(t =>
+        ["masc","fem","neut"].includes(t) && t !== hint.gender));
+    });
+    const marked = matches.filter(entry => entry.head.normalize("NFC") === part.lemma.normalize("NFC"));
+    return marked.length && /\u0304/u.test(part.lemma.normalize("NFD")) ? marked : matches;
+  }
+
+  // Use the same selection for the rail, the heading and the dictionary articles.
+  function readingSelection(groups, direct, requested, analysisKey, headwords) {
+    const selected = groups.find(group => group.key === analysisKey);
+    if (!requested && !headwords && selected) return {active:selected,entries:selected.entries};
+
+    const exact = requested ? [requested] : headwords || entriesForLookup(direct,[]);
+    if (exact.length || headwords) {
+      const ids = new Set(exact.map(entry => entry.id));
+      const active = exact.length ? groups.find(group => group.entries.length === ids.size &&
+        group.entries.every(entry => ids.has(entry.id))) : undefined;
+      return {active,entries:exact};
+    }
+    const active = groups.find(group => group.entries.length) || groups[0];
+    return {active,entries:active?.entries || []};
+  }
+
   const spellingKey = head => head.normalize("NFC").toLowerCase();
   const unmarked = head => head.normalize("NFD").replace(/\p{M}/gu,"").normalize("NFC");
 
@@ -199,7 +261,7 @@
     return [...words.values()].slice(0,limit).map(word => word.label);
   }
 
-  const api = {indexEdition, exact, related, suggestions, suggestionLabel, entriesForLookup, latinKey, englishKey};
+  const api = {indexEdition, exact, related, suggestions, suggestionLabel, entriesForLookup, greekAnalysisEntries, latinGrammar, latinHomographs, readingSelection, latinKey, englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();

@@ -139,11 +139,15 @@
     return Object.fromEntries(keys.map((key,i) => [key,values[i]]));
   }
 
-  async function entryCard(entry) {
-    const catalog = await edition(entry.source);
+  async function articleData(entry, catalog) {
     const bucket = Math.floor(entry.ordinal / catalog.blockSize);
     const data = await load(entry.source + "/" + (catalog.blocks?.[bucket] ?? bucket));
-    return card(entry,data[entry.ordinal % catalog.blockSize],catalog);
+    return data[entry.ordinal % catalog.blockSize];
+  }
+
+  async function entryCard(entry) {
+    const catalog = await edition(entry.source);
+    return card(entry,await articleData(entry,catalog),catalog);
   }
 
   function smithHallBody(body, catalog) {
@@ -181,7 +185,7 @@
       if (e.referenceURL) references.push('<a href="' + esc(e.referenceURL) + '">Editors’ reference edition</a>');
       if (e.perseus) references.push('<a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a>');
       references.push('<a href="' + esc(e.notes) + '">' + esc(e.notesLabel || "Edition notes") + '</a>');
-      q(".sources").insertAdjacentHTML("beforeend",'<article class="notice"><div><span class="source-code">' +
+      q(".sources .page-sections").insertAdjacentHTML("beforeend",'<article class="notice"><div><span class="source-code">' +
         esc(e.code) + '</span></div><div><h2>' + esc(e.name) + '</h2><p>' + esc(e.notice) +
         '</p><p class="references">' + references.join(" ") + '</p></div></article>');
     }
@@ -296,16 +300,47 @@
     return {name:"LatMor",groups,raw};
   }
 
-  async function latin(term, requestedId, analysisKey, savedOnly) {
+  async function refineLatinHomographs(analyses, editions) {
+    const pending = new Map();
+    const grammar = new Map();
+    async function resolve(part) {
+      const bySource = new Map();
+      for (const id of part.entries) {
+        const source = id.split("-")[0];
+        if (!bySource.has(source)) bySource.set(source,[]);
+        bySource.get(source).push(editions.get(source).byId.get(id));
+      }
+      const result = [];
+      for (const [source,rows] of bySource) {
+        if (source === "ls" || rows.length < 2) { result.push(...rows); continue; }
+        await Promise.all(rows.map(async entry => {
+          if (!grammar.has(entry.id)) {
+            const article = await articleData(entry,editions.get(source));
+            grammar.set(entry.id,LexiconLookup.latinGrammar(article.html));
+          }
+        }));
+        result.push(...LexiconLookup.latinHomographs(part,rows,grammar));
+      }
+      return result.map(entry => entry.id);
+    }
+    await Promise.all(analyses.flatMap(analysis => analysis.parts.map(async part => {
+      const candidates = part.entries;
+      if (!pending.has(candidates)) pending.set(candidates,resolve(part));
+      part.entries = await pending.get(candidates);
+    })));
+  }
+
+  async function latin(term, selection, savedOnly) {
     const [catalogs, models] = await Promise.all([catalogsFor("la",savedOnly), modelsFor(term)]);
     const editions = new Map(catalogs.map(c => [c.source,c]));
     const direct = catalogs.flatMap(c => LexiconLookup.exact(c,term));
     const analyses = LatinMorphology.analyze(term,models,editions.get("ls")?.byKey,
       catalogs.filter(c => c.source !== "ls").map(c => c.byKey));
+    await refineLatinHomographs(analyses,editions);
     const linkedIds = new Set(analyses.flatMap(a => a.parts.flatMap(p => p.entries)));
     const linked = [...linkedIds].map(id => editions.get(id.split("-")[0]).byId.get(id));
     const forms = latinForms(analyses,linked,models.ascii?.analyze(term) || [],term);
-    return lookupResult("la",term,catalogs,direct,forms,requestedId,analysisKey);
+    return lookupResult("la",term,catalogs,direct,forms,selection);
   }
 
   let greekAnalyzer;
@@ -318,7 +353,7 @@
     return greekAnalyzer.then(analyze => analyze(term));
   }
 
-  async function greek(term, requestedId, analysisKey, savedOnly) {
+  async function greek(term, selection, savedOnly) {
     const [catalogs, analysis] = await Promise.all([
       catalogsFor("grc",savedOnly),
       analyzeGreek(term).catch(error => ({rows:[], raw:"", error:error.message}))
@@ -328,12 +363,7 @@
     for (const row of analysis.rows) {
       const key = row.betaLemma + "|" + row.pos;
       if (!groups.has(key)) {
-        const matches = catalogs.flatMap(c => {
-          const entries = LexiconLookup.exact(c,row.lemma);
-          if (!row.homonym || !["lsj","aut"].includes(c.source)) return entries;
-          const numbered = entries.filter(e => e.homonym === row.homonym);
-          return numbered.length ? numbered : entries.filter(e => !e.homonym);
-        });
+        const matches = catalogs.flatMap(c => LexiconLookup.greekAnalysisEntries(c,row));
         groups.set(key,{row, matches, readings:new Set()});
       }
       if (row.features) groups.get(key).readings.add(row.features);
@@ -349,43 +379,37 @@
       raw:analysis.raw ? '<details class="raw"><summary>Morpheus output</summary><pre>' + esc(analysis.raw.trim()) + '</pre></details>' : "",
       error:analysis.error
     };
-    return lookupResult("grc",term,catalogs,direct,forms,requestedId,analysisKey);
+    return lookupResult("grc",term,catalogs,direct,forms,selection);
   }
 
-  async function english(term, lang, requestedId, savedOnly) {
+  async function english(term, lang, selection, savedOnly) {
     const catalogs = await catalogsFor(lang,savedOnly);
     const direct = catalogs.flatMap(catalog => LexiconLookup.exact(catalog,term));
-    return lookupResult(lang,term,catalogs,direct,null,requestedId);
+    return lookupResult(lang,term,catalogs,direct,null,selection);
   }
 
   function analysisURL(lang, term, key) {
     return href(lang,term) + "&" + new URLSearchParams({analysis:key});
   }
 
-  async function lookupResult(lang, term, catalogs, direct, forms, requestedId, analysisKey) {
+  async function lookupResult(lang, term, catalogs, direct, forms, {entryId,analysis,headword}) {
     const groups = forms?.groups || [];
-    const selected = groups.find(g => g.key === analysisKey);
-    const linked = [...new Set(groups.flatMap(g => g.entries))];
-    // Browsing may select a separately indexed sense shadowed by a standalone headword.
-    let requested = requestedId && catalogs.map(c => c.byId.get(requestedId)).find(Boolean);
-    if (requested && !direct.includes(requested) && !linked.includes(requested)) {
-      const catalog = catalogs.find(c => c.source === requested.source);
-      if (catalog.keyOf(requested.head) === catalog.keyOf(term)) direct.push(requested);
-      else requested = undefined;
-    }
-    const active = selected || groups.find(g => g.entries.some(e => e.id === requestedId)) ||
-      groups.find(g => g.entries.some(e => direct.includes(e))) || groups[0];
-    const entries = selected ? selected.entries : LexiconLookup.entriesForLookup(direct,linked,requestedId);
+    const linked = [...new Set(groups.flatMap(group => group.entries))];
+    const source = catalogs.find(catalog => catalog.source === entryId?.split("-")[0]);
+    const candidate = source?.byId.get(entryId);
+    const requested = candidate && (direct.includes(candidate) || linked.includes(candidate) ||
+      source.keyOf(candidate.head) === source.keyOf(term)) ? candidate : undefined;
+    const grouped = headword ? VulcanusHeadwords.entries(catalogs,lang,term) : null;
+    const {active,entries} = LexiconLookup.readingSelection(groups,direct,requested,analysis,grouped);
     const reading = await renderEntries(entries,lang,catalogs);
     const related = new Map();
     if (!forms || (!direct.length && !linked.length)) {
       for (const c of catalogs) for (const row of LexiconLookup.related(c,term)) related.set(c.keyOf(row.head),row);
     }
-    const heading = selected || (active && entries.length && entries.every(e => active.entries.includes(e)) ? active : null);
-    const title = heading?.lemma || requested?.head || (lang === "grc" ? VulcanusGreek.unicode(term) : term);
+    const title = active?.lemma || requested?.head || (lang === "grc" ? VulcanusGreek.unicode(term) : term);
     const titleHTML = '<header class="read-title"><h1 lang="' + (lang.startsWith("en") ? "en" : lang) + '">' + esc(title) + '</h1>' +
-      (heading?.pos ? '<span>' + esc(heading.pos) + '</span>' : '') +
-      (heading?.features.length === 1 ? '<small>' + esc(heading.features[0]) + '</small>' : '') + '</header>';
+      (active?.pos ? '<span>' + esc(active.pos) + '</span>' : '') +
+      (active?.features.length === 1 ? '<small>' + esc(active.features[0]) + '</small>' : '') + '</header>';
     const formsHTML = forms ? formList(forms,active,term,lang,catalogs,direct,linked,entries) : "";
     return {catalogs, lang, term, requestedId:requested?.id, formsHTML:formsHTML + relatedList([...related.values()],lang),
       reading:'<div class="reading">' + titleHTML + reading + '</div>'};
@@ -399,7 +423,7 @@
         lang + '">' + esc(group.lemma) + '</strong><span class="part-name">' + esc(group.pos) + '</span></span>' +
         '<ul>' + group.features.map(f => '<li>' + esc(f) + '</li>').join("") + '</ul></a></div>';
     }).join("");
-    const alternatives = forms.groups.length > 1 ? '<button class="other-forms" type="button" aria-expanded="false" aria-controls="form-options">Other analyses <span aria-hidden="true">▾</span></button>' : "";
+    const alternatives = active && forms.groups.length > 1 ? '<button class="other-forms" type="button" aria-expanded="false" aria-controls="form-options">Other analyses <span aria-hidden="true">▾</span></button>' : "";
     const refs = [...new Set([...linked,...direct.filter(e => !visibleEntries.includes(e))])];
     const references = refs.length ? '<details class="form-refs"><summary>Dictionary entries</summary><div class="morph-entries">' +
       refs.map(e => {
@@ -415,11 +439,12 @@
 
   const rail = q("#rail"), modeButton = q("#rail-mode"), formsPanel = q("#forms-panel"), browserPanel = q("#headword-panel");
   const railModes = new Map();
-  const shortNames = {ls:"L&S",ra:"R&A",sh:"S&H",si:"Silva",lsj:"LSJ",aut:"Aut.",wood:"Wood."};
+  const railScroll = q("#rail-scroll");
   let railPage, browseIndex, unmountBrowser;
   function showRail(result, focusBrowser = false) {
     unmountBrowser?.();
     unmountBrowser = undefined;
+    railScroll.scrollTop = 0;
     railPage = result;
     const {lang,catalogs,term,requestedId} = result;
     const browsing = railModes.get(lang) ?? lang.startsWith("en");
@@ -430,6 +455,8 @@
     formsPanel.hidden = browsing;
     browserPanel.hidden = !browsing;
     rail.hidden = false;
+    railScroll.setAttribute("role",browsing ? "listbox" : "region");
+    railScroll.setAttribute("aria-label",browsing ? "Dictionary headwords" : (lang.startsWith("en") ? "Related headwords" : "Word analyses"));
     if (!browsing) {
       browserPanel.replaceChildren();
       formsPanel.innerHTML = result.formsHTML || (term ? '<p class="rail-message">No related headwords.</p>' : "");
@@ -443,13 +470,9 @@
       browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
       return;
     }
-    unmountBrowser = VulcanusHeadwords.mount(browserPanel,browseIndex,at,(entry,catalog) => {
-      const homonym = displayHomonym(entry,catalog);
-      const under = entry.sense === undefined ? "" : " · " + catalog.records[entry.ordinal].head;
-      return {href:href(lang,entry.head,entry.id), label:[LexiconLookup.suggestionLabel(entry),homonym].filter(Boolean).join(" ") + under,
-        source:names[entry.source], code:shortNames[entry.source] || newEditions[entry.source].code};
-    });
-    if (focusBrowser) browserPanel.querySelector(".browse-viewport")?.focus({preventScroll:true});
+    unmountBrowser = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,at,
+      head => href(lang,head) + "&headword=1");
+    if (focusBrowser) railScroll.focus({preventScroll:true});
   }
 
   modeButton.addEventListener("click",() => {
@@ -492,8 +515,16 @@
     for (const box of content.querySelectorAll("input[data-dictionary]")) box.checked = !disabled.has(box.value);
   }
 
+  function referencePage(page) {
+    const body = q("#" + page + "-page");
+    const template = q("#reference-page").content.cloneNode(true);
+    template.querySelector("section").classList.add(page);
+    template.querySelector("h1").textContent = body.dataset.title;
+    template.querySelector(".page-sections").append(body.content.cloneNode(true));
+    content.replaceChildren(template);
+  }
+
   function settings() {
-    content.replaceChildren(q("#settings-page").content.cloneNode(true));
     q(".dictionary-groups").innerHTML = Object.entries(directions).map(([lang,ids]) =>
       '<fieldset><legend>' + languageNames[lang] + '</legend>' +
       ids.map(id => '<label><input type="checkbox" data-dictionary value="' + id + '"> ' +
@@ -521,7 +552,7 @@
     const language = params.get("lang");
     const lang = Object.hasOwn(directions,language) ? language : "la";
     const term = querySpelling(lang,(params.get("q") || "").trim().slice(0,180));
-    const refocus = browserPanel.contains(document.activeElement);
+    const refocus = !browserPanel.hidden && railScroll.contains(document.activeElement);
     direction(lang);
     input.value = term;
     document.body.dataset.page = page;
@@ -539,22 +570,20 @@
       railPage = undefined;
       unmountBrowser?.();
       unmountBrowser = undefined;
+      referencePage(page);
       if (page === "settings") settings();
-      else {
-        content.replaceChildren(q("#" + page + "-page").content.cloneNode(true));
-        if (page === "sources") editionNotices();
-      }
+      if (page === "sources") editionNotices();
       return;
     }
     content.setAttribute("aria-busy","true");
     try {
       const entryId = params.get("entry");
-      const analysis = params.get("analysis");
+      const selection = {entryId,analysis:params.get("analysis"),headword:params.get("headword") === "1"};
       async function lookup(savedOnly) {
         if (!term) return {lang,term,catalogs:await catalogsFor(lang,savedOnly),formsHTML:"",reading:'<div class="reading"></div>'};
-        if (lang === "la") return latin(term,entryId,analysis,savedOnly);
-        if (lang === "grc") return greek(term,entryId,analysis,savedOnly);
-        return english(term,lang,entryId,savedOnly);
+        if (lang === "la") return latin(term,selection,savedOnly);
+        if (lang === "grc") return greek(term,selection,savedOnly);
+        return english(term,lang,selection,savedOnly);
       }
       let result;
       try { result = await lookup(false); }

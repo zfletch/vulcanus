@@ -37,6 +37,8 @@ The **Offline dictionaries** section in Settings saves complete editions on this
 
 The HTTPS site verifies each file before marking an edition ready. An interrupted download can reuse files it already verified. **Discard partial download** frees those files while keeping saved dictionaries. When a new release arrives, the reader keeps using the previous release until the selected editions and shared files have been verified together. Removing the last edition also frees the shared files. A browser may clear local storage. Reopen Settings to check the saved editions or repair missing files.
 
+The [MIT license](LICENSE) covers the Vulcanus software. Each dictionary and morphology engine retains the terms listed on the reader’s Sources page.
+
 ## Editions
 
 | Source | Local coverage |
