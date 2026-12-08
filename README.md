@@ -27,7 +27,7 @@ Press Control-C to stop the server. Repeat the same command to restart it. Both 
 
 The homepage opens the Greek form μῆνιν. Choose a form in the rail to read its dictionary entries, or use **Browse headwords** to scroll through neighboring entries. On a phone, **Other analyses** expands the list of forms. The theme button saves a light or dark preference in this browser.
 
-The triangle beside a dictionary name collapses that article. The headword and homograph number stay visible. Use the gear in the top bar to select dictionaries for results, suggestions, and the alphabetical index. Choices are stored in the current browser. Bailly 2020 (Greek–French) and Gaffiot 2016 (Latin–French) start switched off. All other dictionaries start enabled. LatMor and Morpheus can still analyze a form with every dictionary switched off.
+The triangle beside a dictionary name collapses that article. The headword and homograph number stay visible. Open Settings in the top bar to select dictionaries for results, suggestions, and the alphabetical index. Choices are stored in the current browser. Bailly 2020 (Greek–French) and Gaffiot 2016 (Latin–French) start switched off. All other dictionaries start enabled. LatMor and Morpheus can still analyze a form with every dictionary switched off.
 
 Open Vulcanus on the phone while connected to the Mini’s network. In Safari, use **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. In Android Chrome, use the browser menu to install Vulcanus or create a Home Screen shortcut. Compatible browsers also offer an install button in Settings.
 

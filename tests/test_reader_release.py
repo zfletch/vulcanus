@@ -17,7 +17,7 @@ class ReaderReleaseTests(unittest.TestCase):
             root = Path(temp)
             files = {
                 "templates/index.html": '<meta name="vulcanus-release" content="development"><script src="app/main.js"></script>'
-                                        '<link href="app/style.css"><footer>{{git_revision}}</footer>',
+                                        '<link href="app/style.css"><footer>Version {{git_revision}}</footer>',
                 "app/style.css": '@font-face { src: url("fonts/sample/Face.woff2"); }',
                 "app/fonts/sample/Face.woff2": "font",
                 "app/fonts/sample/OFL.txt": "font license",
@@ -52,8 +52,8 @@ class ReaderReleaseTests(unittest.TestCase):
                 (root / "app/manifest.webmanifest").write_text('{"icons":[]}')
             (source / "templates").mkdir()
             (source / "templates/index.html").write_text(
-                '<meta name="vulcanus-release" content="development"><footer>{{git_revision}}</footer>')
-            self.assertIn("<footer>unversioned</footer>", reader_html(source))
+                '<meta name="vulcanus-release" content="development"><footer>Version {{git_revision}}</footer>')
+            self.assertIn("<footer>Version unversioned</footer>", reader_html(source))
 
             git = ["git", "-C", str(source), "-c", "user.name=Build Test", "-c", "user.email=test@example.invalid",
                    "-c", "commit.gpgsign=false"]
@@ -64,7 +64,7 @@ class ReaderReleaseTests(unittest.TestCase):
                 revision = subprocess.check_output(git + ["rev-parse", "--short=7", "HEAD"], text=True).strip()
                 # Stage from the source checkout even when a prior local build is still on disk.
                 versions.append(stamp(site, reader_html(source)))
-                self.assertIn("<footer>" + revision + "</footer>", (site / "index.html").read_text())
+                self.assertIn("<footer>Version " + revision + "</footer>", (site / "index.html").read_text())
                 self.assertEqual(stamp(source), versions[-1])
                 self.assertEqual((source / "index.html").read_bytes(), (site / "index.html").read_bytes())
             self.assertNotEqual(*versions)

@@ -23,7 +23,7 @@ async function serve(directory, port = 0) {
   for (const name of ["index.html","app/style.css","app/data/wiki/index.js"]) {
     let value = await fs.readFile(path.join(directory,name),"utf8");
     if (name === "index.html") {
-      value = value.replaceAll(original,next).replace(/(<footer class="build-version"[^>]*>)[^<]+/,(_,tag)=>tag+nextRevision);
+      value = value.replaceAll(original,next).replace(/(<footer class="build-version"[^>]*>Version )[^<]+/,(_,tag)=>tag+nextRevision);
     } else if (name === "app/style.css") {
       value = value.replace(path.basename(oldFont),path.basename(newFont));
     } else value += "\n";

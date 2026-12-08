@@ -130,8 +130,19 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const cold = await settings();
     assert.ok(cold.fromServiceWorker(),"Fresh process served its shell from the worker");
     assert.deepEqual(await saved(),["elem","ra","ubs","wiki"]);
-    assert.equal(await page.locator(".build-version").innerText(),revision);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
     await checkWebfonts(page);
+    const nav = page.getByRole("navigation",{name:"Main navigation"});
+    const about = nav.getByRole("link",{name:"About",exact:true});
+    await about.click();
+    await page.locator(".about").waitFor();
+    assert.ok((await page.reload()).fromServiceWorker());
+    await page.locator(".about").waitFor();
+    assert.equal(await nav.getByRole("link").count(),4);
+    assert.equal(await about.getAttribute("aria-current"),"page");
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
+    await nav.getByRole("link",{name:"Settings",exact:true}).click();
+    await button("wiki","remove").waitFor();
     const previousShell = await checksum(page,"index.html");
     for (const [lang,word,edition,lemma] of [["la","malis","elem","mālō"],["grc","λύσεις","ubs","λύσις"]]) {
       const response = await lookup(lang,word,edition);
@@ -226,7 +237,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await checksum(page,"index.html"),previousShell);
     await launch(true); await lookup("en-grc","hydrogen","wiki");
     assert.equal(await page.locator('meta[name="vulcanus-release"]').getAttribute("content"),host.original);
-    assert.equal(await page.locator(".build-version").innerText(),revision);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+revision);
     const upgradeStart=control.requests.length;
     control.corrupt=null; control.disconnected=false;
     const oldTab=page;
@@ -238,9 +249,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(new URL(page.url()).searchParams.get("q"),"hydrogen");
     assert.deepEqual(await saved(),["elem","ra","ubs","wiki"]);
     assert.notEqual(await checksum(page,"index.html"),previousShell);
-    assert.equal(await page.locator(".build-version").innerText(),host.nextRevision);
+    assert.equal(await page.locator(".build-version").innerText(),"Version "+host.nextRevision);
     const oldHtml = await page.evaluate(async version=>(await fetch("index.html?v="+version)).text(),host.original);
-    assert.ok(oldHtml.includes(">"+revision+"</footer>"));
+    assert.ok(oldHtml.includes(">Version "+revision+"</footer>"));
     const beforeFonts = control.requests.length;
     for (const url of host.fontPaths) assert.equal(await checksum(page,url),host.fontHash);
     assert.ok(!control.requests.slice(beforeFonts).some(req=>host.fontPaths.includes(req.name)),
