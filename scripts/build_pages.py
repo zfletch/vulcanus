@@ -38,15 +38,10 @@ def stage(output):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)
 
-    copy("index.html")
+    html = reader_release.reader_html(ROOT)
     copy("offline-worker.js")
-    html = (ROOT / "index.html").read_text()
-    for match in reader_release.ASSET.finditer(html):
-        copy(match[2])
-    copy("app/manifest.webmanifest")
-    manifest = json.loads((ROOT / "app/manifest.webmanifest").read_text())
-    for icon in manifest["icons"]:
-        copy(Path("app") / icon["src"])
+    for asset in reader_release.shell_assets(ROOT, html):
+        copy(asset.relative_to(ROOT))
 
     for index in sorted((ROOT / "app/data").glob("*/index.js")):
         copy(index.relative_to(ROOT))
@@ -61,7 +56,7 @@ def stage(output):
 
     for notice in public_sources(ROOT):
         copy(notice.relative_to(ROOT))
-    return reader_release.stamp(output)
+    return reader_release.stamp(output, html)
 
 
 if __name__ == "__main__":

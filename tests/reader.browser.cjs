@@ -6,11 +6,12 @@ const http = require("node:http");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium, webkit, devices} = require("playwright-core");
+const {revision,checkWebfonts} = require("./webfonts.cjs");
 
 const root = path.resolve(__dirname,"..");
 const prefix = "/vulcanus/";
 const buildMeta = 'meta[name="vulcanus-release"]';
-const types = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".png":"image/png",
+const types = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".woff2":"font/woff2", ".png":"image/png",
   ".svg":"image/svg+xml", ".json":"application/json", ".webmanifest":"application/manifest+json"};
 
 async function fixture() {
@@ -67,7 +68,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         const home = new URL(reader.url());
         assert.deepEqual([home.searchParams.get("lang"),home.searchParams.get("q")],["grc","μῆνιν"]);
         assert.match(await reader.locator(".morph-group.selected").innerText(),/μῆνις/);
-        assert.equal(await reader.locator("footer, .home, .example-list").count(),0);
+        assert.equal(await reader.locator("footer").innerText(),revision);
+        assert.equal(await reader.locator("footer a, .home, .example-list").count(),0);
         const root = reader.locator("html");
         assert.equal(await root.getAttribute("data-theme"),"dark");
         await reader.emulateMedia({colorScheme:"light"});
@@ -110,6 +112,135 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.getByRole("link",{name:"Vulcanus home"}).click();
         await ready(reader);
         assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνιν");
+      } finally { await fresh.close(); }
+    });
+
+    await t.test("the actual UI uses the bundled serif and sans faces and places the Git revision in page flow",async () => {
+      const fresh = await browser.newContext(devices[device]);
+      try {
+        const reader = await fresh.newPage();
+        const external = [];
+        reader.on("request",r => {
+          if (r.resourceType() === "font" && new URL(r.url()).origin !== new URL(app).origin) external.push(r.url());
+        });
+        const family = loc => loc.first().evaluate(el=>getComputedStyle(el).fontFamily.split(",")[0].replace(/["']/g,"").trim());
+        await reader.goto(app+"?lang=grc&q="+encodeURIComponent("μῆνιν"));
+        await ready(reader);
+        await checkWebfonts(reader);
+        for (const selector of [".read-title h1",".article-body.lsj",".morph-name strong"]) assert.equal(await family(reader.locator(selector)),"Tinos");
+        for (const selector of ["#query",".submit","#nav-about","#rail-mode",".part-name",".entry-toggle"]) assert.equal(await family(reader.locator(selector)),"Arimo");
+        assert.equal(await reader.locator(".build-version").innerText(),revision);
+        await reader.locator("#nav-settings").click();
+        await reader.getByRole("checkbox",{name:/Bailly/}).check();
+        await reader.goto(app+"?lang=grc&q="+encodeURIComponent("κόππα"));
+        await ready(reader);
+        const koppa = reader.locator(".article-body.bailly font[face]");
+        assert.equal(await koppa.innerText(),"ϟ");
+        assert.equal(await family(koppa),"Tinos");
+        if (engine === chromium) {
+          const session = await reader.context().newCDPSession(reader);
+          await session.send("DOM.enable"); await session.send("CSS.enable");
+          const {root} = await session.send("DOM.getDocument");
+          for (const [selector,face] of [[".article-body.bailly font[face]","Tinos"],["#nav-about","Arimo"]]) {
+            const {nodeId} = await session.send("DOM.querySelector",{nodeId:root.nodeId,selector});
+            const {fonts} = await session.send("CSS.getPlatformFontsForNode",{nodeId});
+            assert.ok(fonts.length && fonts.every(f=>f.isCustomFont && f.familyName === face && f.glyphCount > 0));
+          }
+          await session.detach();
+        }
+        for (const width of [1200,390,320]) {
+          await reader.setViewportSize({width,height:820});
+          for (const view of ["sources","settings","about"]) {
+            await reader.goto(app+"?view="+view);
+            const title = reader.locator(".reference-page h1");
+            await title.waitFor();
+            assert.equal(await family(title),"Tinos");
+            assert.equal(await family(reader.locator(".reference-page p")),"Arimo");
+            const footer = reader.locator(".build-version");
+            assert.equal(await footer.innerText(),revision);
+            const bounds = await footer.evaluate(el => {
+              const r = el.getBoundingClientRect(), content = document.querySelector("#content").getBoundingClientRect();
+              const range = document.createRange(); range.selectNodeContents(el);
+              return {after:r.top >= content.bottom-1, right:innerWidth-range.getBoundingClientRect().right,
+                bottom:r.bottom, view:innerHeight, width:document.documentElement.scrollWidth};
+            });
+            assert.ok(bounds.after && bounds.right >= 8 && bounds.right < 64);
+            assert.equal(bounds.width,width);
+            if (view === "about") assert.ok(Math.abs(bounds.bottom-bounds.view)<2);
+          }
+        }
+        assert.deepEqual(external,[]);
+      } finally { await fresh.close(); }
+    });
+
+    await t.test("crā̆bātus keeps both marks in the reader and alphabet for either Unicode spelling",async () => {
+      const fresh = await browser.newContext(devices[device]);
+      try {
+        const reader = await fresh.newPage();
+        const word = "crā̆bātus";
+        const samples = [];
+        for (const form of ["NFC","NFD"]) {
+          const typed = word.normalize(form);
+          await reader.goto(app+"?"+new URLSearchParams({lang:"la",q:typed}));
+          await ready(reader);
+          await reader.evaluate(()=>document.fonts.ready.then(()=>true));
+          assert.equal(await reader.locator("#query").inputValue(),typed);
+          const printed = reader.locator(".article-body.ls .lemma").first();
+          assert.equal(await printed.textContent(),word);
+          const articleInk = await printed.screenshot();
+          await reader.getByRole("button",{name:"Browse headwords",exact:true}).click();
+          const row = reader.locator('#rail-scroll [aria-selected="true"] span');
+          assert.equal(await row.textContent(),word);
+          samples.push([articleInk,await row.screenshot()]);
+          const link = new URL(await row.locator("..").getAttribute("href"),app);
+          assert.equal(link.searchParams.get("q"),word);
+        }
+        assert.deepEqual(samples[0],samples[1]);
+      } finally { await fresh.close(); }
+    });
+
+    await t.test("sidebar alternatives follow the direction and numbered homonyms retain accessible names",async () => {
+      const fresh = await browser.newContext(devices[device]);
+      try {
+        const reader = await fresh.newPage();
+        for (const [lang,q,engineName] of [["la","praecip","LatMor"],["grc","λογοζζζ","Morpheus"]]) {
+          await reader.goto(app+"?"+new URLSearchParams({lang,q}));
+          await ready(reader);
+          const analyses = reader.getByRole("region",{name:"Word analyses"});
+          await analyses.getByRole("heading",{name:engineName}).waitFor();
+          assert.equal(await analyses.getByRole("heading",{name:"Related headwords"}).count(),0);
+          await reader.getByRole("button",{name:"Browse headwords",exact:true}).click();
+          await reader.getByRole("button",{name:"Show analyses",exact:true}).click();
+          await analyses.getByText("No analysis for this form.").waitFor();
+        }
+        for (const lang of ["en","en-grc"]) {
+          await reader.goto(app+"?"+new URLSearchParams({lang,q:"earth"}));
+          await ready(reader);
+          await reader.getByRole("button",{name:"Show related headwords",exact:true}).click();
+          const region = reader.getByRole("region",{name:"Related headwords"});
+          await region.getByRole("heading",{name:"Related headwords"}).waitFor();
+          const first = region.getByRole("link").first(), href = new URL(await first.getAttribute("href"),app);
+          assert.equal(href.searchParams.get("lang"),lang);
+          await first.click();
+          await ready(reader);
+          assert.equal(new URL(reader.url()).search,href.search);
+          assert.ok(await reader.locator(".article").count());
+        }
+        for (const [lang,q] of [["la","motus"],["grc","εἶμι"]]) {
+          await reader.goto(app+"?"+new URLSearchParams({lang,q,headword:"1"}));
+          await ready(reader);
+          const labels = await reader.locator(".category:has(.sr-only)").evaluateAll(nodes => nodes.map(el => {
+            const prefix = el.querySelector(".sr-only"), bounds = prefix.getBoundingClientRect();
+            return {prefix:prefix.textContent,clipped:getComputedStyle(prefix).clipPath === "inset(50%)" &&
+              bounds.width <= 1 && bounds.height <= 1,visible:prefix.nextSibling.textContent.trim()};
+          }));
+          assert.ok(labels.length > 0);
+          for (const label of labels) {
+            assert.equal(label.prefix,"Homonym ");
+            assert.ok(label.clipped);
+            assert.match(label.visible,/^\d+(?: · p\. \d+)?$/);
+          }
+        }
       } finally { await fresh.close(); }
     });
 
@@ -169,7 +300,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.waitForFunction(n => Number(document.querySelector(".browse-window a").getAttribute("aria-posinset")) > n,position);
           await viewport.evaluate(el => { el.scrollTop -= el.clientHeight*6; });
           await reader.waitForFunction(n => Number(document.querySelector(".browse-window a:last-child").getAttribute("aria-posinset")) < n,position);
-          await reader.getByRole("button",{name:lang.startsWith("en") ? "Related headwords" : "Show analyses",exact:true}).click();
+          await reader.getByRole("button",{name:lang.startsWith("en") ? "Show related headwords" : "Show analyses",exact:true}).click();
           assert.equal(await viewport.count(),0);
           await reader.getByRole("button",{name:"Browse headwords",exact:true}).click();
           assert.equal(Number(await current.getAttribute("aria-posinset")),position);

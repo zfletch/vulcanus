@@ -36,6 +36,11 @@ class OfflineInventoryTests(unittest.TestCase):
                          "app/data/morpheus/engine.js", "app/data/morpheus/stems.js",
                          "sources/smith-hall/RIGHTS.md"} <= paths)
         self.assertTrue(all("app/data/models/" + n + ".js" in paths for n in offline_data.MODEL_NAMES))
+        fonts = list((ROOT / "app/fonts").rglob("*.woff2"))
+        self.assertEqual(len(fonts), 6)
+        for font in fonts:
+            self.assertIn(font.relative_to(ROOT).as_posix(), paths)
+            self.assertIn((font.parent / "OFL.txt").relative_to(ROOT).as_posix(), paths)
         self.assertFalse(any(name.endswith("/index.js") for name in paths))
         for name, size, digest in shared + [row for rows in self.manifest["editions"].values() for row in rows]:
             data = (ROOT / name).read_bytes()

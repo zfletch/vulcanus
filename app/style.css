@@ -1,9 +1,57 @@
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/tinos-3b4482a9/Tinos-Regular-stacked.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/tinos-3b4482a9/Tinos-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/tinos-3b4482a9/Tinos-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/tinos-3b4482a9/Tinos-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Arimo";
+  src: url("fonts/arimo-4a6255f2/Arimo.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Arimo";
+  src: url("fonts/arimo-4a6255f2/Arimo-Italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --paper: #FAFAF8; --surface: #FFFFFF; --rail: #F1F1EE; --ink: #28272B;
   --muted: #5C5B60; --rule: #D7D6D2; --wine: #843C43; --selection: #F3E8E8; --button-ink: #FFFFFF;
-  --serif: Georgia, "Times New Roman", "Noto Serif", serif;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: "Tinos", serif;
+  --sans: "Arimo", sans-serif;
   --mast: 4rem; --side-width: clamp(14.5rem,24.5vw,20rem);
   --gutter: clamp(1.5rem,3vw,3rem);
 }
@@ -39,7 +87,8 @@ a:hover { text-decoration: underline; }
 .sun, [data-theme="dark"] .moon { display: none; }
 [data-theme="dark"] .sun { display: block; }
 
-#workspace { display: grid; grid-template-columns: var(--side-width) minmax(0,1fr); grid-template-rows: auto 1fr; grid-template-areas: "rail search" "rail reading"; min-height: calc(100vh - var(--mast)); min-height: calc(100dvh - var(--mast)); }
+#workspace { display: grid; grid-template-columns: var(--side-width) minmax(0,1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "rail search" "rail reading" "rail version"; min-height: calc(100vh - var(--mast)); min-height: calc(100dvh - var(--mast)); }
+.build-version { grid-area: version; margin-top: auto; padding: .5rem var(--gutter) .75rem; color: var(--muted); text-align: right; font-size: .75rem; }
 .search-panel { grid-area: search; min-width: 0; width: 100%; max-width: 72rem; padding: .85rem var(--gutter) 0; }
 .directions { display: flex; align-items: stretch; gap: clamp(.4rem,1.8vw,2rem); margin: 0 0 .75rem; padding: 0; min-width: 0; border: 0; border-bottom: 1px solid var(--rule); }
 .directions label { position: relative; display: flex; cursor: pointer; }
@@ -132,7 +181,7 @@ summary { color: var(--muted); cursor: pointer; }
 .wiki-columns dt { color: var(--muted); font-size: .9em; }
 .wiki-columns dd { margin: 0; }
 .gaff .overline { text-decoration: overline; }
-.article-body.bailly { font-family: "IFAO-Grec Unicode", var(--serif); }
+.article-body font[face] { font-family: inherit; }
 .article-body .quote { font-style: italic; }
 .article-body .orth { font-weight: 600; }
 .article-body .ra-sense + .ra-sense { margin-top: .6rem; }
@@ -151,7 +200,7 @@ summary { color: var(--muted); cursor: pointer; }
 .wood p + p { margin-top: .38rem; }
 .miss,.loading { padding-block: 1rem; color: var(--muted); }
 
-body:not([data-page="lookup"]) #workspace { display: block; }
+body:not([data-page="lookup"]) #workspace { display: flex; flex-direction: column; }
 body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto; }
 .reference-page { padding-block: clamp(1.8rem,4vw,3.6rem); }
 .reference-page h1 { font: bold clamp(1.9rem,3.4vw,2.8rem)/1.2 var(--serif); }

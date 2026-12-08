@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 
 import offline_data
@@ -30,17 +31,40 @@ def write_changed(path, content):
         temporary.unlink(missing_ok=True)
 
 
-def stamp(root):
-    index = root / "index.html"
-    html, count = META.subn(r"\g<1>development\2", index.read_text(encoding="utf-8"))
-    if count != 1:
-        raise ValueError("Expected one reader release meta tag")
-    html = ASSET.sub(r"\1\2\3", html)
-    manifest = root / "app/manifest.webmanifest"
+def reader_html(source):
+    html = (source / "templates/index.html").read_text(encoding="utf-8")
+    if html.count("{{git_revision}}") != 1:
+        raise ValueError("Expected one build revision in the reader template")
+    revision = "unversioned"
+    if (source / ".git").exists():
+        revision = subprocess.check_output(
+            ["git", "-C", str(source), "rev-parse", "--short=7", "HEAD"], text=True
+        ).strip()
+    return html.replace("{{git_revision}}", revision)
+
+
+def shell_assets(root, html):
     paths = {root / match[2] for match in ASSET.finditer(html)}
+    manifest = root / "app/manifest.webmanifest"
     paths.add(manifest)
     for icon in json.loads(manifest.read_text())["icons"]:
         paths.add(manifest.parent / icon["src"])
+    for css in [path for path in paths if path.suffix == ".css"]:
+        for url in re.findall(r'url\("([^"]+\.woff2)"\)', css.read_text(encoding="utf-8")):
+            font = css.parent / url
+            paths.update((font, font.parent / "OFL.txt"))
+    return paths
+
+
+def stamp(root, html=None):
+    index = root / "index.html"
+    if html is None:
+        html = reader_html(root)
+    html, count = META.subn(r"\g<1>development\2", html)
+    if count != 1:
+        raise ValueError("Expected one reader release meta tag")
+    html = ASSET.sub(r"\1\2\3", html)
+    paths = shell_assets(root, html)
     data = root / "app/data"
     # The indexes already contain the content hashes of every article block.
     paths.update(data.glob("*/index.js"))

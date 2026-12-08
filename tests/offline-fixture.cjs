@@ -7,7 +7,7 @@ const path = require("node:path");
 const {createHash} = require("node:crypto");
 const hash = data => createHash("sha256").update(data).digest("hex");
 const prefix = "/vulcanus/";
-const types = {".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",
+const types = {".html":"text/html",".js":"text/javascript",".css":"text/css", ".woff2":"font/woff2",".json":"application/json",
   ".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".pdf":"application/pdf"};
 
 async function serve(directory, port = 0) {
@@ -15,11 +15,18 @@ async function serve(directory, port = 0) {
   const original = manifest.release, next = hash(original+" update").slice(0,24);
   const candidate = structuredClone(manifest);
   candidate.release = next;
-  const replacements = new Map();
+  const nextRevision = hash(original+" next commit").slice(0,7);
+  const [oldFont,,fontHash] = manifest.shared.find(row => row[0].endsWith("/Tinos-Regular-stacked.woff2"));
+  const newFont = oldFont.replace("Tinos-Regular-stacked.woff2","Tinos-Regular-next.woff2");
+  candidate.shared.find(row => row[0] === oldFont)[0] = newFont;
+  const replacements = new Map([[newFont,await fs.readFile(path.join(directory,oldFont))]]);
   for (const name of ["index.html","app/style.css","app/data/wiki/index.js"]) {
     let value = await fs.readFile(path.join(directory,name),"utf8");
-    if (name === "index.html") value = value.replaceAll(original,next);
-    else value += "\n";
+    if (name === "index.html") {
+      value = value.replaceAll(original,next).replace(/(<footer class="build-version"[^>]*>)[^<]+/,(_,tag)=>tag+nextRevision);
+    } else if (name === "app/style.css") {
+      value = value.replace(path.basename(oldFont),path.basename(newFont));
+    } else value += "\n";
     const body = Buffer.from(value);
     replacements.set(name,body);
     const row = [...candidate.shared,...candidate.editions.wiki].find(r => r[0] === name);
@@ -51,7 +58,7 @@ async function serve(directory, port = 0) {
   const server = cert && key ? https.createServer({cert:await fs.readFile(cert),key:await fs.readFile(key)},handler) : http.createServer(handler);
   await new Promise(resolve => server.listen(port,"127.0.0.1",resolve));
   return {url:(cert && key ? "https" : "http")+"://127.0.0.1:"+server.address().port+prefix,
-    control,manifest,original,next,close:() => new Promise(resolve => {server.close(resolve);server.closeAllConnections();})};
+    control,manifest,original,next,nextRevision,fontPaths:[oldFont,newFont],fontHash,close:() => new Promise(resolve => {server.close(resolve);server.closeAllConnections();})};
 }
 module.exports = {serve};
 if (require.main === module) serve(process.argv[2],Number(process.argv[3])).then(host => console.log(host.url));

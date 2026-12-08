@@ -2,7 +2,7 @@
 
 The public reader is available on [GitHub Pages](https://zfletch.github.io/vulcanus/). Each push to `main` rebuilds and tests the dictionaries, then publishes the static reader. The public site loads Greek morphology data from the pinned Alpheios source on first use and caches the verified files in the browser. All word analysis runs on the device.
 
-For a fresh checkout, run `python3 scripts/build.py` once to generate the local reader data. The built reader opens directly in Safari on the Mac mini.
+For a fresh checkout, run `python3 scripts/build.py` to generate the local reader and its data. The build stamps the current short Git revision into the reader footer. The generated `index.html` and release marker stay outside version control. The built reader opens directly in Safari on the Mac mini.
 
 ```sh
 open -a Safari ~/a/vulcanus/index.html
@@ -37,7 +37,9 @@ The **Offline dictionaries** section in Settings saves complete editions on this
 
 The HTTPS site verifies each file before marking an edition ready. An interrupted download can reuse files it already verified. **Discard partial download** frees those files while keeping saved dictionaries. When a new release arrives, the reader keeps using the previous release until the selected editions and shared files have been verified together. Removing the last edition also frees the shared files. A browser may clear local storage. Reopen Settings to check the saved editions or repair missing files.
 
-The [MIT license](LICENSE) covers the Vulcanus software. Each dictionary and morphology engine retains the terms listed on the reader’s Sources page.
+The [MIT license](LICENSE) covers the Vulcanus software. Each dictionary and morphology engine retains the terms listed on the reader’s Sources page. The bundled [Tinos](https://github.com/googlefonts/tinos/tree/3b4482a99b80ea5fc75f187b1be3120a3f5905b3) and [Arimo](https://github.com/googlefonts/arimo/tree/4a6255f269916ae7ad3fc2706b0935e7621396b8) webfonts retain their original SIL Open Font Licenses. [Tinos license](app/fonts/tinos-3b4482a9/OFL.txt) · [Arimo license](app/fonts/arimo-4a6255f2/OFL.txt)
+
+The regular Tinos webfont omits the attachment points for a breve above a macron. Vulcanus restores the designer’s positions for the twelve uppercase and lowercase Latin macron vowels. The original [Tinos design source](https://github.com/googlefonts/tinos/blob/3b4482a99b80ea5fc75f187b1be3120a3f5905b3/sources/Tinos-Regular.glyphs) and the [reproduction script](scripts/restore_tinos_breve.py) document the change.
 
 ## Editions
 

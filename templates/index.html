@@ -4,25 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FAFAF8">
-  <meta name="vulcanus-release" content="eaf7759b139ea8cc3dc1acf4">
+  <meta name="vulcanus-release" content="development">
   <meta name="apple-mobile-web-app-title" content="Vulcanus">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png?v=eaf7759b139ea8cc3dc1acf4">
+  <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png">
   <title>Vulcanus · Greek and Latin lexicon</title>
-  <link rel="icon" href="app/icon.svg?v=eaf7759b139ea8cc3dc1acf4" type="image/svg+xml">
-  <script src="app/theme.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <link rel="stylesheet" href="app/style.css?v=eaf7759b139ea8cc3dc1acf4">
-  <script defer src="app/orthography.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="scripts/sfst.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="scripts/morphology.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/stems.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/greek.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/lookup.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/headwords.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/offline.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/install.js?v=eaf7759b139ea8cc3dc1acf4"></script>
-  <script defer src="app/main.js?v=eaf7759b139ea8cc3dc1acf4"></script>
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml">
+  <script src="app/theme.js"></script>
+  <link rel="stylesheet" href="app/style.css">
+  <script defer src="app/orthography.js"></script>
+  <script defer src="scripts/sfst.js"></script>
+  <script defer src="scripts/morphology.js"></script>
+  <script defer src="app/stems.js"></script>
+  <script defer src="app/greek.js"></script>
+  <script defer src="app/lookup.js"></script>
+  <script defer src="app/headwords.js"></script>
+  <script defer src="app/offline.js"></script>
+  <script defer src="app/install.js"></script>
+  <script defer src="app/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to entries</a>
@@ -83,6 +83,7 @@
     <div id="content" tabindex="-1">
       <p class="loading">Opening the lexicon…</p>
     </div>
+    <footer class="build-version" aria-label="Build revision">{{git_revision}}</footer>
   </main>
   <noscript><p>Enable JavaScript to search the local dictionaries.</p></noscript>
   <template id="reference-page">
@@ -159,6 +160,7 @@
       <h2>Woodhouse</h2><p>S. C. Woodhouse’s <i>English–Greek Dictionary: A Vocabulary of the Attic Language</i> (1910). James Tauber’s Greek Learner Texts edition supplies the main dictionary and proper names, including vowel lengths, usage notes, and citations.</p>
       <p class="references"><a href="https://github.com/jtauber/woodhouse">Greek Learner Texts edition</a><a href="sources/woodhouse/README.md">Digitization notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
     </div></article>
+    <p class="references" id="font-licenses"><a href="app/fonts/tinos-3b4482a9/OFL.txt">Tinos font license</a><a href="app/fonts/arimo-4a6255f2/OFL.txt">Arimo font license</a></p>
   </template>
 </body>
 </html>
