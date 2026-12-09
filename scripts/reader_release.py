@@ -68,7 +68,7 @@ def stamp(root, html=None):
     data = root / "app/data"
     # The indexes already contain the content hashes of every article block.
     paths.update(data.glob("*/index.js"))
-    paths.update((data / "models").glob("*.js"))
+    paths.update(p for name in offline_data.MODEL_NAMES if (p := data / "models" / (name+".js")).is_file())
     paths.update((data / "morpheus").glob("*.js"))
 
     offline = None
@@ -77,7 +77,13 @@ def stamp(root, html=None):
         paths.add(worker)
         offline = offline_data.inventory(root, paths)
     digest = hashlib.sha256(html.encode())
+    migration = []
     if offline:
+        # Already-installed workers request the original manifest URL and require
+        # these native files. The new worker reads the smaller v2 inventory.
+        migration = [offline_data.asset(data / "models" / (model+".js"), root)
+                     for model in offline_data.MIGRATION_MODELS]
+        digest.update(json.dumps(migration, separators=(",", ":")).encode())
         digest.update(json.dumps(offline, separators=(",", ":")).encode())
     for path in sorted(paths):
         digest.update(path.relative_to(root).as_posix().encode() + b"\0")
@@ -89,6 +95,8 @@ def stamp(root, html=None):
     if offline:
         offline["release"] = version
         offline["shared"].insert(0, offline_data.asset(index, root))
-        write_changed(data / "offline.json", json.dumps(offline, separators=(",", ":")).encode())
+        write_changed(data / "offline-v2.json", json.dumps(offline, separators=(",", ":")).encode())
+        compatible = {**offline, "shared": offline["shared"] + migration}
+        write_changed(data / "offline.json", json.dumps(compatible, separators=(",", ":")).encode())
     write_changed(root / "app/release.json", (json.dumps({"version": version}) + "\n").encode())
     return version

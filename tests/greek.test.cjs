@@ -3,7 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const Greek = require("../app/greek");
-const {indexEdition, exact, related, suggestions} = require("../app/lookup");
+const {indexEdition, exact, related, suggestions, selection, navigationHead} = require("../app/lookup");
+const orthography = require("../app/orthography");
 
 function asset(name) {
   const text = fs.readFileSync(path.join(__dirname,"../app/data",name + ".js"),"utf8");
@@ -18,16 +19,14 @@ test("Greek headwords support Beta Code, accents, breathings, final sigma and wr
     for (const spelling of ["λόγος","λογος","λόγοσ","lo/gos"]) {
       assert.ok(exact(edition,spelling).some(e => e.head === "λόγος"));
     }
-    assert.ok(exact(edition,"εἰμί").every(e => e.head === "εἰμί"));
-    assert.ok(exact(edition,"εἶμι").every(e => e.head === "εἶμι"));
+    assert.deepEqual(exact(edition,"εἰμί"),exact(edition,"εἶμι"));
     assert.ok(exact(edition,"ειμι").length >= 2);
-    assert.ok(exact(edition,"εἰμί").length && exact(edition,"εἶμι").length);
     assert.ok(related(edition,"μῆν").some(e => e.head === "μῆνις"));
   }
   assert.equal(exact(aut,"Ἀχιλλεύς")[0].head,"Ἀχιλεύς");
-  assert.equal(exact(aut,"εἶμι2")[0].homonym,"2");
+  assert.deepEqual(exact(aut,"εἶμι2"),[]);
   assert.deepEqual(exact(lsj,"λογ-άδην"),exact(lsj,"λογάδην"));
-  assert.ok(exact(lsj,"λογάδην").some(e => e.head === "λογάδην" && e.printedHead === "λογ-άδην"));
+  assert.ok(exact(lsj,"λογάδην").some(e => e.head === "λογ-άδην"));
   assert.equal(Greek.unicode(Greek.beta("ᾄδω")), "ᾄδω");
   assert.equal(Greek.beta("Ἄνθρωπος"), "*)/anqrwpos");
 });
@@ -44,7 +43,77 @@ test("Greek suggestions merge diacritics in Unicode and Beta Code and honor expl
   }
   assert.deepEqual(suggestions(catalogs,"εἶμι"),["εἶμι"]);
   assert.deepEqual(suggestions(catalogs,"ei)mi/"),["εἰμί"]);
-  assert.deepEqual(suggestions([aut],"εἶμι2"),["εἶμι2"]);
+  assert.deepEqual(suggestions([aut],"εἶμι2"),[]);
+});
+
+test("Greek headword punctuation follows same-record evidence across the complete editions", () => {
+  const evidence = new Map();
+  let separators = 0, withoutBareAlias = 0;
+  const literalKey = word => orthography.key("grc",word);
+  const printed = word => orthography.joinHeadword(word.trim()).normalize("NFD").replace(/[\u0304\u0306]/gu,"").normalize("NFC");
+  for (const source of ["lsj","middle","aut","cun","ubs","bailly"]) {
+    for (const [head,aliases] of asset(source+"/index").rows) {
+      const forms = [head,...(aliases || [])];
+      if (/[··]\s*$/u.test(head)) {
+        const bare = head.trimEnd().slice(0,-1);
+        separators++;
+        if (!aliases?.some(a=>literalKey(a)===literalKey(bare))) withoutBareAlias++;
+        assert.equal(orthography.headwordKey("grc",head),literalKey(bare));
+      }
+      for (const form of forms) {
+        const word = form.trimEnd().normalize("NFC");
+        if (!/[.,;:!?*†]$/u.test(word)) continue;
+        const bare = printed(word.slice(0,-1));
+        const paired = forms.some(other=>printed(other)===bare);
+        const key = literalKey(word);
+        evidence.set(key,paired && evidence.get(key)!==false);
+      }
+    }
+  }
+  assert.deepEqual([separators,withoutBareAlias],[4715,15]);
+  assert.deepEqual([evidence.size,[...evidence.values()].filter(Boolean).length],[40,25]);
+  for (const [word,paired] of evidence) {
+    assert.equal(orthography.headwordKey("grc",word),paired ? word.slice(0,-1) : word,word);
+  }
+});
+
+test("punctuated Greek queries preserve article unions, accent distinctions and marked readings", () => {
+  const middle = indexEdition("middle",asset("middle/index"));
+  const bailly = indexEdition("bailly",asset("bailly/index"));
+  const catalogs = [lsj,middle,aut,bailly];
+  const ids = (editions,word) => selection(editions,"grc",word).entries.map(e=>e.id);
+  for (const word of ["δενέμωρ","δενέμωρ·","δενέμωρ·","δενέμωρ·".normalize("NFD"),"dene/mwr·"]) {
+    assert.deepEqual(ids(catalogs,word),["lsj-24279"]);
+    assert.deepEqual(suggestions(catalogs,word),["δενέμωρ"]);
+  }
+  for (const group of [catalogs,[middle],[bailly],[middle,bailly],[bailly,lsj]]) {
+    assert.deepEqual(ids(group,"αἰωρ-έω·"),ids(group,"αἰωρέω"));
+    assert.ok(ids(group,"αἰωρέω").length);
+  }
+  assert.deepEqual(ids(catalogs,"αἰωρ-έω·"),["lsj-2869","middle-970","bailly-10995"]);
+  assert.deepEqual(ids(catalogs,"λόγος·"),ids(catalogs,"λόγος"));
+  assert.deepEqual(ids([lsj],"μέθλην"),["lsj-66158","lsj-66159"]);
+  assert.deepEqual(ids(catalogs,"ποτέρωθι\u037e"),["middle-27184"]);
+  assert.deepEqual(ids(catalogs,"ποτέρωθι"),["lsj-86577","bailly-49790"]);
+  assert.deepEqual(ids(catalogs,"πός*"),["middle-27146","bailly-55046"]);
+  assert.deepEqual(ids(catalogs,"πός"),["lsj-86469","lsj-86470","middle-27146"]);
+  assert.deepEqual(ids(catalogs,"Ρ."),["aut-8202"]);
+  assert.ok(!ids(catalogs,"Ρ").includes("aut-8202"));
+  assert.deepEqual(ids(catalogs,"κᾰρυ-χρ.."),["lsj-53952"]);
+  assert.deepEqual(ids(catalogs,"καρυχρ"),[]);
+  for (const term of ["δ’","-δε","προ-","ἀνεκλητ[. .]","ἀ·β","λέξις··"]) {
+    assert.equal(orthography.headwordSpelling("grc",term),term);
+  }
+  assert.equal(navigationHead("grc","ἀποσυμβολ . . .·"),"ἀποσυμβολ . . .");
+  assert.equal(orthography.headwordKey("la","rosa·"),"rosa·");
+  assert.equal(orthography.headwordKey("en","word."),"word.");
+  for (const entry of ["lsj:id-n24067","lsj-24279"]) {
+    const result = selection(catalogs,"grc","δενέμωρ·",null,entry);
+    assert.equal(result.active,"δενέμωρ");
+    assert.equal(result.article.head,"δενέμωρ·");
+    assert.equal(result.article.id,"lsj-24279");
+    assert.equal(selection([middle],"grc","δενέμωρ·",null,entry).unavailable,true);
+  }
 });
 
 test("the packaged Morpheus engine analyzes inflection, ambiguity, dialect and unknown words", async () => {
@@ -55,7 +124,7 @@ test("the packaged Morpheus engine analyzes inflection, ambiguity, dialect and u
   assert.deepEqual(analyze("e)/lusa"),verb);
   assert.deepEqual(analyze("ἔ-λυσα"),verb);
   for (const spelling of ["έλυσα","ΕΛΥΣΑ"]) {
-    assert.ok(analyze(spelling).rows.some(r => r.lemma === "λύω" && r.features.includes("aorist")));
+    assert.deepEqual(analyze(spelling).rows,[],"No inferred breathing is submitted to Morpheus");
   }
   const homer = analyze("μῆνιν").rows;
   assert.ok(homer.some(r => r.lemma === "μῆνις" && /accusative.*singular/.test(r.features)));

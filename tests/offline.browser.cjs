@@ -61,11 +61,11 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     async function saved() {
       return page.locator(".offline-edition").evaluateAll(rows => rows.filter(r=>r.querySelector("small").textContent.includes("Ready offline")).map(r=>r.dataset.id).sort());
     }
-    async function lookup(lang,q,id) {
-      const response = await page.goto(url+"?"+new URLSearchParams({lang,q}));
+    async function lookup(lang,q,id,head) {
+      const response = await page.goto(url+"?"+new URLSearchParams(head ? {lang,q,head} : {lang,q}));
       assert.equal(response.status(),200);
       await ready(page);
-      assert.ok(await page.locator(".article-body."+id).count(),name+" "+lang+" "+q+" "+id);
+      if (id) assert.ok(await page.locator(".article-body."+id).count(),name+" "+lang+" "+q+" "+id);
       return response;
     }
     async function evict(hash) {
@@ -144,38 +144,78 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await nav.getByRole("link",{name:"Settings",exact:true}).click();
     await button("wiki","remove").waitFor();
     const previousShell = await checksum(page,"index.html");
-    for (const [lang,word,edition,lemma] of [["la","malis","elem","mālō"],["grc","λύσεις","ubs","λύσις"]]) {
-      const response = await lookup(lang,word,edition);
-      assert.ok(response.fromServiceWorker());
-      const getIds = () => page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
-      const initial = await getIds();
-      assert.equal(await page.locator(".selected strong").innerText(),lemma);
-      assert.equal(initial.length,1);
-      const choice = page.locator(".selected a").first();
-      const original = await choice.getAttribute("href");
-      await page.locator(".other-forms").click();
-      await page.locator(".morph-group:not(.selected) a").first().click(); await ready(page);
-      await page.locator(".other-forms").click();
-      await page.locator(".form-choice").filter({has:page.getByText(lemma,{exact:true})}).first().click();
-      await ready(page);
-      assert.equal(await page.locator(".selected a").getAttribute("href"),original);
-      assert.deepEqual(await getIds(),initial);
-      await page.reload(); await ready(page); assert.deepEqual(await getIds(),initial);
+    async function openRail() {
+      const d=page.locator("#rail-disclosure");
+      if (await d.getAttribute("aria-expanded")==="false") await d.click();
     }
-    for (const [lang,query,edition] of [["la","amabant","elem"],["grc","λόγου","ubs"],["en","river","ra"],["en-grc","oxygen","wiki"]]) {
-      const response = await lookup(lang,query,edition);
+    for (const [lang,word,edition,lemma] of [["la","malis","elem","mālle"],["grc","λύσεις","ubs","λύσις"]]) {
+      const response=await lookup(lang,word);
       assert.ok(response.fromServiceWorker());
-      if (lang === "grc" || lang === "la") {
-        assert.ok(await page.locator(".morph-group.selected").count() > 0);
-        await page.getByRole("button",{name:"Browse headwords",exact:true}).click();
+      assert.equal(await page.locator(".article").count(),0);
+      assert.equal(await page.locator("#rail-disclosure").getAttribute("aria-expanded"),"true");
+      await page.locator(".form-choice").filter({has:page.getByText(lemma,{exact:true})}).first().click();await ready(page);
+      assert.ok(await page.locator(".article-body."+edition).count());
+      const ids=()=>page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
+      const selected=await ids();
+      assert.equal(new URL(page.url()).searchParams.get("q"),word);
+      await page.reload();await ready(page);assert.deepEqual(await ids(),selected);
+      await page.locator(".query-return").click();await ready(page);assert.deepEqual(await ids(),[]);
+    }
+    await page.goto(url+"?lang=la&q=malis&entry=ls%3Aid-n27761");await ready(page);
+    assert.ok(await page.getByText("Article unavailable.",{exact:true}).isVisible());
+    await settings();await page.goto(url);await ready(page);
+    assert.equal(new URL(page.url()).searchParams.get("entry"),"ls:id-n27761");
+    assert.ok(await page.getByText("Article unavailable.",{exact:true}).isVisible());
+    for (const [lang,query,edition,head] of [["la","amabant","elem","amo"],["grc","λόγου","ubs","λόγος"],["en","river","ra"],["en-grc","oxygen","wiki"]]) {
+      const response=await lookup(lang,query,edition,head);
+      assert.ok(response.fromServiceWorker());
+      await openRail();
+      if (head) {
+        assert.ok(await page.locator(".morph-group.selected").count());
       }
-      const list = page.getByRole("listbox",{name:"Dictionary headwords"});
-      await list.focus(); await list.press("ArrowDown"); await list.press("Enter"); await ready(page);
-      assert.equal(new URL(page.url()).searchParams.get("headword"),"1");
-      assert.ok(await page.locator(".reading .article").count() >= 1);
-      const reload = await page.reload(); await ready(page);
-      assert.ok(reload.fromServiceWorker());
+      await page.getByRole("button",{name:"Entries",exact:true}).tap();
+      const list=page.getByRole("listbox",{name:"Entries"});
+      const option=list.locator('[aria-selected="true"]');
+      await option.waitFor();const before=Number(await option.getAttribute("aria-posinset"));
+      await list.focus();await list.press("ArrowDown");
+      assert.equal(Number(await option.getAttribute("aria-posinset")),before+1,lang+" "+query);
+      const target=await option.getAttribute("href");
+      await list.press("Enter");await ready(page);
+      assert.equal(new URL(page.url()).search,new URL(target,url).search,lang+" "+query);
+      assert.equal(new URL(page.url()).searchParams.get("q"),query);
+      assert.ok(await page.locator(".reading .article").count());
+      assert.ok((await page.reload()).fromServiceWorker());await ready(page);
     }
+    await lookup("en","that");
+    await openRail();
+    await page.getByRole("button",{name:"Matches",exact:true}).click();
+    const textList=page.getByRole("listbox",{name:"Matches"});
+    const textHit=textList.getByRole("option").first();
+    await textHit.waitFor();const target=await textHit.getAttribute("href");
+    assert.equal(await textList.locator('[aria-selected="true"]').count(),0);
+    const loadedRows=()=>page.locator("#headword-panel .browse-space").evaluate(el=>Math.round(parseFloat(el.style.height)/parseFloat(getComputedStyle(el).lineHeight)));
+    const firstCount=await loadedRows();
+    await textList.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await page.waitForFunction(n=>{const space=document.querySelector("#headword-panel .browse-space");
+      return Math.round(parseFloat(space.style.height)/parseFloat(getComputedStyle(space).lineHeight))>n;},firstCount);
+    await textList.evaluate(el=>el.scrollTop=0);
+    const loaded=await loadedRows();
+    await page.getByRole("button",{name:"Related",exact:true}).tap();
+    assert.ok(await page.getByRole("region",{name:"Related"}).isVisible());
+    await page.getByRole("button",{name:"Entries",exact:true}).tap();
+    assert.ok(await page.getByRole("listbox",{name:"Entries"}).isVisible());
+    await page.getByRole("button",{name:"Matches",exact:true}).tap();
+    assert.ok(await loadedRows()>=loaded);
+    assert.equal(await textHit.getAttribute("href"),target);
+    await textHit.click();await ready(page);
+    assert.equal(new URL(page.url()).search,new URL(target,url).search);
+    const expected=await page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
+    assert.ok(expected.length && await page.locator(".article-body.ra").count());
+    await settings();
+    await launch(true);
+    assert.ok((await page.goto(url)).fromServiceWorker());await ready(page);
+    assert.equal(new URL(page.url()).search,new URL(target,url).search);
+    assert.deepEqual(await page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id)),expected);
     await page.getByRole("link",{name:"Sources",exact:true}).click();
     assert.ok(await page.locator(".sources").isVisible());
     const fontLicenses = await page.locator("#font-licenses a").evaluateAll(links =>
@@ -258,7 +298,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       "Both an older open tab and the new release can use their verified font without a download");
     assert.equal(await checksum(page,"index.html?v="+host.original),previousShell,"An open old reader can request its exact shell");
     await oldTab.close();
-    const updates=control.requests.slice(upgradeStart).filter(r=>/app\/data\/[^/]+\/[a-f0-9]{20}\.js$/.test(r.name));
+    const updates=control.requests.slice(upgradeStart).filter(r=>/app\/data\/[^/]+\/(?:text-)?[a-f0-9]{20}\.js$/.test(r.name));
     assert.equal(updates.length,0,"Unchanged article blocks are never redownloaded for this update");
 
     await page.locator('.offline-controls button[data-edition="*"]').click();
@@ -270,7 +310,22 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
-    await launch(true); await lookup("grc","μῆνιν","lsj"); await settings();
+    await launch(true); await lookup("grc","μῆνιν","lsj","μῆνις");
+    for (const query of ["δενέμωρ","δενέμωρ·","δενέμωρ·"]) {
+      assert.ok((await lookup("grc",query,"lsj")).fromServiceWorker());
+      assert.equal(await page.locator(".reading h1").textContent(),"δενέμωρ");
+      assert.deepEqual(await page.locator(".article").evaluateAll(nodes=>nodes.map(n=>n.id)),["article-lsj-24279"]);
+    }
+    await openRail();
+    await page.getByRole("button",{name:"Entries",exact:true}).tap();
+    assert.equal(await page.locator('#rail-scroll [aria-selected="true"]').textContent(),"δενέμωρ");
+    await lookup("grc","Δένθις·");
+    await openRail();
+    await page.getByRole("button",{name:"Matches",exact:true}).tap();
+    const denemor = page.getByRole("listbox",{name:"Matches"}).getByRole("option",{name:"δενέμωρ",exact:true});
+    await denemor.tap();await ready(page);
+    assert.equal(await page.locator(".article").getAttribute("id"),"article-lsj-24279");
+    await settings();
     await page.locator('input[data-dictionary][value="bailly"]').check();
     await lookup("grc","λόγος","bailly");
     const scan=await page.evaluate(async()=>{

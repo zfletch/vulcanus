@@ -32,39 +32,8 @@
     }).replace(/[’᾽ʼ]/gu,"'");
   }
 
-  function normalized(value) {
-    return joinHeadword(unicode(value)).replace(/[’᾽ʼ]/gu,"'").normalize("NFKD").toLowerCase().replace(/ς/g,"σ")
-      .replace(/[·\u00ad]/g,"").replace(/\u0300/g,"\u0301").trim();
-  }
-
-  const key = word => normalized(word).replace(/\p{M}/gu,"");
-  const characters = word => normalized(word).match(/[^\p{M}]\p{M}*/gu) || [];
-  function matches(query, spelling) {
-    const desired = characters(query), actual = characters(spelling);
-    return desired.length === actual.length && desired.every((part,i) =>
-      part[0] === actual[i][0] && [...part.slice(1)].every(mark => actual[i].includes(mark)));
-  }
-
-  function analyzerSpellings(term) {
-    let word = joinHeadword(unicode(term.trim()));
-    if (word === word.toUpperCase()) word = word.toLowerCase();
-    const encode = form => beta(form).replace(/\\/g,"/").replace(/[_^]/g,"");
-    const result = [encode(word)];
-    const letters = word.normalize("NFD").match(/[^\p{M}]\p{M}*/gu) || [];
-    const first = letters[0]?.[0].toLowerCase();
-    if (!first || !"αεηιουωρ".includes(first)) return result;
-    const pair = first + (letters[1]?.[0].toLowerCase() || "");
-    const diphthong = ["αι","ει","οι","υι","αυ","ευ","ηυ","ου"].includes(pair) &&
-      !/[\u0308]/u.test(letters[1]) && !/[\u0300\u0301\u0342\u0345]/u.test(letters[0]);
-    const position = diphthong ? 1 : 0;
-    if (letters.slice(0,position+1).some(c => /[\u0313\u0314]/u.test(c))) return result;
-    for (const breathing of ["\u0313","\u0314"]) {
-      const variant = [...letters];
-      variant[position] += breathing;
-      result.push(encode(variant.join("")));
-    }
-    return result;
-  }
+  const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
+  const key = word => ortho.headwordKey("grc",unicode(word));
 
   // Numerical values follow libmorpheus' public C ABI. Case, gender, voice
   // and dialect can each describe multiple alternatives in a single analysis.
@@ -105,34 +74,22 @@
     if (at !== buffer.byteLength) throw new Error("Incomplete Morpheus stem library");
     const context = runtime.open({stemlib: runtime.writeStemlib(files), language: api.MorpheusLanguage.Greek});
     return term => {
-      const words = analyzerSpellings(term);
-      if (!/^[a-z*/()+=|'0-9-]+$/.test(words[0]) || words[0].length > 180) return {rows:[], raw:""};
-      const ignoreAccents = !/[=/]/.test(words[0]);
-      const compat = api.MorpheusCompatFlag;
-      const flags = compat.PerseusFormat | (ignoreAccents ? compat.IgnoreAccents : 0);
-      const analyses = [], reports = [], previous = new Set();
-      for (const word of words) {
-        const native = context.analyze(word,{strictCase:false,ignoreAccents});
-        // The engine can infer a breathing itself. Keep each distinct reading
-        // from a different spelling while retaining duplicates in a native result.
-        const keys = native.map(({raw, workword, ...reading}) => JSON.stringify(reading));
-        const added = native.filter((_,i) => !previous.has(keys[i]));
-        if (added.length) {
-          analyses.push(...added);
-          reports.push(context.analyzeCompat(word,flags).text.trimEnd());
-        }
-        for (const key of keys) previous.add(key);
-      }
+      const word = beta(joinHeadword(unicode(term.trim()))).replace(/\\/g,"/").replace(/[_^]/g,"");
+      if (!/^[a-z*/()+=|'0-9-]+$/.test(word) || word.length > 180) return {rows:[],raw:""};
+      const ignoreAccents = !/[=/]/.test(word);
+      const flags = api.MorpheusCompatFlag;
+      const analyses = context.analyze(word,{strictCase:false,ignoreAccents});
+      const raw = context.analyzeCompat(word,flags.PerseusFormat | (ignoreAccents ? flags.IgnoreAccents : 0)).text.trimEnd();
       const rows = analyses.map(row => {
         const number = row.lemma.match(/\d+$/)?.[0] || "";
         return {lemma: unicode(row.lemma.replace(/\d+$/,"")), homonym:number, pos:parts[row.partOfSpeech] || "",
           features:features(row), betaLemma:row.lemma};
       });
-      return {rows, raw:reports.join("\n\n")};
+      return {rows, raw};
     };
   }
 
-  const api = {unicode, beta, key, matches, createAnalyzer};
+  const api = {unicode, beta, key, createAnalyzer};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.VulcanusGreek = api;
 })();

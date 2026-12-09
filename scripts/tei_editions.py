@@ -63,7 +63,7 @@ def school_dictionary(directory, greek):
         orths = [" ".join("".join(o.itertext()).split()) for o in ent.findall("./form/orth")]
         if greek:
             head, number = greek_key(key)
-            variants = [greek_text(s) for s in orths]
+            variants = [greek_text(s.removesuffix(number) if number else s) for s in orths]
         else:
             match = re.fullmatch(r"(.*?)(\d*)", key)
             key, number = match.groups()

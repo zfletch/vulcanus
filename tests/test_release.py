@@ -130,7 +130,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(len(index["blocks"]), 151)
             self.assertEqual(len(index["rows"]), manifest["articles"])
             self.assertEqual(len(index["blocks"]), manifest["blocks"])
-            for name in ["index", *index["blocks"]]:
+            edition_index = json.loads(package.read("app/data/sh/index.js").decode().removeprefix("document.currentScript.lexiconData=")[:-2])
+            self.assertEqual({key:index[key] for key in edition_index}, edition_index)
+            for name in index["blocks"]:
                 path = f"app/data/sh/{name}.js"
                 self.assertEqual((ROOT / path).read_bytes(), package.read(path), path)
             for notice in ("RIGHTS.md", "LICENSE.upstream", "SOURCES.txt"):
@@ -278,6 +280,20 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(response.status, status)
                 self.assertIn(phrase,response.read())
                 response.close()
+
+        with self._connection(handler) as client:
+            client.settimeout(5)
+            for path in ("/app/main.js", "/app/style.css"):
+                client.sendall(f"GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n".encode())
+                with http.client.HTTPResponse(client) as response:
+                    response.begin()
+                    self.assertEqual((response.version, response.status), (11, 200))
+                    self.assertEqual(len(response.read()), int(response.getheader("Content-Length")))
+                    modified = response.getheader("Last-Modified")
+            client.sendall(f"GET /app/style.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: {modified}\r\n\r\n".encode())
+            with http.client.HTTPResponse(client) as response:
+                response.begin()
+                self.assertEqual((response.status, response.read()), (304, b""))
 
     @staticmethod
     @contextmanager

@@ -19,6 +19,7 @@
   <script defer src="app/stems.js"></script>
   <script defer src="app/greek.js"></script>
   <script defer src="app/lookup.js"></script>
+  <script defer src="app/text-search.js"></script>
   <script defer src="app/headwords.js"></script>
   <script defer src="app/offline.js"></script>
   <script defer src="app/install.js"></script>
@@ -84,16 +85,25 @@
       </form>
     </section>
     <aside id="rail" class="side" aria-label="Word navigation" hidden>
-      <div class="rail-tools">
-        <button id="rail-mode" type="button" aria-controls="forms-panel headword-panel">
-          <svg class="book" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>
-          <svg class="forms-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
-          <span>Browse headwords</span>
+      <button id="rail-disclosure" type="button" aria-expanded="true" aria-controls="rail-controls rail-scroll"><span>Morphology and other entries</span> <b aria-hidden="true">▾</b></button>
+      <div class="rail-tools" id="rail-controls" role="group" aria-label="Views">
+        <button type="button" data-rail-mode="forms" aria-controls="rail-scroll" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
+          <span>Morphology</span>
+        </button>
+        <button type="button" data-rail-mode="browse" aria-controls="rail-scroll" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>
+          <span>Entries</span>
+        </button>
+        <button type="button" data-rail-mode="text" aria-controls="rail-scroll" aria-pressed="false" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h16M3 10h8M3 15h5"/><circle cx="16" cy="14" r="4"/><path d="m19 17 3 3"/></svg>
+          <span>Matches</span>
         </button>
       </div>
       <div id="rail-scroll" tabindex="0">
         <div id="forms-panel"></div>
-        <section id="headword-panel" aria-label="Alphabetical headwords" hidden></section>
+        <div id="headword-panel" hidden></div>
+        <p id="match-status" class="rail-message" role="status" hidden></p>
       </div>
     </aside>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
@@ -144,8 +154,8 @@
       <p class="references"><a href="https://github.com/helmadik/LewisShortLogeion">Chicago edition</a><a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a><a href="https://github.com/PerseusDL/lexica">Perseus source</a><a href="sources/lewis-short/README.md">Editorial credits</a><a href="sources/lewis-short/PERSEUS-README.md">Reuse notice</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
     </div></article>
     <article class="notice"><div><span class="source-code">LM</span></div><div>
-      <h2>LatMor</h2><p>Uwe Springmann, Helmut Schmid, and Dietmar Najock. “LatMor: A Latin Finite-State Morphology Encoding Vowel Quantity.” <i>Open Linguistics</i> 2 (2016), 386–392. The published SFST transducers run locally. Vulcanus links their lemmas to the selected Latin dictionaries.</p>
-      <p class="references"><a href="https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/">Published transducers</a><a href="sources/latmor/README">Original documentation</a><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+      <h2>LatMor</h2><p>Uwe Springmann, Helmut Schmid, and Dietmar Najock. “LatMor: A Latin Finite-State Morphology Encoding Vowel Quantity.” <i>Open Linguistics</i> 2 (2016), 386–392. The published SFST transducers run locally. Verb citation forms come from a fixed, source-documented table derived from LatMor under the same license.</p>
+      <p class="references"><a href="https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/">Published transducers</a><a href="sources/latmor/README">Original documentation</a><a href="sources/latmor/citations.tsv">Verb citation table</a><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
     </div></article>
     <article class="notice"><div><span class="source-code">R&amp;A</span></div><div>
       <h2>Riddle &amp; Arnold</h2><p>Joseph Esmond Riddle and Thomas Kerchever Arnold, <i>A Copious and Critical English-Latin Lexicon</i> (1847). American edition revised by Charles Anthon (1849). Digitized by Fergus Walsh from the 1864 printing. The searchable text includes the main dictionary and the dictionary of proper names. Vulcanus indexes the TSV edition and renders its sense divisions.</p>

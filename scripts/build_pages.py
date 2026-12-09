@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from offline_data import public_sources
+from offline_data import MIGRATION_MODELS, MODEL_NAMES, public_sources
 import reader_release
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,10 +46,10 @@ def stage(output):
     for index in sorted((ROOT / "app/data").glob("*/index.js")):
         copy(index.relative_to(ROOT))
         catalog = json.loads(index.read_text().removeprefix(ASSET_PREFIX).removesuffix(";\n"))
-        for name in catalog["blocks"]:
+        for name in [*catalog["blocks"], *catalog.get("search", {}).get("files", [])]:
             copy((index.parent / (name + ".js")).relative_to(ROOT))
-    for model in (ROOT / "app/data/models").glob("*.js"):
-        copy(model.relative_to(ROOT))
+    for model in (*MODEL_NAMES, *MIGRATION_MODELS):
+        copy("app/data/models/" + model + ".js")
     copy("app/data/morpheus/engine.js")
     stems = json.dumps(upstream_stems(), separators=(",", ":"))
     (output / "app/data/morpheus/stems.js").write_text(ASSET_PREFIX + stems + ";\n")

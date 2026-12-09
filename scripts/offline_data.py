@@ -5,12 +5,13 @@ import json
 ASSET_PREFIX = "document.currentScript.lexiconData="
 FACSIMILE = "sources/autenrieth/homericdictiona00aute.pdf"
 STEM_PATH = "app/data/morpheus/stemlib.bin"
-MODEL_NAMES = ("ascii", "generator", "macronizer", "quantity", "surface")
+MODEL_NAMES = ("ascii", "quantity", "citations")
+MIGRATION_MODELS = {"generator":"latmor-gen", "macronizer":"latmor-macronizer", "surface":"latmor-macron-ascii"}
 PUBLIC_SOURCE_FILES = (
     "LICENSE", FACSIMILE, "sources/morpheus/wasm-0.3.0.tgz",
     "sources/morpheus/stemlib/MORPHEUS-DATA.json", "sources/morpheus/stemlib/stemlib-manifest.json",
     "sources/morpheus/stemlib/UPSTREAM-LICENSE", "sources/riddle-arnold/riddle-arnold-frontmatter.txt",
-    "sources/smith-hall/SOURCES.txt",
+    "sources/smith-hall/SOURCES.txt", "sources/latmor/citations.tsv",
 )
 NOTICE_PATTERNS = ("*/README*", "*/NOTICE.md", "*/LICENSE*", "*/*-LICENSE.md", "*/*-README.md", "*/RIGHTS.md")
 
@@ -40,9 +41,10 @@ def inventory(root, shell):
     shared = {p for p in shell if not (p.name == "index.js" and data in p.parents)}
     shared |= parsers | public_sources(root) | {root / "offline-worker.js"}
     shared.discard(root / FACSIMILE)
-    result = {"schema": 1, "shared": [asset(path, root) for path in sorted(shared)], "editions": {}}
+    result = {"schema": 1, "lookupFormat": 2, "shared": [asset(path, root) for path in sorted(shared)], "editions": {}}
     for index in sorted(data.glob("*/index.js")):
-        blocks = script_data(index)["blocks"]
+        catalog = script_data(index)
+        blocks = [*catalog["blocks"], *catalog.get("search", {}).get("files", [])]
         files = [index] + [index.parent / (block + ".js") for block in blocks]
         if index.parent.name == "aut":
             files.append(root / FACSIMILE)

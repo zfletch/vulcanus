@@ -65,7 +65,7 @@
 
   async function sizes() {
     if (!estimate) estimate = (async () => {
-      const res = await fetch("app/data/offline.json?v="+release);
+      const res = await fetch("app/data/offline-v2.json?v="+release);
       if (!res.ok) throw new Error("Reconnect to get download sizes.");
       const manifest = await res.json();
       if (manifest.schema !== 1 || manifest.release !== release) throw new Error("Reload to see the current download sizes.");
