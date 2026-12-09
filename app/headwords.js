@@ -19,7 +19,7 @@
   // Resolve just the matching headings when a text search yields a record.
   // This chooses the same row as the alphabet without sorting the whole index.
   function articleTextRow(catalogs, lang, entry) {
-    const words = new Map(), key = ortho.key(lang,entry.head);
+    const words = new Map(), key = ortho.headwordKey(lang,entry.head);
     for (const catalog of catalogs) {
       for (const peer of catalog.byKey.get(key) || []) collectHeadwords(words,catalog,peer,lang);
     }

@@ -33,7 +33,7 @@
   }
 
   const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
-  const key = word => ortho.key("grc",unicode(word));
+  const key = word => ortho.headwordKey("grc",unicode(word));
 
   // Numerical values follow libmorpheus' public C ABI. Case, gender, voice
   // and dialect can each describe multiple alternatives in a single analysis.

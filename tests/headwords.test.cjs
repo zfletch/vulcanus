@@ -54,6 +54,23 @@ test("Greek navigation joins internal hyphens while keeping accents, affix edges
   assert.deepEqual(entries([marks],"grc","ἄατος").map(r=>r.head),["ἄᾰτος","ἄᾱτος"]);
 });
 
+test("closing Greek punctuation groups labels in both lists while preserving source accent alternatives", () => {
+  const lsj = catalog("lsj",[["ἁπαξοί.",["ἀπαξοί","ἁπαξοί"]],["τίς·",["τίς"]],["τις"]]);
+  const middle = catalog("middle",[["τίς"],["ἁπαξοί"]]);
+  for (const editions of [[lsj,middle],[middle,lsj],[lsj]]) {
+    const index = alphabet(editions,"grc");
+    assert.deepEqual(new Set(index.rows.map(row=>row.head)),new Set(["ἁπαξοί","ἀπαξοί","τίς","τις"]));
+    for (const term of ["ἁπαξοί.","ἁπαξοί","ἀπαξοί","τίς·","τις"]) {
+      const displayed = term.replace(/[.·]$/u,"");
+      assert.equal(chosen(index,term),displayed);
+      assert.deepEqual(entries(editions,"grc",term),entries(editions,"grc",displayed));
+    }
+    for (const edition of editions) for (const entry of edition.records) {
+      assert.deepEqual(articleTextRow(editions,"grc",entry),index.rows[anchor(index,entry.head)]);
+    }
+  }
+});
+
 test("Latin browse groups quantity variants and homographs but preserves case, senses and printed quantities",() => {
   const elem = catalog("elem",[["mandātus",[],"1"],["mandātus",[],"2"],["Mālus"],["mālus"],["mălus"],["moveo"]],[[5,7,["mōtus"]]]);
   const gaff = catalog("gaff",[["mandatus"],["mandătus"]]);

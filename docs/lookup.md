@@ -4,7 +4,7 @@ The search field and the URL parameter `q` retain the submitted word. An optiona
 
 ## Headwords
 
-The reader and text-index builder both import `app/orthography.js`. Keys lowercase the text, remove combining marks after canonical decomposition (including Greek iota subscript), join an internal printed hyphen between letters, expand æ and œ, and trim and collapse whitespace. Latin also equates i/j and u/v. Greek folds letter case, including typographic beta and final sigma. The Greek input box also accepts Perseus Beta Code. A leading or trailing hyphen remains part of a headword, as do apostrophes, parentheses and other punctuation. Morphological class, gender, number and vowel quantity do not restrict the exact set.
+The reader and text-index builder both import `app/orthography.js`. Keys lowercase the text, remove combining marks after canonical decomposition (including Greek iota subscript), join an internal printed hyphen between letters, expand æ and œ, and trim and collapse whitespace. Latin also equates i/j and u/v. Greek folds letter case, including typographic beta and final sigma. The Greek input box also accepts Perseus Beta Code. A leading or trailing hyphen remains part of a headword, as do apostrophes, brackets and parentheses. Morphological class, gender, number and vowel quantity do not restrict the exact set.
 
 A source alternate with a distinct key can be selected from suggestions or the alphabet. For example, PULL UP opens both Smith & Hall records that explicitly carry that heading. Latin suggestions and both headword lists use i for j and omit printed compound hyphens and quantity marks. Greek suggestions merge accent variants. Both Greek sidebar lists join internal printed hyphens and omit vowel macrons and breves. They retain breathings, accents, iota subscripts and affix-edge hyphens, and group canonically equivalent spellings. Distinct printed accents and capitalizations have separate rows. Each opens the complete exact set. Articles retain the source spelling.
 
@@ -19,6 +19,20 @@ A source alternate with a distinct key can be selected from suggestions or the a
 | Ancient Greek Wikimedia glossary | The transcribed head field, literal alternatives enumerated in a heading, printed parenthesized acronyms, element symbols, and explicitly labeled table cells. A spaced parenthetical qualifier retains the complete label as an alternate. An inline optional ending such as *Atom(e)* stays literal. The five mixed-script headings retain their printed Greek initial. |
 
 A cross-reference in article prose stays in that article. A cross-reference with its own dictionary head is independently searchable. The text search also finds printed variants that have no encoded headword relationship.
+
+### Greek headword punctuation
+
+Headword lookup, suggestions, Entries and Matches labels omit a single terminal ano teleia (U+0387 or its canonical equivalent U+00B7), allowing whitespace after it. A marked query also finds an edition that prints only the bare headword. The printed article and the submitted query keep their original characters. Interior dots, runs of dots, elision signs and affix markers retain their meaning. LSJ’s `greatscott17.xml`, entry `n24067`, gives `δενέμωρ·` in `head@orth_orig` and `δενέμωρ` in the head text. Both inputs open that article. Among 4,715 LSJ primary headings ending this way, 16 have trailing spaces and 4,700 have an equivalent bare alias. For the other 15, only the final separator is removed. Their separately encoded alternatives remain searchable. For example, the brackets and missing letters in `ἀνεκλητ[. .]·` survive.
+
+For other closing punctuation, the shared table in `app/orthography.js` records the reviewed spellings. We compared each marked head and alias with the other headword fields of the **same record**, joining internal dashes and ignoring vowel quantity while retaining accents, breathings and case for that comparison. Every occurrence of a marked lookup key in the six pinned editions must have that evidence. The corpus test checks the table against all six editions regardless of a reader’s settings.
+
+| Source evidence | Marked spellings unified |
+| --- | --- |
+| LSJ `head@orth_orig` alongside head text or entry key | 9 single full stops, including `ἑταιρ-οσύνη.` → `ἑταιροσύνη` |
+| Autenrieth `orth` alongside entry key | 5 colons, including `ἐεργάθω:` → `ἐεργάθω` |
+| Middle Liddell `form/orth` alongside entry key | 10 asterisks and 1 dagger, including `ἔργω*` → `ἔργω` |
+
+Of 40 distinct marked keys examined for these other endings (full stop, comma, colon, question mark or semicolon, exclamation mark, asterisk, dagger), 25 met the rule and 15 retain the mark. Middle Liddell uses `pote/rwqi;` in both fields of `n27184`. Greek question mark U+037E and semicolon U+003B therefore open `ποτέρωθι;`, while the bare spelling opens the editions that encode it. Autenrieth’s `Ρ.` (`n8202`) and LSJ’s incomplete `κᾰρυ-χρ..` (`n53544`) likewise retain their dots. Middle Liddell pairs `πός*` with `πός`, but Bailly independently indexes `πός*` without that alias. The two queries keep their distinct sets of articles. Source articles, morphology input, and literal article-text queries and indexes use their original data.
 
 ### Chicago subentries
 

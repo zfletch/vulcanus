@@ -34,6 +34,22 @@ test("Greek article-text rows group joined spellings and preserve accent distinc
   assert.deepEqual(await heads([c.keyOf("τίς")]),["ἀβλάβ-εια"]);
 });
 
+test("Greek article text searches retain literal punctuation and link to the clean headword",async()=>{
+  const {articleTextRow}=require("../app/headwords");
+  const c=indexEdition("lsj",asset("lsj/index"));
+  const listed=async term=>{
+    const query=textSearch.query("grc",term),rows=[];
+    for await(const entry of textSearch.matches([c],query,async name=>asset(name),[])) {
+      if(entry && entry.id==="lsj-24279") rows.push(articleTextRow([c],"grc",entry).head);
+    }
+    return rows;
+  };
+  assert.equal(textSearch.query("grc","κροκόδειλος·"),"κροκοδειλοσ·");
+  assert.deepEqual(await listed("κροκόδειλος,"),["δενέμωρ"]);
+  assert.deepEqual(await listed("κροκόδειλος·"),[]);
+  assert.deepEqual(await listed("Δένθις·"),["δενέμωρ"]);
+});
+
 test("a real full-text result occurs in the recorded visible article and headword links round-trip",async()=>{
   const c=indexEdition("wiki",asset("wiki/index"));
   const found=[];

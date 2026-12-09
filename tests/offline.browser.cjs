@@ -310,7 +310,22 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
-    await launch(true); await lookup("grc","μῆνιν","lsj","μῆνις"); await settings();
+    await launch(true); await lookup("grc","μῆνιν","lsj","μῆνις");
+    for (const query of ["δενέμωρ","δενέμωρ·","δενέμωρ·"]) {
+      assert.ok((await lookup("grc",query,"lsj")).fromServiceWorker());
+      assert.equal(await page.locator(".reading h1").textContent(),"δενέμωρ");
+      assert.deepEqual(await page.locator(".article").evaluateAll(nodes=>nodes.map(n=>n.id)),["article-lsj-24279"]);
+    }
+    await openRail();
+    await page.getByRole("button",{name:"Entries",exact:true}).tap();
+    assert.equal(await page.locator('#rail-scroll [aria-selected="true"]').textContent(),"δενέμωρ");
+    await lookup("grc","Δένθις·");
+    await openRail();
+    await page.getByRole("button",{name:"Matches",exact:true}).tap();
+    const denemor = page.getByRole("listbox",{name:"Matches"}).getByRole("option",{name:"δενέμωρ",exact:true});
+    await denemor.tap();await ready(page);
+    assert.equal(await page.locator(".article").getAttribute("id"),"article-lsj-24279");
+    await settings();
     await page.locator('input[data-dictionary][value="bailly"]').check();
     await lookup("grc","λόγος","bailly");
     const scan=await page.evaluate(async()=>{

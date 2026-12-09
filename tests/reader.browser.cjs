@@ -862,6 +862,60 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       }
     });
 
+    await t.test("Greek punctuation has one navigation row and preserves printed articles and literal text matches",async () => {
+      for (const options of [{viewport:{width:1200,height:820}},devices[device]]) {
+        const reader = await browser.newPage(options);
+        try {
+          const input = reader.getByRole("combobox"), rail = reader.locator("#rail-scroll");
+          const ids = () => reader.locator(".reading .article").evaluateAll(nodes=>nodes.map(node=>node.id));
+          const word = "δενέμωρ", expected = ["article-lsj-24279"];
+          await reader.goto(app);
+          await ready(reader);
+          for (const typed of [word,word+"·",word+"·"]) {
+            await input.fill(typed);
+            await reader.locator("#headwords").getByRole("option",{name:word,exact:true}).waitFor();
+            assert.deepEqual(await reader.locator("#headwords [role=option]").allTextContents(),[word]);
+            await input.press("Enter");
+            await ready(reader);
+            assert.equal(await input.inputValue(),typed);
+            assert.equal(new URL(reader.url()).searchParams.get("q"),typed);
+            assert.equal(await reader.locator(".reading h1").textContent(),word);
+            assert.deepEqual(await ids(),expected);
+            assert.equal(await reader.locator(".article-body.lsj .lemma").first().textContent(),word+"·");
+          }
+          await expandAnalyses(reader);
+          await reader.getByRole("button",{name:"Entries",exact:true}).click();
+          const hit = rail.getByRole("option",{name:word,exact:true});
+          assert.equal(await hit.getAttribute("aria-selected"),"true");
+          assert.equal(await rail.getByRole("option",{name:/δενέμωρ[··]/u}).count(),0);
+          await hit.click();
+          await ready(reader);
+          assert.deepEqual(await ids(),expected);
+          for (const entry of ["lsj:id-n24067","lsj-24279"]) {
+            await reader.goto(app+"?"+new URLSearchParams({lang:"grc",q:word+"·",entry}));
+            await ready(reader);
+            assert.deepEqual(await ids(),expected);
+            assert.equal(await reader.locator(".reading h1").textContent(),word);
+            assert.equal(await reader.locator(".query-return").textContent(),"Back to "+word+"·");
+          }
+          await input.fill("Δένθις·");await input.press("Enter");await ready(reader);
+          await expandAnalyses(reader);
+          await reader.getByRole("button",{name:"Matches",exact:true}).click();
+          await reader.waitForFunction(()=>!!document.querySelector('#rail-scroll [aria-setsize="1"]'));
+          assert.deepEqual(await rail.getByRole("option").allTextContents(),[word]);
+          assert.equal(await hit.getAttribute("aria-selected"),"false");
+          await hit.click();await ready(reader);assert.deepEqual(await ids(),expected);
+          assert.equal(new URL(reader.url()).searchParams.get("head"),word);
+          await input.fill("αἰωρ-έω·");await input.press("Enter");await ready(reader);
+          assert.deepEqual(await ids(),["article-lsj-2869","article-middle-970"]);
+          await reader.locator("#nav-settings").click();
+          await reader.locator('input[data-dictionary][value="lsj"]').uncheck();
+          await reader.locator("#nav-lookup").click();await ready(reader);
+          assert.deepEqual(await ids(),["article-middle-970"]);
+        } finally { await reader.close(); }
+      }
+    });
+
     await t.test("Back to restores the literal query after choosing a Greek analysis or an article-text match",async () => {
       const reader = await browser.newPage(devices[device]);
       try {

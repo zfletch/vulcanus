@@ -8,12 +8,12 @@
   const latinKey = word => ortho.key("la",word);
   const englishKey = word => ortho.key("en",word);
   const spellingKey = englishKey;
-  const queryWord = (lang,word) => lang === "grc" ? Greek.unicode(word) : word;
+  const queryWord = (lang,word) => ortho.headwordSpelling(lang,lang === "grc" ? Greek.unicode(word) : word);
   const lookupKey = (lang,word) => ortho.key(lang,queryWord(lang,word));
 
   function indexEdition(source, data) {
     const lang = language(source), byKey = new Map(), byId = new Map(), byRef = new Map();
-    const keyOf = word => ortho.key(lang,word);
+    const keyOf = word => ortho.headwordKey(lang,word);
     function insert(row, ordinal, sense, stable) {
       const id = source+"-"+ordinal+(sense === undefined ? "" : "-s"+sense);
       const ref = stable ? source+":"+stable : undefined;
@@ -45,7 +45,7 @@
     if (articleId) {
       const catalog = catalogs.find(c => articleId.startsWith(c.source+":") || articleId.startsWith(c.source+"-"));
       const article = catalog?.byRef.get(articleId) || (catalog?.legacy && catalog.byId.get(articleId));
-      return {active:article?.head || active,key:article ? ortho.key(lang,article.head) : key,
+      return {active:article ? ortho.headwordSpelling(lang,article.head) : active,key:article ? catalog.keyOf(article.head) : key,
         entries:article ? [article] : [],article,unavailable:!article};
     }
     return {active,key,entries:catalogs.flatMap(c => c.byKey.get(key) || []),unavailable:false};
@@ -54,8 +54,11 @@
   // Navigation may use an edition's explicit alternate spelling. Keep the
   // article object intact, and always navigate by the displayed spelling.
   function namesFor(catalog, entry) {
-    const primary = catalog.keyOf(entry.head);
-    return [entry.head, ...entry.aliases.filter(word=>catalog.keyOf(word)!==primary)];
+    // A marked head and its bare alias can have different breathings. Compare
+    // the printed keys here and let navigation group their displayed spellings.
+    const printedKey = word => ortho.key(catalog.lang,word);
+    const primary = printedKey(entry.head);
+    return [entry.head, ...entry.aliases.filter(word=>printedKey(word)!==primary)];
   }
 
   function named(entry, head) {
@@ -119,7 +122,7 @@
 
   function navigationHead(lang, word) {
     if (lang === "la") word = ortho.unmarked(ortho.latinDisplay(word));
-    if (lang === "grc") word = ortho.joinHeadword(word).normalize("NFD").replace(/[\u0304\u0306]/gu,"").trim().replace(/\s+/gu," ");
+    if (lang === "grc") word = ortho.joinHeadword(ortho.headwordSpelling(lang,word)).normalize("NFD").replace(/[\u0304\u0306]/gu,"").trim().replace(/\s+/gu," ");
     return word.normalize("NFC");
   }
 
