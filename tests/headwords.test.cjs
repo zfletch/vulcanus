@@ -55,15 +55,36 @@ test("both English lists group equivalent displayed words, respect proper names 
   assert.equal(anchor(alphabet([],"grc"),"λόγος"),-1);
 });
 
-test("implicit and explicit analyses share one reader state while exact and single-article links retain their scope",() => {
-  const [verb1,verb2,noun,other] = ["ls-1","elem-1","ls-2","ls-3"].map(id=>({id}));
-  const verb = {key:"v",entries:[verb1,verb2]}, n = {key:"n",entries:[noun]}, empty = {key:"empty",entries:[]};
-  const resolve = (direct,requested,key,browse) => readingSelection([verb,n,empty],direct,requested,key,browse);
-  assert.deepEqual(resolve([]),resolve([],null,"v"));
-  assert.deepEqual(resolve([]),{active:verb,entries:[verb1,verb2]});
-  assert.deepEqual(resolve([noun,other]),{active:undefined,entries:[noun,other]});
-  assert.deepEqual(resolve([],verb1),{active:undefined,entries:[verb1]});
-  assert.deepEqual(resolve([],noun),{active:n,entries:[noun]});
-  assert.deepEqual(resolve([noun],null,"empty"),{active:empty,entries:[]});
-  assert.deepEqual(resolve([],null,null,[noun,other]),{active:undefined,entries:[noun,other]});
+test("the selected row accounts for the whole reading, including exact matches and individual articles",() => {
+  const [one,two,three] = ["ls-1","elem-1","ls-2"].map(id=>({id}));
+  const verb = {key:"v",entries:[one,two]}, noun = {key:"n",entries:[three]}, empty = {key:"empty",entries:[]};
+  const groups = [verb,noun,empty];
+  const full = {entries:[three,one,two]}, article = {entries:[two]};
+  const resolve = (exact,article,key) => readingSelection(groups,exact,article,key);
+
+  assert.deepEqual(resolve(),{choices:groups,active:verb,entries:verb.entries});
+  assert.deepEqual(resolve(undefined,undefined,"v"),resolve());
+  const matching = {entries:[two,one]};
+  assert.deepEqual(resolve(matching),{choices:groups,active:verb,entries:matching.entries});
+  assert.deepEqual(resolve(matching,undefined,"v"),resolve(matching));
+
+  const choices = [full,...groups];
+  assert.deepEqual(resolve(full),{choices,active:full,entries:full.entries});
+  assert.deepEqual(resolve(full,undefined,"n"),{choices,active:noun,entries:noun.entries});
+  assert.deepEqual(resolve(full,undefined,"empty"),{choices,active:empty,entries:[]});
+  assert.deepEqual(resolve(full,undefined,"unknown"),resolve(full));
+  assert.deepEqual(resolve(full,article,"v"),{choices:[article,...choices],active:article,entries:[two]});
+  assert.deepEqual(resolve(full,{entries:[three]}),{choices,active:noun,entries:[three]});
+  assert.deepEqual(resolve(article,{entries:[two]}),{choices:[article,...groups],active:article,entries:[two]});
+});
+
+test("an empty grouped headword keeps its scope and words without analyses have no selection controls",() => {
+  const entry = {id:"ls-9"}, linked = {key:"verb",entries:[entry]}, noEntries = {key:"other",entries:[]};
+  const grouped = {entries:[]};
+  assert.deepEqual(readingSelection([linked,noEntries],grouped),
+    {choices:[grouped,linked,noEntries],active:grouped,entries:[]});
+  for (const [exact,article,entries] of [[undefined,undefined,[]],[{entries:[entry]},undefined,[entry]],
+    [{entries:[entry,{id:"ls-10"}]},{entries:[entry]},[entry]]]) {
+    assert.deepEqual(readingSelection([],exact,article),{choices:[],active:undefined,entries});
+  }
 });

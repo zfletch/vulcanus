@@ -8,6 +8,7 @@ const http = require("node:http");
 const {chromium,webkit,devices} = require("playwright-core");
 const {serve} = require("./offline-fixture.cjs");
 const {revision,checkWebfonts} = require("./webfonts.cjs");
+const {malumArticles,eimiArticles,expectScope,chooseScope} = require("./reading-scope.cjs");
 
 const site = process.env.VULCANUS_OFFLINE_SITE;
 const evidence = process.env.VULCANUS_OFFLINE_SCREENSHOTS;
@@ -67,6 +68,19 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       await ready(page);
       assert.ok(await page.locator(".article-body."+id).count(),name+" "+lang+" "+q+" "+id);
       return response;
+    }
+    async function offlineMalum(allEditions) {
+      assert.ok((await lookup("la","malum","elem")).fromServiceWorker());
+      const exact = allEditions ? malumArticles : malumArticles.slice(2);
+      const adjective = allEditions ? "mălus" : "malus";
+      const ids = allEditions ? ["ls-27823","elem-9584"] : ["elem-9584"];
+      await expectScope(page,"malum","Exact matches",exact);
+      await chooseScope(page,adjective,"adjective");
+      await expectScope(page,adjective,"adjective",ids);
+      assert.ok((await page.reload()).fromServiceWorker()); await ready(page);
+      await expectScope(page,adjective,"adjective",ids);
+      await chooseScope(page,"malum","Exact matches");
+      await expectScope(page,"malum","Exact matches",exact);
     }
     async function evict(hash) {
       await page.evaluate(async hash => {
@@ -144,6 +158,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await nav.getByRole("link",{name:"Settings",exact:true}).click();
     await button("wiki","remove").waitFor();
     const previousShell = await checksum(page,"index.html");
+    await offlineMalum(false);
     for (const [lang,word,edition,lemma] of [["la","malis","elem","mālō"],["grc","λύσεις","ubs","λύσις"]]) {
       const response = await lookup(lang,word,edition);
       assert.ok(response.fromServiceWorker());
@@ -270,7 +285,15 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
-    await launch(true); await lookup("grc","μῆνιν","lsj"); await settings();
+    await launch(true);
+    await offlineMalum(true);
+    assert.ok((await lookup("grc","ειμι","lsj")).fromServiceWorker());
+    await expectScope(page,"ειμι","Exact matches",eimiArticles);
+    await chooseScope(page,"εἶμι","verb");
+    await expectScope(page,"εἶμι","verb",["lsj-31373","middle-9720","aut-2761","cun-2731"]);
+    await chooseScope(page,"ειμι","Exact matches");
+    await expectScope(page,"ειμι","Exact matches",eimiArticles);
+    await lookup("grc","μῆνιν","lsj"); await settings();
     await page.locator('input[data-dictionary][value="bailly"]').check();
     await lookup("grc","λόγος","bailly");
     const scan=await page.evaluate(async()=>{

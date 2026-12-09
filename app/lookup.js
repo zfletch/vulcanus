@@ -149,20 +149,26 @@
     return marked.length && /\u0304/u.test(part.lemma.normalize("NFD")) ? marked : matches;
   }
 
-  // Use the same selection for the rail, the heading and the dictionary articles.
-  function readingSelection(groups, direct, requested, analysisKey, headwords) {
-    const selected = groups.find(group => group.key === analysisKey);
-    if (!requested && !headwords && selected) return {active:selected,entries:selected.entries};
-
-    const exact = requested ? [requested] : headwords || entriesForLookup(direct,[]);
-    if (exact.length || headwords) {
-      const ids = new Set(exact.map(entry => entry.id));
-      const active = exact.length ? groups.find(group => group.entries.length === ids.size &&
-        group.entries.every(entry => ids.has(entry.id))) : undefined;
-      return {active,entries:exact};
+  // Match a dictionary scope to a real analysis only when it represents every
+  // article in that scope. Keep unmatched scopes selectable alongside analyses.
+  function readingSelection(groups, exact, article, analysisKey) {
+    if (!groups.length) return {choices:[],active:undefined,entries:article?.entries || exact?.entries || []};
+    const choices = [...groups];
+    function include(scope) {
+      if (!scope) return;
+      const ids = new Set(scope.entries.map(entry => entry.id));
+      const match = ids.size && choices.find(choice => choice.entries.length === ids.size &&
+        choice.entries.every(entry => ids.has(entry.id)));
+      if (match) return match;
+      choices.unshift(scope);
+      return scope;
     }
-    const active = groups.find(group => group.entries.length) || groups[0];
-    return {active,entries:active?.entries || []};
+    const exactChoice = include(exact);
+    const active = include(article) || groups.find(group => group.key === analysisKey) ||
+      exactChoice || groups.find(group => group.entries.length) || groups[0];
+    // A matched analysis can list the same entries in a different source order.
+    const entries = active === exactChoice ? exact.entries : active.entries;
+    return {choices,active,entries};
   }
 
   const spellingKey = head => head.normalize("NFC").toLowerCase();

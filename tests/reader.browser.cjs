@@ -7,6 +7,7 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium, webkit, devices} = require("playwright-core");
 const {revision,checkWebfonts} = require("./webfonts.cjs");
+const {malumArticles,eimiArticles,articleIds,expectScope,chooseScope} = require("./reading-scope.cjs");
 
 const root = path.resolve(__dirname,"..");
 const prefix = "/vulcanus/";
@@ -527,13 +528,110 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
               await reader.getByRole("checkbox",{name:"Lewis & Short",exact:true}).check();
               await reader.locator("#nav-lookup").click(); await ready(reader);
               assert.deepEqual(await ids(),["article-elem-9579"]);
-              assert.equal(await reader.locator(".morph-group.selected").count(),0);
-              assert.ok(await reader.locator(".form-choice:visible").count()>1);
+              await expectScope(reader,"mālō","Lewis’s Elementary Latin Dictionary",["elem-9579"]);
               await reader.goto(app+"?lang=la&q=motus"); await ready(reader);
-              assert.equal((await ids()).length,4);
-              assert.equal(await reader.locator(".morph-group.selected").count(),0);
+              await expectScope(reader,"motus","Exact matches",["ls-29832","ls-29833","elem-10123","elem-10124"]);
+              assert.ok((await reader.locator(".form-choice strong").allTextContents()).includes("mŏvĕo"));
             }
           }
+        } finally { await fresh.close(); }
+      }
+    });
+
+    await t.test("exact Latin and Greek searches show a returnable scope on desktop and phones",async () => {
+      for (const [options,mobile] of [[{viewport:{width:1200,height:820}},false],[devices[device],true]]) {
+        const fresh = await browser.newContext(options);
+        try {
+          const reader = await fresh.newPage();
+          const more = reader.getByRole("button",{name:/Other analyses/});
+          const exact = reader.locator(".form-choice").filter({has:reader.getByText("Exact matches",{exact:true})});
+          async function search(lang,word) {
+            await reader.goto(app+"?lang="+lang);
+            const input = reader.getByRole("combobox");
+            await input.fill(word); await input.press("Enter"); await ready(reader);
+          }
+          await search("la","feles");
+          await expectScope(reader,"fēlēs","noun",["ls-17917","elem-6109"]);
+          assert.equal(await exact.count(),0);
+          await chooseScope(reader,"fēlis","noun");
+          await chooseScope(reader,"fēlēs","noun");
+          await expectScope(reader,"fēlēs","noun",["ls-17917","elem-6109"]);
+
+          await search("la","malum");
+          const lookupURL = reader.url();
+          await expectScope(reader,"malum","Exact matches",malumArticles);
+          assert.equal(await reader.locator(".form-choice:visible").count(),mobile ? 1 : 6);
+          assert.equal(await more.isVisible(),mobile);
+          if (mobile) {
+            assert.equal(await more.getAttribute("aria-expanded"),"false");
+            await more.click();
+            assert.equal(await reader.locator(".form-choice:visible").count(),6);
+          }
+          await chooseScope(reader,"mălus","adjective");
+          await expectScope(reader,"mălus","adjective",["ls-27823","elem-9584"]);
+          await reader.reload(); await ready(reader);
+          await expectScope(reader,"mălus","adjective",["ls-27823","elem-9584"]);
+          await chooseScope(reader,"mălum","noun");
+          await expectScope(reader,"mălum","noun",["ls-27820","elem-9581"]);
+          await reader.goBack(); await ready(reader);
+          await expectScope(reader,"mălus","adjective",["ls-27823","elem-9584"]);
+          await reader.goForward(); await ready(reader);
+          await expectScope(reader,"mălum","noun",["ls-27820","elem-9581"]);
+          await chooseScope(reader,"malum","Exact matches");
+          assert.equal(reader.url(),lookupURL);
+          await reader.reload(); await ready(reader);
+          await expectScope(reader,"malum","Exact matches",malumArticles);
+          if (mobile) assert.equal(await reader.locator(".form-choice:visible").count(),1);
+
+          for (const enabled of [false,true]) {
+            await reader.locator("#nav-settings").click();
+            await reader.getByRole("checkbox",{name:"Lewis & Short",exact:true}).setChecked(enabled);
+            await reader.locator("#nav-lookup").click(); await ready(reader);
+            await expectScope(reader,"malum","Exact matches",enabled ? malumArticles : malumArticles.slice(2));
+          }
+
+          // The marked search and the grouped alphabetical row have different exact scopes.
+          await search("la","mālum");
+          await expectScope(reader,"mālum","Exact matches",malumArticles.slice(1));
+          await reader.getByRole("button",{name:"Browse headwords"}).click();
+          const current = reader.getByRole("option",{selected:true});
+          const grouped = new URL(await current.getAttribute("href"),app);
+          const word = grouped.searchParams.get("q");
+          await current.click(); await ready(reader);
+          await reader.getByRole("button",{name:"Show analyses"}).click();
+          await expectScope(reader,word,"Exact matches",malumArticles);
+          await chooseScope(reader,"mălus","adjective");
+          assert.equal(new URL(reader.url()).searchParams.get("headword"),"1");
+          await reader.reload(); await ready(reader);
+          await expectScope(reader,"mălus","adjective",["ls-27823","elem-9584"]);
+          await chooseScope(reader,word,"Exact matches");
+          assert.equal(reader.url(),grouped.href);
+          await expectScope(reader,word,"Exact matches",malumArticles);
+          await reader.locator(".form-refs summary").click();
+          const individual = await reader.locator(".form-refs a").evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get("entry")));
+          assert.ok(malumArticles.every(id=>individual.includes(id)));
+          await reader.locator('.form-refs a[href$="entry=elem-9583"]').click(); await ready(reader);
+          assert.equal(new URL(reader.url()).searchParams.get("headword"),"1");
+          await expectScope(reader,"malum 3","Lewis’s Elementary Latin Dictionary",["elem-9583"]);
+          await reader.reload(); await ready(reader);
+          await expectScope(reader,"malum 3","Lewis’s Elementary Latin Dictionary",["elem-9583"]);
+          await chooseScope(reader,word,"Exact matches");
+          await expectScope(reader,word,"Exact matches",malumArticles);
+          await reader.goBack(); await ready(reader);
+          await expectScope(reader,"malum 3","Lewis’s Elementary Latin Dictionary",["elem-9583"]);
+
+          await search("grc","ειμι");
+          await expectScope(reader,"ειμι","Exact matches",eimiArticles);
+          const go = ["lsj-31373","middle-9720","aut-2761","cun-2731"];
+          await chooseScope(reader,"εἶμι","verb"); await expectScope(reader,"εἶμι","verb",go);
+          await chooseScope(reader,"ειμι","Exact matches");
+          await expectScope(reader,"ειμι","Exact matches",eimiArticles);
+          await search("grc","εἶμι");
+          await expectScope(reader,"εἶμι","verb",go);
+          assert.equal(await exact.count(),0);
+          await search("la","crā̆bātus");
+          assert.equal(await reader.locator(".form-choice").count(),0);
+          assert.deepEqual(await articleIds(reader),["ls-11469"]);
         } finally { await fresh.close(); }
       }
     });

@@ -89,8 +89,11 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
   const cleanLabel = (entry, homonym = entry.homonym) => esc(entry.head) + (homonym ? ' <small>' + esc(homonym) + '</small>' : "");
   const querySpelling = (lang,word) => lang === "la" || lang === "grc" ? VulcanusOrthography.joinHeadword(word) : word;
-  const href = (lang, query, entry) => "?" + new URLSearchParams(Object.assign({lang, q:querySpelling(lang,query)}, entry ? {entry} : {})).toString();
-  const link = (lang, term, label = esc(term), id) => '<a data-local href="' + esc(href(lang,term,id)) + '">' + label + '</a>';
+  const href = (lang, query, headword = false) => "?" + new URLSearchParams({
+    lang,q:querySpelling(lang,query),...(headword ? {headword:1} : {})
+  });
+  const entryURL = (base, id) => base + "&" + new URLSearchParams({entry:id});
+  const link = (url, label) => '<a data-local href="' + esc(url) + '">' + label + '</a>';
 
   class AssetLoadError extends Error {}
 
@@ -156,7 +159,7 @@
     for (const ref of template.content.querySelectorAll('a[data-sh-reference="found"]')) {
       const term = new URLSearchParams(ref.getAttribute("href").slice(1)).get("q");
       const matches = LexiconLookup.exact(catalog,term);
-      if (matches.length === 1) ref.setAttribute("href",href("en",term,matches[0].id));
+      if (matches.length === 1) ref.setAttribute("href",entryURL(href("en",term),matches[0].id));
     }
     return template.innerHTML;
   }
@@ -247,7 +250,7 @@
     }
     const rows = [...related.values()];
     if (!rows.length) return '<p class="rail-message">No related headwords.</p>';
-    const item = row => '<li>' + link(lang,row.head) + '</li>';
+    const item = row => '<li>' + link(href(lang,row.head),esc(row.head)) + '</li>';
     const preview = rows.slice(0,8).map(item).join("");
     const more = rows.length > 8 ? '<details class="related" data-lang="' + lang + '"><summary>More headwords (' + number(rows.length-8) +
       ')</summary><template>' + esc(JSON.stringify(rows.slice(8).map(row=>row.head))) + '</template><ul></ul>' +
@@ -260,7 +263,7 @@
     const list = details.querySelector("ul");
     const start = list.childElementCount;
     const page = words.slice(start,start+40);
-    list.insertAdjacentHTML("beforeend",page.map(word=>'<li>' + link(details.dataset.lang,word) + '</li>').join(""));
+    list.insertAdjacentHTML("beforeend",page.map(word=>'<li>' + link(href(details.dataset.lang,word),esc(word)) + '</li>').join(""));
     details.querySelector("button").hidden = start + page.length >= words.length;
   }
 
@@ -278,7 +281,7 @@
     return parts.map(part => part.tags.map(t => tags[t] || t).join(" · ")).filter(Boolean).join(" + ");
   }
 
-  function latinForms(analyses, rows, asciiRows, term) {
+  function latinForms(analyses, rows, asciiRows, baseURL) {
     const entriesById = new Map(rows.map(e => [e.id,e]));
     function dictionaryLemma(part) {
       const heads = part.entries.map(id => entriesById.get(id)?.head).filter(Boolean);
@@ -298,7 +301,7 @@
       const ids = new Set(analyses.filter(a => a.raw.normalize("NFD").replace(/\p{M}/gu,"") === raw)
         .flatMap(a => a.parts[0].entries));
       const split = raw.match(/^([^<\s]+)(<.*)$/u);
-      const text = ids.size === 1 && split ? link("la",term,esc(split[1]),[...ids][0]) + esc(split[2]) : esc(raw);
+      const text = ids.size === 1 && split ? link(entryURL(baseURL,[...ids][0]),esc(split[1])) + esc(split[2]) : esc(raw);
       return '<code>' + text + '</code>';
     });
     const raw = analyses.length ? '<details class="raw"><summary>Transducer output</summary>' +
@@ -346,7 +349,7 @@
     await refineLatinHomographs(analyses,editions);
     const linkedIds = new Set(analyses.flatMap(a => a.parts.flatMap(p => p.entries)));
     const linked = [...linkedIds].map(id => editions.get(id.split("-")[0]).byId.get(id));
-    const forms = latinForms(analyses,linked,models.ascii?.analyze(term) || [],term);
+    const forms = latinForms(analyses,linked,models.ascii?.analyze(term) || [],href("la",term,selection.headword));
     return lookupResult("la",term,catalogs,direct,forms,selection);
   }
 
@@ -395,10 +398,6 @@
     return lookupResult(lang,term,catalogs,direct,null,selection);
   }
 
-  function analysisURL(lang, term, key) {
-    return href(lang,term) + "&" + new URLSearchParams({analysis:key});
-  }
-
   async function lookupResult(lang, term, catalogs, direct, forms, {entryId,analysis,headword}) {
     const groups = forms?.groups || [];
     const linked = [...new Set(groups.flatMap(group => group.entries))];
@@ -406,33 +405,43 @@
     const candidate = source?.byId.get(entryId);
     const requested = candidate && (direct.includes(candidate) || linked.includes(candidate) ||
       source.keyOf(candidate.head) === source.keyOf(term)) ? candidate : undefined;
-    const grouped = headword ? VulcanusHeadwords.entries(catalogs,lang,term) : null;
-    const {active,entries} = LexiconLookup.readingSelection(groups,direct,requested,analysis,grouped);
+    const word = lang === "grc" ? VulcanusGreek.unicode(term) : term;
+    const baseURL = href(lang,term,headword);
+    const exactEntries = headword ? VulcanusHeadwords.entries(catalogs,lang,term) : LexiconLookup.entriesForLookup(direct,[]);
+    const exact = exactEntries.length || headword ? {
+      lemma:word,pos:"Exact matches",features:[],entries:exactEntries,url:baseURL
+    } : undefined;
+    const article = requested && {
+      lemma:[requested.head,displayHomonym(requested,source)].filter(Boolean).join(" "),
+      pos:names[requested.source],features:[],entries:[requested],url:entryURL(baseURL,requested.id)
+    };
+    const selection = LexiconLookup.readingSelection(groups,exact,article,analysis);
+    const {active,entries} = selection;
     const reading = await renderEntries(entries,lang,catalogs);
-    const title = active?.lemma || requested?.head || (lang === "grc" ? VulcanusGreek.unicode(term) : term);
+    const title = active?.lemma || requested?.head || word;
     const titleHTML = '<header class="read-title"><h1 lang="' + (lang.startsWith("en") ? "en" : lang) + '">' + esc(title) + '</h1>' +
       (active?.pos ? '<span>' + esc(active.pos) + '</span>' : '') +
       (active?.features.length === 1 ? '<small>' + esc(active.features[0]) + '</small>' : '') + '</header>';
-    const formsHTML = forms ? formList(forms,active,term,lang,catalogs,direct,linked,entries) : relatedList(catalogs,term,lang);
+    const formsHTML = forms ? formList(forms,selection,baseURL,lang,catalogs,[...direct,...exactEntries],linked) : relatedList(catalogs,term,lang);
     return {catalogs, lang, term, requestedId:requested?.id, formsHTML,
       reading:'<div class="reading">' + titleHTML + reading + '</div>'};
   }
 
-  function formList(forms, active, term, lang, catalogs, direct, linked, visibleEntries) {
-    const blocks = forms.groups.map(group => {
+  function formList(forms, {choices,active,entries}, baseURL, lang, catalogs, candidates, linked) {
+    const blocks = choices.map(group => {
       const chosen = group === active;
       return '<div class="morph-group' + (chosen ? ' selected' : '') + '"><a class="form-choice" data-local href="' +
-        esc(analysisURL(lang,term,group.key)) + '"' + (chosen ? ' aria-current="true"' : '') + '><span class="morph-name"><strong lang="' +
+        esc(group.url || baseURL + "&" + new URLSearchParams({analysis:group.key})) + '"' + (chosen ? ' aria-current="true"' : '') + '><span class="morph-name"><strong lang="' +
         lang + '">' + esc(group.lemma) + '</strong><span class="part-name">' + esc(group.pos) + '</span></span>' +
-        '<ul>' + group.features.map(f => '<li>' + esc(f) + '</li>').join("") + '</ul></a></div>';
+        (group.features.length ? '<ul>' + group.features.map(f => '<li>' + esc(f) + '</li>').join("") + '</ul>' : "") + '</a></div>';
     }).join("");
-    const alternatives = active && forms.groups.length > 1 ? '<button class="other-forms" type="button" aria-expanded="false" aria-controls="form-options">Other analyses <span aria-hidden="true">▾</span></button>' : "";
-    const refs = [...new Set([...linked,...direct.filter(e => !visibleEntries.includes(e))])];
+    const alternatives = choices.length > 1 ? '<button class="other-forms" type="button" aria-expanded="false" aria-controls="form-options">Other analyses <span aria-hidden="true">▾</span></button>' : "";
+    const refs = [...new Set([...linked,...candidates.filter(e => entries.length > 1 || !entries.includes(e))])];
     const references = refs.length ? '<details class="form-refs"><summary>Dictionary entries</summary><div class="morph-entries">' +
       refs.map(e => {
         const c = catalogs.find(c => c.source === e.source);
         const under = e.sense === undefined ? '' : ' <small>in ' + esc(c.records[e.ordinal].head) + '</small>';
-        return link(lang,term,esc(names[e.source]) + ' · ' + cleanLabel(e,displayHomonym(e,c)) + under,e.id);
+        return link(entryURL(baseURL,e.id),esc(names[e.source]) + ' · ' + cleanLabel(e,displayHomonym(e,c)) + under);
       }).join("") + '</div></details>' : "";
     const empty = forms.error ? esc(forms.name + " could not load. " + forms.error) : "No analysis for this form.";
     return '<section class="forms"><div class="form-heading"><h2>' + esc(forms.name) + '</h2>' + alternatives + '</div>' +
@@ -474,7 +483,7 @@
       return;
     }
     unmountBrowser = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,at,
-      head => href(lang,head) + "&headword=1");
+      head => href(lang,head,true));
     if (focusBrowser) railScroll.focus({preventScroll:true});
   }
 
