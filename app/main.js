@@ -677,7 +677,7 @@
       if (current !== generation) return;
       content.innerHTML = result.reading;
       showRail(result,{focusList:refocus,newLookup:true});
-      disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Headwords" : "Morphology and other entries";
+      disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Related words and other entries" : "Morphology and other entries";
       if (remember) rememberLookup(lang,term,params);
       q("#announcement").textContent = term ? "Lookup complete for " + term : "";
     } catch (error) {

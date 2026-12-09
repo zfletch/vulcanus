@@ -670,7 +670,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
               await choose(dest);await check(forms,dest,true);
               assert.ok(await rail.evaluate(el=>el===document.activeElement));assert.deepEqual(await snapshot(),before);
             }
-            if(forms==="Morphology") assert.match(await reader.locator("#rail-disclosure").textContent(),/Morphology and other entries/);
+            const disclosureLabel = forms === "Related" ? "Related words and other entries" : "Morphology and other entries";
+            assert.equal(await reader.locator("#rail-disclosure span").textContent(),disclosureLabel);
             if(params.lang==="la" || params.lang==="en") {
               await choose("Matches");
               const input=reader.getByRole("combobox");await input.fill(forms==="Related"?"ox":"cum");await input.press("Enter");
