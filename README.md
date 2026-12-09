@@ -25,7 +25,7 @@ Press Control-C to stop the server. Repeat the same command to restart it. Both 
 
 ## Reader settings and phone access
 
-The homepage reopens the last lookup saved in this browser. A first visit opens the Greek headword μῆνις. Choose an analysis, browse neighboring headwords, or open **In article text** in the sidebar. On a phone, expand the section above the entries to use these controls. The theme button saves a light or dark preference in this browser.
+The homepage reopens the last lookup saved in this browser. A first visit opens the Greek headword μῆνις. Choose an analysis, browse neighboring headwords, or open **Matches** in the sidebar. Scroll the list to load further matches. On a phone, expand the section above the entries to use these controls. The theme button saves a light or dark preference in this browser.
 
 The triangle beside a dictionary name collapses that article. The headword and homograph number stay visible. Open Settings in the top bar to select dictionaries for results, suggestions, and the alphabetical index. Choices are stored in the current browser. Bailly 2020 (Greek–French) and Gaffiot 2016 (Latin–French) start switched off. All other dictionaries start enabled. LatMor and Morpheus can still analyze a form with every dictionary switched off.
 
@@ -64,7 +64,7 @@ The regular Tinos webfont omits the attachment points for a breve above a macron
 
 For the 16 Silva headword pairs that share an article URL, the additional record displays the publisher’s search-index wording. The distinction appears on the entry. Source notices and editorial credits are available in the app under **Sources** and in `sources/`.
 
-Submitting a word opens every enabled entry with the same normalized headword, including independently marked subentries. The original query stays in the search field when a reader selects a different headword. On a phone the analyses and headword browser open by default when the selected word has no entries. Article-text matches appear in a separate section. Selecting one of those headwords opens its exact entries. [Lookup rules and source fields](docs/lookup.md)
+Submitting a word opens every enabled entry with the same normalized headword, including independently marked subentries. The original query stays in the search field when a reader selects a different headword. On a phone the analyses and headword browser open by default when the selected word has no entries. The sidebar shows the active view. Each direction starts on Morphology or Related. Choose **Matches** to see headwords whose articles contain the query. Selecting one of those headwords opens its exact entries. [Lookup rules and source fields](docs/lookup.md)
 
 The Smith & Hall reader package comes from the sibling `vulcanus-smith-hall` edition. A pinned copy in `sources/smith-hall/` makes the build self-contained. Run `python3 scripts/build.py sh` to reproduce its 151 article blocks. The editors restored all 1,095 formerly detached passages to their 245 printed entries. The reader preserves stable record IDs and per-entry review status. This checkpoint adds 1,295 searchable headings and displays 48 reading notes across 45 entries. The editors have directly compared 19 of 964 main-dictionary pages with the facsimile. The separate, provisional proper-name index can be consulted in the facsimile linked from **Sources**. [Source and reuse terms](sources/smith-hall/RIGHTS.md)
 

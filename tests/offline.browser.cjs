@@ -172,9 +172,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       await openRail();
       if (head) {
         assert.ok(await page.locator(".morph-group.selected").count());
-        await page.getByRole("button",{name:"Browse headwords",exact:true}).click();
       }
-      const list=page.getByRole("listbox",{name:"Dictionary headwords"});
+      await page.getByRole("button",{name:"Entries",exact:true}).tap();
+      const list=page.getByRole("listbox",{name:"Entries"});
       const option=list.locator('[aria-selected="true"]');
       await option.waitFor();const before=Number(await option.getAttribute("aria-posinset"));
       await list.focus();await list.press("ArrowDown");
@@ -188,13 +188,25 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     }
     await lookup("en","that");
     await openRail();
-    await page.getByRole("button",{name:"In article text",exact:true}).click();
-    const textList=page.getByRole("listbox",{name:"In article text"});
+    await page.getByRole("button",{name:"Matches",exact:true}).click();
+    const textList=page.getByRole("listbox",{name:"Matches"});
     const textHit=textList.getByRole("option").first();
     await textHit.waitFor();const target=await textHit.getAttribute("href");
     assert.equal(await textList.locator('[aria-selected="true"]').count(),0);
-    await page.locator("#rail-more").click();
-    await page.waitForFunction(()=>Number(document.querySelector("#headword-panel [role=option]").getAttribute("aria-setsize"))>12);
+    const loadedRows=()=>page.locator("#headword-panel .browse-space").evaluate(el=>Math.round(parseFloat(el.style.height)/parseFloat(getComputedStyle(el).lineHeight)));
+    const firstCount=await loadedRows();
+    await textList.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await page.waitForFunction(n=>{const space=document.querySelector("#headword-panel .browse-space");
+      return Math.round(parseFloat(space.style.height)/parseFloat(getComputedStyle(space).lineHeight))>n;},firstCount);
+    await textList.evaluate(el=>el.scrollTop=0);
+    const loaded=await loadedRows();
+    await page.getByRole("button",{name:"Related",exact:true}).tap();
+    assert.ok(await page.getByRole("region",{name:"Related"}).isVisible());
+    await page.getByRole("button",{name:"Entries",exact:true}).tap();
+    assert.ok(await page.getByRole("listbox",{name:"Entries"}).isVisible());
+    await page.getByRole("button",{name:"Matches",exact:true}).tap();
+    assert.ok(await loadedRows()>=loaded);
+    assert.equal(await textHit.getAttribute("href"),target);
     await textHit.click();await ready(page);
     assert.equal(new URL(page.url()).search,new URL(target,url).search);
     const expected=await page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));

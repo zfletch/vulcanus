@@ -24,6 +24,36 @@ test("Greek browse keeps accents and case, grouping canonical Unicode and dictio
   assert.deepEqual(entries([middle],"grc","τις").map(e=>e.head),["τίς","τις"]);
 });
 
+test("Greek navigation joins internal hyphens while keeping accents, affix edges and printed articles",()=>{
+  const editions=[catalog("lsj",[["ἀβλάβ-εια"],["τί-ς"],["-δε"],["προ-"]]),
+    catalog("middle",[["ἀβλάβεια".normalize("NFD")],["τίς"],["τις"]])];
+  for(const cats of [editions,[...editions].reverse()]) {
+    const index=alphabet(cats,"grc");
+    assert.equal(index.rows.length,5);
+    for (const term of ["ἀβλάβεια","ἀβλάβ-εια","ἀβλάβ\u2010εια".normalize("NFD"),"a)bla/b-eia"]) {
+      assert.equal(chosen(index,term),"ἀβλάβεια");
+      assert.ok(suggestions(cats,term).includes("ἀβλάβεια"));
+      assert.deepEqual(new Set(entries(cats,"grc",term).map(r=>r.head.normalize("NFC"))),new Set(["ἀβλάβεια","ἀβλάβ-εια"]));
+    }
+    assert.equal(chosen(index,"unused","lsj-0"),"ἀβλάβεια");
+    for (const head of ["τίς","τις","-δε","προ-"]) assert.equal(chosen(index,head),head);
+    assert.equal(entries(cats,"grc","δε").length,0);
+    for(const catalog of cats) for(const row of catalog.records) {
+      assert.deepEqual(articleTextRow(cats,"grc",row),index.rows[anchor(index,row.head)]);
+    }
+  }
+  assert.equal(editions[0].records[0].head,"ἀβλάβ-εια");
+  const marks=catalog("lsj",[["ἁβρο-πέδῑλος"],["ἁβροπέδιλος"],["ἄᾰτος"],["ἄᾱτος"],["ἆτος"],["ᾴ-δω"],["δῆθεν "],["δῆθεν"]]);
+  const index=alphabet([marks],"grc");
+  assert.equal(index.rows.length,5);
+  assert.equal(chosen(index,"δῆθεν "),"δῆθεν");
+  for(const [printed,display] of [["ἁβρο-πέδῑλος","ἁβροπέδιλος"],["ἄᾰτος","ἄατος"],["ἄᾱτος","ἄατος"],["ἆτος","ἆτος"],["ᾴ-δω","ᾴδω"]]) {
+    assert.equal(chosen(index,printed.normalize("NFD")),display);
+    assert.equal(articleTextRow([marks],"grc",entries([marks],"grc",printed).find(r=>r.head===printed)).head,display);
+  }
+  assert.deepEqual(entries([marks],"grc","ἄατος").map(r=>r.head),["ἄᾰτος","ἄᾱτος"]);
+});
+
 test("Latin browse groups quantity variants and homographs but preserves case, senses and printed quantities",() => {
   const elem = catalog("elem",[["mandātus",[],"1"],["mandātus",[],"2"],["Mālus"],["mālus"],["mălus"],["moveo"]],[[5,7,["mōtus"]]]);
   const gaff = catalog("gaff",[["mandatus"],["mandătus"]]);

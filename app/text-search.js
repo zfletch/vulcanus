@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const spelling = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
+  const lookup = typeof module === "object" && module.exports ? require("./lookup") : globalThis.LexiconLookup;
   const shardCount = 128;
   function shard(gram) {
     let value = 0;
@@ -20,7 +21,7 @@
   // Source order, then source article order. Four-grams only rule chunks out;
   // every hit is confirmed against an actual normalized article body.
   async function* matches(catalogs, text, load, excluded, current = () => true) {
-    const seen = new Set(excluded);
+    const exactKeys = new Set(excluded), seen = new Set();
     const probes = [...new Set([text.slice(0,4),text.slice(-4),text.slice(Math.floor((text.length-4)/2),Math.floor((text.length-4)/2)+4)])];
     for (const c of catalogs) {
       const search = c.search;
@@ -46,8 +47,10 @@
         if (!current()) return;
         for (let i=0;i<bodies.length;i++) {
           if (!bodies[i].includes(text)) continue;
-          const record = c.searchRecords[first+i], key = c.keyOf(record.head);
-          if (!seen.has(key)) { seen.add(key); yield record; }
+          const record = c.searchRecords[first+i];
+          if (exactKeys.has(c.keyOf(record.head))) continue;
+          const word = lookup.navigationKey(c.lang,record.head);
+          if (!seen.has(word)) { seen.add(word); yield record; }
         }
         yield null; // Budget one decoded chunk even when it contained no hits.
       }

@@ -18,8 +18,8 @@
   <script defer src="scripts/morphology.js"></script>
   <script defer src="app/stems.js"></script>
   <script defer src="app/greek.js"></script>
-  <script defer src="app/text-search.js"></script>
   <script defer src="app/lookup.js"></script>
+  <script defer src="app/text-search.js"></script>
   <script defer src="app/headwords.js"></script>
   <script defer src="app/offline.js"></script>
   <script defer src="app/install.js"></script>
@@ -85,24 +85,25 @@
       </form>
     </section>
     <aside id="rail" class="side" aria-label="Word navigation" hidden>
-      <button id="rail-disclosure" type="button" aria-expanded="true" aria-controls="rail-controls rail-scroll"><span>Analyses and headwords</span> <b aria-hidden="true">▾</b></button>
-      <div class="rail-tools" id="rail-controls">
-        <button id="rail-mode" type="button" aria-controls="forms-panel headword-panel">
-          <svg class="book" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>
-          <svg class="forms-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
-          <span>Browse headwords</span>
+      <button id="rail-disclosure" type="button" aria-expanded="true" aria-controls="rail-controls rail-scroll"><span>Morphology and other entries</span> <b aria-hidden="true">▾</b></button>
+      <div class="rail-tools" id="rail-controls" role="group" aria-label="Views">
+        <button type="button" data-rail-mode="forms" aria-controls="rail-scroll" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
+          <span>Morphology</span>
         </button>
-        <div class="text-tools" hidden>
-          <button id="rail-text" type="button" aria-controls="headword-panel" aria-pressed="false">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h16M3 10h8M3 15h5"/><circle cx="16" cy="14" r="4"/><path d="m19 17 3 3"/></svg>
-            <span>In article text</span>
-          </button>
-          <button id="rail-more" type="button" aria-controls="headword-panel" hidden>Show more</button>
-        </div>
+        <button type="button" data-rail-mode="browse" aria-controls="rail-scroll" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>
+          <span>Entries</span>
+        </button>
+        <button type="button" data-rail-mode="text" aria-controls="rail-scroll" aria-pressed="false" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h16M3 10h8M3 15h5"/><circle cx="16" cy="14" r="4"/><path d="m19 17 3 3"/></svg>
+          <span>Matches</span>
+        </button>
       </div>
       <div id="rail-scroll" tabindex="0">
         <div id="forms-panel"></div>
         <div id="headword-panel" hidden></div>
+        <p id="match-status" class="rail-message" role="status" hidden></p>
       </div>
     </aside>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>

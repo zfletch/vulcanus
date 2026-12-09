@@ -116,21 +116,16 @@ a:hover { text-decoration: underline; }
 .side { --inset: clamp(.9rem,1.8vw,1.65rem); grid-area: rail; position: sticky; top: var(--mast); display: flex; flex-direction: column; height: calc(100vh - var(--mast)); height: calc(100dvh - var(--mast)); align-self: start; min-width: 0; background: var(--rail); border-right: 1px solid var(--rule); padding-top: 1rem; }
 #rail-scroll { flex: 1; min-height: 0; overflow: hidden auto; overflow-anchor: none; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding-inline: var(--inset); }
 #rail-scroll:focus-visible { outline-offset: -2px; }
-.rail-tools { flex: none; margin: 0 var(--inset) .5rem; padding-bottom: .55rem; border-bottom: 1px solid var(--rule); }
-.rail-tools button { display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; border: 0; background: transparent; color: var(--wine); padding: .15rem 0; font: 550 .88rem/1.25 var(--sans); }
+.rail-tools { flex: none; display: flex; flex-direction: column; align-items: flex-start; column-gap: .45rem; margin: 0 var(--inset) .5rem; padding-bottom: .55rem; border-bottom: 1px solid var(--rule); }
+.rail-tools button { display: inline-flex; flex: none; align-items: center; gap: .5rem; width: max-content; max-width: 100%; min-height: 40px; border: 1px solid transparent; border-radius: 2px; background: transparent; color: var(--muted); padding: .15rem .5rem; font: 550 .88rem/1.25 var(--sans); }
 .rail-tools button:hover, summary:hover { text-decoration: underline; }
 .rail-tools svg { width: 17px; height: 17px; }
-.forms-icon, .show-forms .book { display: none; }
-.show-forms .forms-icon { display: block; }
+.rail-tools [aria-pressed="true"] { border-color: var(--wine); color: var(--wine); background: var(--selection); }
 .form-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .side h2 { font: 650 .94rem/1.4 var(--sans); }
 #rail-disclosure { display: none; }
 .query-return, .citation { font: .85rem var(--sans); }
 .dictionary-entries > h2 { margin: 0; font: 600 .94rem var(--sans); }
-.text-tools { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
-#rail-text[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
-#rail-more { font-size: .8rem; }
-#rail-more:disabled { color: var(--muted); }
 #form-options { margin-block: .5rem; }
 .morph-group { border-bottom: 1px solid var(--rule); }
 .morph-group:last-child { border-bottom: 0; }
@@ -148,7 +143,7 @@ summary { color: var(--muted); cursor: pointer; }
 .form-details summary, .related summary { padding-block: .3rem; font-size: .82rem; }
 .raw pre, .raw code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font: .75rem/1.55 ui-monospace, Menlo, monospace; }
 .raw h3 { font: 600 .82rem var(--sans); margin: .6rem 0 .3rem; }
-.morph-entries a, .side-links a, .related li a { display: block; padding: .23rem 0; font: 1rem/1.4 var(--serif); }
+.side-links a, .related li a { display: block; padding: .23rem 0; font: 1rem/1.4 var(--serif); }
 .side-links, .related ul { list-style: none; padding: 0; margin: .45rem 0; }
 .rail-message, .related { color: var(--muted); font-size: .9rem; margin: .6rem 0; }
 #forms-panel > section + section { border-top: 1px solid var(--rule); margin-top: .85rem; padding-top: .85rem; }
@@ -243,7 +238,7 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
   .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #workspace { display: flex; flex-direction: column; }
   .search-panel { padding: .45rem var(--gutter) .9rem; }
-  .directions { justify-content: space-between; gap: .15rem; margin-bottom: .6rem; }
+  .directions { flex-wrap: wrap; justify-content: space-between; gap: .15rem; margin-bottom: .6rem; }
   .directions span { min-height: 42px; padding-inline: .2rem; font-size: .86rem; }
   .search-row { gap: .45rem; }
   #query { height: 44px; font-size: 1rem; }
@@ -251,6 +246,7 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
   .side { --inset: var(--gutter); position: relative; top: auto; width: 100%; height: auto; padding: .2rem 0; border: 0; border-block: 1px solid var(--rule); }
   #rail-scroll { flex: auto; max-height: min(40vh,16rem); max-height: min(40dvh,16rem); }
   .rail-tools { margin: 0 var(--inset); padding: 0; border: 0; }
+  .rail-tools[data-inline] { flex-direction: row; }
   .rail-tools button { font-size: .77rem; min-height: 38px; }
   .rail-tools svg { width: 15px; height: 15px; }
   .form-heading { flex-wrap: wrap; justify-content: flex-start; gap: 0 .6rem; min-height: 38px; }

@@ -94,29 +94,45 @@
 
   class AssetLoadError extends Error {}
 
-  function load(path) {
-    const assets = path.includes("/text-") ? textCache : cache;
-    if (assets.has(path)) {
-      const hit = assets.get(path);
-      if (assets === textCache) { assets.delete(path); assets.set(path,hit); }
-      return hit;
-    }
-    const promise = new Promise((resolve,reject) => {
+  function scriptData(path,signal) {
+    // Classic local scripts also work when the dictionary is opened directly from Finder.
+    return new Promise((resolve,reject) => {
       const script = document.createElement("script");
-      // Classic local scripts also work when the dictionary is opened directly from Finder.
+      const clean = () => { script.remove(); signal?.removeEventListener("abort",abort); };
+      const abort = () => { clean(); reject(signal.reason); };
+      if (signal?.aborted) { abort(); return; }
+      signal?.addEventListener("abort",abort,{once:true});
       script.src = VulcanusInstall.dataURL(path);
       script.onload = () => {
-        const value = script.lexiconData;
-        script.remove();
-        if (value === undefined) reject(new Error("Empty local data file " + path));
-        else resolve(value);
+        clean();
+        if (script.lexiconData === undefined) reject(new Error("Empty local data file " + path));
+        else resolve(script.lexiconData);
       };
-      script.onerror = () => { script.remove(); reject(new AssetLoadError("Could not open app/data/" + path + ".js")); };
+      script.onerror = () => { clean(); reject(new AssetLoadError("Could not open app/data/" + path + ".js")); };
       document.head.append(script);
-    }).catch(error => { if (assets.get(path) === promise) assets.delete(path); throw error; });
-    assets.set(path,promise);
+    });
+  }
+
+  function load(path) {
+    if (!cache.has(path)) cache.set(path,scriptData(path).catch(error=>{ cache.delete(path); throw error; }));
+    return cache.get(path);
+  }
+
+  async function loadMatchAsset(path,signal) {
+    let value = textCache.get(path);
+    if (value !== undefined) textCache.delete(path);
+    else if (location.protocol === "file:") value = await scriptData(path,signal);
+    else {
+      const response = await fetch(VulcanusInstall.dataURL(path),{signal});
+      if (!response.ok) throw new AssetLoadError("Could not open app/data/" + path + ".js");
+      const data = (await response.text()).trimEnd(), prefix = "document.currentScript.lexiconData=";
+      if (!data.startsWith(prefix) || !data.endsWith(";")) throw new Error("Invalid article text asset");
+      value = JSON.parse(data.slice(prefix.length,-1));
+    }
+    if (signal.aborted) throw signal.reason;
+    textCache.set(path,value);
     if (textCache.size > 32) textCache.delete(textCache.keys().next().value);
-    return promise;
+    return value;
   }
 
   function edition(source) {
@@ -269,7 +285,7 @@
     const more = rows.length > 8 ? '<details class="related" data-lang="' + lang + '" data-query="' + esc(term) + '"><summary>More headwords (' + number(rows.length-8) +
       ')</summary><template>' + esc(JSON.stringify(rows.slice(8).map(row=>row.head))) + '</template><ul></ul>' +
       '<button type="button" class="more-words">Show more</button></details>' : "";
-    return '<section><h2>Related headwords</h2><ul class="side-links">' + preview + '</ul>' + more + '</section>';
+    return '<section><ul class="side-links">' + preview + '</ul>' + more + '</section>';
   }
 
   function moreWords(details) {
@@ -347,12 +363,12 @@
     const back = article || unavailable || (params.has("head") && active !== original) || key !== LexiconLookup.lookupKey(lang,term) ?
       '<a class="query-return" data-local href="'+esc(href(lang,term))+'">'+esc("Back to "+original)+'</a>' : "";
     const titleHTML = '<header class="read-title"><h1 lang="'+(lang.startsWith("en") ? "en" : lang)+'">'+esc(active)+'</h1>'+back+'</header>';
-    const formsHTML = forms ? formList(forms,result,term,lang,catalogs) : relatedList(catalogs,term,lang);
+    const formsHTML = forms ? formList(forms,result,term,lang) : relatedList(catalogs,term,lang);
     return {catalogs,lang,term,active,entries,unavailable,requestedId:article?.id,selectedHead:params.get("head"),formsHTML,
       reading:'<div class="reading">'+titleHTML+'<section class="dictionary-entries"><h2>Dictionary entries</h2>'+body+'</section></div>'};
   }
 
-  function formList(forms, selection, term, lang, catalogs) {
+  function formList(forms, selection, term, lang) {
     const blocks = forms.groups.map(group=>{
       const selected = !selection.unavailable && LexiconLookup.lookupKey(lang,group.citation) === selection.key;
       const label = group.lemma + (group.homonym ? " "+group.homonym : "");
@@ -362,139 +378,174 @@
         esc(label)+'</strong>'+citation+'<span class="part-name">'+esc(group.pos)+'</span></span>'+
         (group.features.length ? '<ul>'+group.features.map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul>' : "")+'</a></div>';
     }).join("");
-    const refs = selection.entries.map(e=>{
-      const c=catalogs.find(x=>x.source===e.source);
-      const under=e.sense===undefined ? "" : " <small>in "+esc(c.records[e.ordinal].head)+"</small>";
-      return '<a data-local href="'+esc(headURL(lang,term,selection.active,e.ref))+'">'+
-        esc(names[e.source])+' · '+cleanLabel(e,displayHomonym(e,c))+under+'</a>';
-    });
-    const references=refs.length ? '<details class="form-refs"><summary>Dictionary entries</summary><div class="morph-entries">'+refs.join("")+'</div></details>' : "";
+    const raw = forms.raw ? '<div class="form-details">'+forms.raw+'</div>' : "";
     const empty = forms.error ? esc(forms.name+" could not load. "+forms.error) : "No analysis for this form.";
     return '<section class="forms"><div class="form-heading"><h2>'+esc(forms.name)+'</h2></div><div id="form-options">'+
-      (blocks || '<p class="rail-message">'+empty+'</p>')+'</div><div class="form-details">'+references+forms.raw+'</div></section>';
+      (blocks || '<p class="rail-message">'+empty+'</p>')+'</div>'+raw+'</section>';
   }
 
-  const rail = q("#rail"), railScroll = q("#rail-scroll"), modeButton = q("#rail-mode");
-  const textButton = q("#rail-text"), moreText = q("#rail-more");
+  const rail = q("#rail"), railScroll = q("#rail-scroll"), railControls = q("#rail-controls");
+  const matchStatus = q("#match-status");
+  const modeButtons = rail.querySelectorAll("[data-rail-mode]");
+  const formsLabel = rail.querySelector('[data-rail-mode="forms"] span');
   const formsPanel = q("#forms-panel"), browserPanel = q("#headword-panel");
-  const railModes = new Map();
-  let railPage, browseIndex, wordList, textPage;
+  let railPage, browseIndex, wordList, textPage, searchFrame = 0;
+
+  function fitRailControls() {
+    if (!railControls.clientWidth) return;
+    const visible = [...modeButtons].filter(button=>!button.hidden);
+    const gap = parseFloat(getComputedStyle(railControls).columnGap);
+    const width = visible.reduce((sum,button)=>sum+button.getBoundingClientRect().width,0);
+    railControls.toggleAttribute("data-inline",width + (visible.length-1)*gap <= railControls.clientWidth);
+  }
+  const controlSize = new ResizeObserver(fitRailControls);
+  controlSize.observe(railControls);
+  for (const button of modeButtons) controlSize.observe(button);
 
   function sameCatalogs(a,b) {
     return a.length === b.length && a.every((catalog,i)=>catalog === b[i]);
   }
 
-  function textPageFor({lang,term,catalogs,unavailable}) {
+  function discardTextPage() {
+    textPage?.controller.abort();
+    textPage = undefined;
+    cancelAnimationFrame(searchFrame);
+    searchFrame = 0;
+  }
+
+  function textPageFor({lang,term,catalogs}) {
     const text = VulcanusTextSearch.query(lang,term);
-    if (!text || unavailable || !catalogs.length) return;
+    if (!text) return;
     if (textPage?.lang === lang && textPage.term === term && sameCatalogs(textPage.catalogs,catalogs)) return textPage;
     const excluded = catalogs.flatMap(c=>LexiconLookup.exact(c,term).map(e=>c.keyOf(e.head)));
-    const page = {lang,term,catalogs,rows:[],open:false,scrollTop:0,busy:false,done:false};
-    page.matches = VulcanusTextSearch.matches(catalogs,text,load,excluded,()=>textPage === page);
+    const controller = new AbortController();
+    const page = {lang,term,catalogs,controller,rows:[],scrollTop:0,state:"idle"};
+    page.matches = VulcanusTextSearch.matches(catalogs,text,path=>loadMatchAsset(path,controller.signal),excluded,()=>!controller.signal.aborted);
     return page;
   }
 
-  function updateTextList(page) {
-    if (textPage !== page || !page.open) return;
-    moreText.hidden = page.done;
-    moreText.disabled = page.busy;
-    moreText.textContent = page.rows.length ? "Show more" : "Search more article text";
-    railScroll.setAttribute("aria-busy",String(page.busy));
-    wordList.refresh();
-    if (page.done && (page.failed || !page.rows.length) && !browserPanel.querySelector(".rail-message")) {
-      const message = document.createElement("p");
-      message.className = "rail-message";
-      message.textContent = page.failed ? "Article text search unavailable." : noMatch;
-      browserPanel.append(message);
-    }
+  function viewingMatches(page) {
+    return textPage === page && rail.dataset.mode === "text" && !rail.hidden && railScroll.getClientRects().length > 0;
   }
 
-  async function nextTextPage(page) {
-    if (page.busy || page.done) return;
-    page.busy = page.started = true;
+  function updateTextList(page) {
+    if (textPage !== page || rail.dataset.mode !== "text") return;
+    const enabled = enabledSources(page.lang);
+    let message = "";
+    if (page.state === "error") message = "Could not finish loading matches.";
+    else if (page.state === "loading" || (page.state === "idle" && !page.rows.length)) message = "Loading matches…";
+    else if (page.state === "done") {
+      if (!enabled.length) message = "No dictionaries selected.";
+      else if (!page.catalogs.length) message = "No offline dictionaries for this direction.";
+      else if (page.catalogs.filter(c=>c.search).length < enabled.length) message = "Some dictionaries are unavailable for text search.";
+      else if (!page.rows.length) message = noMatch;
+    }
+    if (matchStatus.textContent !== message) matchStatus.textContent = message;
+    matchStatus.hidden = !message;
+    railScroll.setAttribute("aria-busy",String(page.state === "loading"));
+    wordList.refresh();
+  }
+
+  // Fetch near the end of the shared viewport. A short or empty batch schedules
+  // another frame until the viewport is filled or the generator actually ends.
+  function queueMatches() {
+    if (searchFrame || textPage?.state !== "idle" || rail.dataset.mode !== "text") return;
+    searchFrame = requestAnimationFrame(() => {
+      searchFrame = 0;
+      const page = textPage;
+      if (!page || page.state !== "idle" || !viewingMatches(page)) return;
+      const height = railScroll.clientHeight;
+      if (railScroll.scrollHeight-railScroll.scrollTop-height <= Math.max(100,height/2)) nextMatchBatch(page);
+    });
+  }
+  railScroll.addEventListener("scroll",queueMatches,{passive:true});
+  new ResizeObserver(queueMatches).observe(railScroll);
+
+  async function nextMatchBatch(page) {
+    page.state = "loading";
     updateTextList(page);
     const start = page.rows.length;
     let reads = 0;
     try {
-      while (textPage === page && page.rows.length-start < 12 && reads < 4) {
+      while (viewingMatches(page) && page.rows.length-start < 32 && reads < 4) {
         const {done,value} = await page.matches.next();
         if (textPage !== page) return;
-        if (done) { page.done = true; break; }
-        if (value) page.rows.push(VulcanusHeadwords.articleTextRow(page.catalogs,page.lang,value));
-        else reads++;
+        if (done) { page.state = "done"; break; }
+        if (!value) { reads++; continue; }
+        page.rows.push(VulcanusHeadwords.articleTextRow(page.catalogs,page.lang,value));
+        if (page.rows.length === 1) updateTextList(page);
       }
     } catch {
-      page.failed = page.done = true;
+      if (page.controller.signal.aborted) return;
+      page.state = "error";
     } finally {
-      page.busy = false;
+      if (page.state === "loading") page.state = "idle";
       updateTextList(page);
+      queueMatches();
     }
   }
 
-  function showRail(result, {focusList = false, newLookup = false} = {}) {
+  function showRail(result, {mode = rail.dataset.mode, focusList = false, newLookup = false} = {}) {
     if (rail.dataset.mode === "text" && textPage && railScroll.clientHeight) textPage.scrollTop = railScroll.scrollTop;
     if (newLookup) expandRail(!result.entries?.length);
     wordList?.destroy();
     wordList = undefined;
     railScroll.scrollTop = 0;
     railScroll.removeAttribute("aria-busy");
-    railPage = result;
     const {lang,catalogs,term,requestedId} = result;
-    textPage = textPageFor(result);
-    const browsing = railModes.get(lang) ?? lang.startsWith("en");
-    const mode = textPage?.open ? "text" : browsing ? "browse" : "forms";
+    const nextText = textPageFor(result);
+    if (newLookup && (railPage?.lang !== lang || (mode === "text" && (!nextText || nextText !== textPage)))) mode = "forms";
+    if (nextText !== textPage) discardTextPage();
+    railPage = result;
+    textPage = nextText;
     rail.dataset.mode = mode;
-    modeButton.querySelector("span").textContent = browsing ? (lang.startsWith("en") ? "Show related headwords" : "Show analyses") : "Browse headwords";
-    modeButton.classList.toggle("show-forms",browsing);
-    textButton.parentElement.hidden = !textPage;
-    textButton.setAttribute("aria-pressed",String(mode === "text"));
-    moreText.hidden = true;
+    formsLabel.textContent = lang.startsWith("en") ? "Related" : "Morphology";
+    for (const button of modeButtons) {
+      const destination = button.dataset.railMode;
+      button.hidden = destination === "text" && !textPage;
+      button.setAttribute("aria-pressed",String(destination === mode));
+    }
+    matchStatus.hidden = true;
     formsPanel.hidden = mode !== "forms";
     browserPanel.hidden = mode === "forms";
     rail.hidden = false;
+    fitRailControls();
+    const linkTo = head => headURL(lang,term || head,head);
+    formsPanel.innerHTML = mode === "forms" ? result.formsHTML : "";
     if (mode === "forms") {
       railScroll.setAttribute("role","region");
-      railScroll.setAttribute("aria-label",lang.startsWith("en") ? "Related headwords" : "Word analyses");
+      railScroll.setAttribute("aria-label",formsLabel.textContent);
       browserPanel.replaceChildren();
-      formsPanel.innerHTML = result.formsHTML;
-      return;
-    }
-    formsPanel.replaceChildren();
-    const linkTo = head => headURL(lang,term || head,head);
-    if (mode === "text") {
-      const selectedKey = result.selectedHead && LexiconLookup.lookupKey(lang,result.selectedHead);
-      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,textPage,{
-        linkTo,label:"In article text",scrollTop:textPage.scrollTop,
-        selected:head=>Boolean(selectedKey) && LexiconLookup.lookupKey(lang,head) === selectedKey
+    } else if (mode === "text") {
+      const selectedKey = result.selectedHead && LexiconLookup.navigationKey(lang,result.selectedHead);
+      const page = textPage;
+      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,page,{
+        linkTo,label:"Matches",scrollTop:page.scrollTop,size:()=>page.state === "done" ? page.rows.length : -1,
+        selected:head=>Boolean(selectedKey) && LexiconLookup.navigationKey(lang,head) === selectedKey
       });
-      if (!textPage.started) nextTextPage(textPage);
-      else updateTextList(textPage);
+      updateTextList(textPage);
+      queueMatches();
     } else {
       if (browseIndex?.lang !== lang || !sameCatalogs(browseIndex.catalogs,catalogs)) browseIndex = VulcanusHeadwords.alphabet(catalogs,lang);
       const start = VulcanusHeadwords.anchor(browseIndex,result.active || term,requestedId);
-      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,{start,linkTo,label:"Dictionary headwords"});
+      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,{start,linkTo,label:"Entries"});
       if (start < 0) browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
     }
     if (focusList) railScroll.focus({preventScroll:true});
   }
 
-  modeButton.addEventListener("click",() => {
-    if (!railPage) return;
-    const {lang} = railPage;
-    railModes.set(lang,!(railModes.get(lang) ?? lang.startsWith("en")));
-    if (textPage) textPage.open = false;
-    showRail(railPage,{focusList:true});
-  });
-  textButton.addEventListener("click",() => {
-    if (!textPage) return;
-    textPage.open = !textPage.open;
-    showRail(railPage,{focusList:true});
-  });
-  moreText.addEventListener("click",()=> { if (textPage?.open) nextTextPage(textPage); });
+  for (const button of modeButtons) {
+    button.addEventListener("click",() => {
+      const mode = button.dataset.railMode;
+      if (!railPage || mode === rail.dataset.mode) return;
+      showRail(railPage,{mode,focusList:true});
+    });
+  }
   const disclosure = q("#rail-disclosure");
   function expandRail(open) {
     rail.dataset.open=String(open);
     disclosure.setAttribute("aria-expanded",String(open));
+    if (open) { fitRailControls(); queueMatches(); }
   }
   disclosure.addEventListener("click",()=>expandRail(rail.dataset.open!=="true"));
 
@@ -584,7 +635,7 @@
     const language = params.get("lang");
     const lang = Object.hasOwn(directions,language) ? language : "la";
     const term = (params.get("q") || "").trim().slice(0,180);
-    if (textPage && (page !== "lookup" || textPage.term !== term || textPage.lang !== lang)) textPage = undefined;
+    if (textPage && (page !== "lookup" || textPage.term !== term || textPage.lang !== lang)) discardTextPage();
     const refocus = !browserPanel.hidden && railScroll.contains(document.activeElement);
     direction(lang);
     input.value = term;
@@ -602,7 +653,7 @@
       rail.hidden = true;
       railPage = undefined;
       wordList?.destroy();
-      wordList = textPage = undefined;
+      wordList = undefined;
       referencePage(page);
       if (page === "settings") settings();
       if (page === "sources") editionNotices();
@@ -626,7 +677,7 @@
       if (current !== generation) return;
       content.innerHTML = result.reading;
       showRail(result,{focusList:refocus,newLookup:true});
-      disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Headwords" : "Analyses and headwords";
+      disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Headwords" : "Morphology and other entries";
       if (remember) rememberLookup(lang,term,params);
       q("#announcement").textContent = term ? "Lookup complete for " + term : "";
     } catch (error) {

@@ -20,6 +20,20 @@ test("substring filters verify the entire text, skip exact heads, deduplicate an
   assert.equal(textSearch.query("la","Jū-Vĕnis"),"iuuenis");
   assert.equal(textSearch.query("grc","that"),"that");
 });
+test("Greek article-text rows group joined spellings and preserve accent distinctions",async()=>{
+  const text="harm",filters=Array.from({length:textSearch.shardCount},()=>"filter");
+  const c=indexEdition("lsj",{rows:[["ἀβλάβ-εια"],["ἀβλάβεια".normalize("NFD")],["τί-ς"],["τις"],["τίς"],["τῐς"]],
+    search:{filters,chunks:[[0,"body"]]}});
+  const load=async name=>name.endsWith("filter") ? encode({harm:[0]}) : encode(Array(6).fill(text));
+  async function heads(exactKeys) {
+    const result=[];
+    for await(const row of textSearch.matches([c],text,load,exactKeys)) if(row) result.push(row.head);
+    return result;
+  }
+  assert.deepEqual(await heads([]),["ἀβλάβ-εια","τί-ς","τις"]);
+  assert.deepEqual(await heads([c.keyOf("τίς")]),["ἀβλάβ-εια"]);
+});
+
 test("a real full-text result occurs in the recorded visible article and headword links round-trip",async()=>{
   const c=indexEdition("wiki",asset("wiki/index"));
   const found=[];

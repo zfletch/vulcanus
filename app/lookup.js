@@ -118,16 +118,22 @@
   }
 
   function navigationHead(lang, word) {
-    return (lang === "la" ? ortho.unmarked(ortho.latinDisplay(word)) : word).normalize("NFC");
+    if (lang === "la") word = ortho.unmarked(ortho.latinDisplay(word));
+    if (lang === "grc") word = ortho.joinHeadword(word).normalize("NFD").replace(/[\u0304\u0306]/gu,"").trim().replace(/\s+/gu," ");
+    return word.normalize("NFC");
+  }
+
+  function navigationKey(lang,word) {
+    return lang === "grc" ? navigationHead(lang,queryWord(lang,word)) : ortho.key(lang,word);
   }
 
   function suggestions(catalogs, term, limit = 12) {
     if (!catalogs.length || !term.trim() || limit < 1) return [];
     const {lang} = catalogs[0], typed = queryWord(lang,term.trim());
     const key = ortho.key(lang,typed), labels = new Map();
-    const display = word => lang === "grc" ? ortho.unmarked(ortho.joinHeadword(word)) : navigationHead(lang,word);
     function add(row) {
-      const word = display(suggestionLabel(row));
+      const displayed = navigationHead(lang,suggestionLabel(row));
+      const word = lang === "grc" ? ortho.unmarked(displayed) : displayed;
       const id = ortho.key(lang,word);
       if (!labels.has(id) || row.properName) labels.set(id,word);
     }
@@ -140,8 +146,11 @@
           for (const head of namesFor(catalog,row)) if (catalog.keyOf(head) === key) add(named(row,head));
         }
       }
-      if (lang === "grc" && typed !== ortho.unmarked(typed) && matches.some(row=>
-        [row.head,...row.aliases].some(head=>ortho.joinHeadword(head).normalize("NFC")===typed))) labels.set(key,typed);
+      if (lang === "grc") {
+        const spelling = navigationHead(lang,typed);
+        if (spelling !== ortho.unmarked(spelling) && matches.some(row=>
+          [row.head,...row.aliases].some(head=>navigationHead(lang,head)===spelling))) labels.set(key,spelling);
+      }
     }
     const nearby = catalogs.map(c => related(c,typed,limit,c.keyOf));
     for (let i=0; i<Math.max(0,...nearby.map(rows=>rows.length)); i++) {
@@ -150,7 +159,7 @@
     return [...labels.values()].slice(0,limit);
   }
 
-  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,navigationHead,lookupKey,queryWord,latinKey,englishKey};
+  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,navigationHead,navigationKey,lookupKey,queryWord,latinKey,englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();

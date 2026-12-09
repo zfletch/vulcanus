@@ -1,17 +1,15 @@
 (() => {
   "use strict";
   const lookup = typeof module === "object" && module.exports ? require("./lookup") : globalThis.LexiconLookup;
-  const greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
   const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
   const lengths = word => (word.normalize("NFD").match(/[\u0304\u0306]/gu) || []).length;
-  const identity = (lang,word) => lang === "grc" ? greek.unicode(word).normalize("NFC") : ortho.key(lang,word);
   const entries = (catalogs,lang,word) => lookup.selection(catalogs,lang,word).entries;
 
   function collectHeadwords(words, catalog, entry, lang) {
     for (const spelling of lookup.namesFor(catalog,entry)) {
       const label = lookup.suggestionLabel(spelling === entry.head ? entry : {...entry,head:spelling});
-      const head = (lang === "la" ? ortho.latinDisplay(label) : label).normalize("NFC");
-      const word = identity(lang,head);
+      const head = lang === "la" ? ortho.latinDisplay(label).normalize("NFC") : lookup.navigationHead(lang,label);
+      const word = lookup.navigationKey(lang,head);
       const row = words.get(word);
       if (!row) words.set(word,{word,head,key:catalog.keyOf(head)});
       else if (lang === "la" && (lengths(head) > lengths(row.head) || (lengths(head) === lengths(row.head) && head < row.head))) row.head = head;
@@ -25,7 +23,7 @@
     for (const catalog of catalogs) {
       for (const peer of catalog.byKey.get(key) || []) collectHeadwords(words,catalog,peer,lang);
     }
-    return words.get(identity(lang,lookup.suggestionLabel(entry)));
+    return words.get(lookup.navigationKey(lang,lookup.suggestionLabel(entry)));
   }
 
   function alphabet(catalogs, lang) {
@@ -47,7 +45,7 @@
     if (!rows.length) return -1;
     const selected = requestedId && catalogs.map(c=>c.byId.get(requestedId)).find(Boolean);
     const head = selected ? lookup.suggestionLabel(selected) : lookup.queryWord(lang,term);
-    const target = {key:lookup.lookupKey(lang,head),word:identity(lang,head)};
+    const target = {key:lookup.lookupKey(lang,head),word:lookup.navigationKey(lang,head)};
     let lo = 0, hi = rows.length;
     while (lo < hi) {
       const mid = Math.floor((lo + hi) / 2);
@@ -58,7 +56,7 @@
     return Math.min(lo,rows.length-1);
   }
 
-  function mount(viewport, panel, {rows,lang}, {start = -1, linkTo, label, selected, scrollTop}) {
+  function mount(viewport, panel, {rows,lang}, {start = -1, linkTo, label, selected, scrollTop, size = () => rows.length}) {
     viewport.setAttribute("role","listbox");
     viewport.setAttribute("aria-label",label);
     const space = document.createElement("div");
@@ -90,7 +88,7 @@
         link.id = "browse-" + i;
         link.setAttribute("role","option");
         link.setAttribute("aria-posinset",String(i+1));
-        link.setAttribute("aria-setsize",String(rows.length));
+        link.setAttribute("aria-setsize",String(totalSize));
         link.setAttribute("aria-selected",String(selected ? selected(head) : i === active));
         link.toggleAttribute("data-cursor",i === active);
         const word = document.createElement("span");
@@ -145,10 +143,12 @@
       center(active);
       paint(true);
     }
-    let rowCount = -1;
+    let rowCount = -1, totalSize;
     function refresh() {
-      if (rowCount === rows.length) return;
+      const nextSize = size();
+      if (rowCount === rows.length && totalSize === nextSize) return;
       rowCount = rows.length;
+      totalSize = nextSize;
       space.style.height = rowCount*parseFloat(getComputedStyle(space).lineHeight) + "px";
       resize(true);
     }
