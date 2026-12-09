@@ -7,6 +7,27 @@
   const identity = (lang,word) => lang === "grc" ? greek.unicode(word).normalize("NFC") : ortho.key(lang,word);
   const entries = (catalogs,lang,word) => lookup.selection(catalogs,lang,word).entries;
 
+  function collectHeadwords(words, catalog, entry, lang) {
+    for (const spelling of lookup.namesFor(catalog,entry)) {
+      const label = lookup.suggestionLabel(spelling === entry.head ? entry : {...entry,head:spelling});
+      const head = (lang === "la" ? ortho.latinDisplay(label) : label).normalize("NFC");
+      const word = identity(lang,head);
+      const row = words.get(word);
+      if (!row) words.set(word,{word,head,key:catalog.keyOf(head)});
+      else if (lang === "la" && (lengths(head) > lengths(row.head) || (lengths(head) === lengths(row.head) && head < row.head))) row.head = head;
+    }
+  }
+
+  // Resolve just the matching headings when a text search yields a record.
+  // This chooses the same row as the alphabet without sorting the whole index.
+  function articleTextRow(catalogs, lang, entry) {
+    const words = new Map(), key = ortho.key(lang,entry.head);
+    for (const catalog of catalogs) {
+      for (const peer of catalog.byKey.get(key) || []) collectHeadwords(words,catalog,peer,lang);
+    }
+    return words.get(identity(lang,lookup.suggestionLabel(entry)));
+  }
+
   function alphabet(catalogs, lang) {
     const locale = lang === "grc" ? "el" : lang === "la" ? "la" : "en";
     const base = new Intl.Collator(locale,{sensitivity:"base"}).compare;
@@ -15,16 +36,7 @@
       (a.word < b.word ? -1 : a.word > b.word ? 1 : 0);
     const words = new Map();
     for (const catalog of catalogs) {
-      for (const entry of catalog.byId.values()) {
-        for (const spelling of lookup.namesFor(catalog,entry)) {
-          const label = lookup.suggestionLabel(spelling === entry.head ? entry : {...entry,head:spelling});
-          const head = (lang === "la" ? ortho.latinDisplay(label) : label).normalize("NFC");
-          const word = identity(lang,head);
-          const row = words.get(word);
-          if (!row) words.set(word,{word,head,key:catalog.keyOf(head)});
-          else if (lang === "la" && (lengths(head) > lengths(row.head) || (lengths(head) === lengths(row.head) && head < row.head))) row.head = head;
-        }
-      }
+      for (const entry of catalog.byId.values()) collectHeadwords(words,catalog,entry,lang);
     }
     const rows = [...words.values()].sort(compare);
     return {rows,compare,catalogs,lang};
@@ -46,10 +58,9 @@
     return Math.min(lo,rows.length-1);
   }
 
-  function mount(viewport, panel, index, start, linkTo) {
-    const {rows,lang} = index;
+  function mount(viewport, panel, {rows,lang}, {start = -1, linkTo, label, selected, scrollTop}) {
     viewport.setAttribute("role","listbox");
-    viewport.setAttribute("aria-label","Dictionary headwords");
+    viewport.setAttribute("aria-label",label);
     const space = document.createElement("div");
     space.className = "browse-space";
     space.setAttribute("role","presentation");
@@ -72,18 +83,20 @@
       const fragment = document.createDocumentFragment();
       for (let i = from; i < to; i++) {
         const link = document.createElement("a");
-        link.href = linkTo(rows[i].head);
+        const head = lookup.navigationHead(lang,rows[i].head);
+        link.href = linkTo(head);
         link.dataset.local = "";
         link.tabIndex = -1;
         link.id = "browse-" + i;
         link.setAttribute("role","option");
         link.setAttribute("aria-posinset",String(i+1));
         link.setAttribute("aria-setsize",String(rows.length));
-        link.setAttribute("aria-selected",String(i === active));
-        const label = document.createElement("span");
-        label.lang = lang.startsWith("en") ? "en" : lang;
-        label.textContent = rows[i].head;
-        link.append(label);
+        link.setAttribute("aria-selected",String(selected ? selected(head) : i === active));
+        link.toggleAttribute("data-cursor",i === active);
+        const word = document.createElement("span");
+        word.lang = lang.startsWith("en") ? "en" : lang;
+        word.textContent = head;
+        link.append(word);
         fragment.append(link);
       }
       windowEl.style.transform = "translateY(" + from*step + "px)";
@@ -92,25 +105,32 @@
       else viewport.removeAttribute("aria-activedescendant");
     }
 
-    function resize() {
+    function resize(force = false) {
       const newHeight = viewport.clientHeight;
       const newStep = parseFloat(getComputedStyle(space).lineHeight);
       if (!newHeight) { height = 0; return; }
-      if (newHeight === height && newStep === step) return;
-      const position = !step || (active >= first && active < last) ? active : middle();
+      if (newHeight === height && newStep === step) {
+        if (force) paint(true);
+        return;
+      }
+      const firstSize = !step;
+      const position = firstSize || (active >= first && active < last) ? active : middle();
       height = newHeight;
       step = newStep;
       space.style.height = rows.length*step + "px";
-      center(position);
+      if (scrollTop === undefined) center(position);
+      else if (firstSize) viewport.scrollTop = scrollTop;
       paint(true);
     }
     function onScroll() {
       if (!pending) pending = requestAnimationFrame(() => { pending = 0; paint(); });
     }
     function onKey(event) {
+      if (!rows.length || !step) return;
       const page = Math.max(1,Math.floor(height/step)-1);
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
+        if (active < 0 || (selected && (active < first || active >= last))) return;
         if (active < first || active >= last) active = middle();
         paint(true);
         document.getElementById("browse-" + active)?.click();
@@ -119,18 +139,25 @@
       const delta = {ArrowUp:-1,ArrowDown:1,PageUp:-page,PageDown:page};
       if (!Object.hasOwn(delta,event.key) && !["Home","End"].includes(event.key)) return;
       event.preventDefault();
-      if (active < first || active >= last) active = middle();
+      if (active < 0) active = Math.floor(viewport.scrollTop/step) - (event.key === "ArrowDown" ? 1 : 0);
+      else if (active < first || active >= last) active = middle();
       active = event.key === "Home" ? 0 : event.key === "End" ? rows.length-1 : clamp(active + delta[event.key]);
       center(active);
       paint(true);
     }
-    space.style.height = rows.length*parseFloat(getComputedStyle(space).lineHeight) + "px";
-    resize();
-    const observer = new ResizeObserver(resize);
+    let rowCount = -1;
+    function refresh() {
+      if (rowCount === rows.length) return;
+      rowCount = rows.length;
+      space.style.height = rowCount*parseFloat(getComputedStyle(space).lineHeight) + "px";
+      resize(true);
+    }
+    refresh();
+    const observer = new ResizeObserver(()=>resize());
     observer.observe(viewport);
     viewport.addEventListener("scroll",onScroll,{passive:true});
     viewport.addEventListener("keydown",onKey);
-    return () => {
+    function destroy() {
       observer.disconnect();
       cancelAnimationFrame(pending);
       viewport.removeEventListener("scroll",onScroll);
@@ -138,10 +165,11 @@
       viewport.removeAttribute("aria-activedescendant");
       viewport.removeAttribute("aria-label");
       viewport.removeAttribute("role");
-    };
+    }
+    return {refresh,destroy};
   }
 
-  const api = {alphabet,anchor,entries,mount};
+  const api = {alphabet,anchor,entries,articleTextRow,mount};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.VulcanusHeadwords = api;
 })();

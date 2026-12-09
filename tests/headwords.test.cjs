@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const {indexEdition,selection,lookupKey,suggestions} = require("../app/lookup");
-const {alphabet,anchor,entries} = require("../app/headwords");
+const {alphabet,anchor,entries,articleTextRow} = require("../app/headwords");
 
 function catalog(source, rows, subentries = [], properStart) {
   return indexEdition(source,{size:192,blocks:[],rows,subentries,properStart});
@@ -75,6 +75,24 @@ test("selection is the union of the same per-source exact sets through all ortho
     assert.ok(selection([a],lang,words[0],undefined,source+"-0").unavailable);
   }
 });
+test("article-text records resolve to the same displayed row as the enabled alphabet",()=>{
+  for (const [lang,records] of [
+    ["la",[["ls","ăb-ălĭēno"],["elem","abalieno"],["gaff","vĕrsus"],["elem","uersus"]]],
+    ["grc",[["middle","τίς"],["aut","τις"],["lsj","τίς".normalize("NFD")]]],
+    ["en",[["ra","STONE-PIT"],["sh","stonepit"]]],
+    ["en-grc",[["wood","Earth"],["wiki","Earth"]]]
+  ]) {
+    const sources=records.map(([source,head])=>catalog(source,[[head]]));
+    for (const cats of [sources,[...sources].reverse()]) {
+      const index=alphabet(cats,lang);
+      for (const c of cats) {
+        const hit=c.records[0],row=articleTextRow(cats,lang,hit);
+        assert.deepEqual(row,index.rows[anchor(index,hit.head)]);
+      }
+    }
+  }
+});
+
 test("Latin display uses i for j across edition orders without changing printed heads",()=>{
   const a=catalog("elem",[["iūcundē"],["iūcundus"]]), b=catalog("gaff",[["jūcundē"],["jūcundus"]]);
   for (const cats of [[a,b],[b,a],[b]]) {

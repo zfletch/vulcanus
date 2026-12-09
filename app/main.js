@@ -348,8 +348,8 @@
       '<a class="query-return" data-local href="'+esc(href(lang,term))+'">'+esc("Back to "+original)+'</a>' : "";
     const titleHTML = '<header class="read-title"><h1 lang="'+(lang.startsWith("en") ? "en" : lang)+'">'+esc(active)+'</h1>'+back+'</header>';
     const formsHTML = forms ? formList(forms,result,term,lang,catalogs) : relatedList(catalogs,term,lang);
-    return {catalogs,lang,term,active,entries,unavailable,requestedId:article?.id,formsHTML,
-      reading:'<div class="reading">'+titleHTML+'<section class="article-text" hidden></section><section class="dictionary-entries"><h2>Dictionary entries</h2>'+body+'</section></div>'};
+    return {catalogs,lang,term,active,entries,unavailable,requestedId:article?.id,selectedHead:params.get("head"),formsHTML,
+      reading:'<div class="reading">'+titleHTML+'<section class="dictionary-entries"><h2>Dictionary entries</h2>'+body+'</section></div>'};
   }
 
   function formList(forms, selection, term, lang, catalogs) {
@@ -374,82 +374,123 @@
       (blocks || '<p class="rail-message">'+empty+'</p>')+'</div><div class="form-details">'+references+forms.raw+'</div></section>';
   }
 
-  async function articleText(result,version) {
-    const {lang,term,catalogs,unavailable} = result, box=content.querySelector(".article-text");
-    const text=VulcanusTextSearch.query(lang,term);
-    if (!box || !text || unavailable || !catalogs.length) return;
-    const current=()=>generation===version && box.isConnected;
-    const excluded=catalogs.flatMap(c=>LexiconLookup.exact(c,term).map(e=>c.keyOf(e.head)));
-    const hits=VulcanusTextSearch.matches(catalogs,text,load,excluded,current);
-    const title=document.createElement("h2"),list=document.createElement("ul"),more=document.createElement("button");
-    title.textContent="In article text";more.type="button";more.textContent="Show more";
-    box.append(title,list,more);
-    async function next() {
-      more.disabled=true;
-      let found=0,chunks=0;
-      try {
-        while (current() && found<12 && chunks<4) {
-          const {done,value}=await hits.next();
-          if (!current()) return;
-          if (done) {more.hidden=true;break;}
-          if (!value) {chunks++;continue;}
-          const item=document.createElement("li"), a=document.createElement("a");
-          a.dataset.local="";a.href=headURL(lang,term,value.head);a.textContent=LexiconLookup.suggestionLabel(value);
-          item.append(a);list.append(item);found++;
-        }
-        more.textContent=list.children.length ? "Show more" : "Search more article text";
-        box.hidden=!list.children.length && more.hidden;
-      } catch {
-        if (current()) {more.hidden=true;box.hidden=false;const msg=document.createElement("p");msg.textContent="Article text search unavailable.";box.append(msg);}
-      } finally {more.disabled=false;}
-    }
-    more.addEventListener("click",next);
-    await next();
+  const rail = q("#rail"), railScroll = q("#rail-scroll"), modeButton = q("#rail-mode");
+  const textButton = q("#rail-text"), moreText = q("#rail-more");
+  const formsPanel = q("#forms-panel"), browserPanel = q("#headword-panel");
+  const railModes = new Map();
+  let railPage, browseIndex, wordList, textPage;
+
+  function sameCatalogs(a,b) {
+    return a.length === b.length && a.every((catalog,i)=>catalog === b[i]);
   }
 
-  const rail = q("#rail"), modeButton = q("#rail-mode"), formsPanel = q("#forms-panel"), browserPanel = q("#headword-panel");
-  const railModes = new Map();
-  const railScroll = q("#rail-scroll");
-  let railPage, browseIndex, unmountBrowser;
-  function showRail(result, focusBrowser = false) {
-    unmountBrowser?.();
-    unmountBrowser = undefined;
+  function textPageFor({lang,term,catalogs,unavailable}) {
+    const text = VulcanusTextSearch.query(lang,term);
+    if (!text || unavailable || !catalogs.length) return;
+    if (textPage?.lang === lang && textPage.term === term && sameCatalogs(textPage.catalogs,catalogs)) return textPage;
+    const excluded = catalogs.flatMap(c=>LexiconLookup.exact(c,term).map(e=>c.keyOf(e.head)));
+    const page = {lang,term,catalogs,rows:[],open:false,scrollTop:0,busy:false,done:false};
+    page.matches = VulcanusTextSearch.matches(catalogs,text,load,excluded,()=>textPage === page);
+    return page;
+  }
+
+  function updateTextList(page) {
+    if (textPage !== page || !page.open) return;
+    moreText.hidden = page.done;
+    moreText.disabled = page.busy;
+    moreText.textContent = page.rows.length ? "Show more" : "Search more article text";
+    railScroll.setAttribute("aria-busy",String(page.busy));
+    wordList.refresh();
+    if (page.done && (page.failed || !page.rows.length) && !browserPanel.querySelector(".rail-message")) {
+      const message = document.createElement("p");
+      message.className = "rail-message";
+      message.textContent = page.failed ? "Article text search unavailable." : noMatch;
+      browserPanel.append(message);
+    }
+  }
+
+  async function nextTextPage(page) {
+    if (page.busy || page.done) return;
+    page.busy = page.started = true;
+    updateTextList(page);
+    const start = page.rows.length;
+    let reads = 0;
+    try {
+      while (textPage === page && page.rows.length-start < 12 && reads < 4) {
+        const {done,value} = await page.matches.next();
+        if (textPage !== page) return;
+        if (done) { page.done = true; break; }
+        if (value) page.rows.push(VulcanusHeadwords.articleTextRow(page.catalogs,page.lang,value));
+        else reads++;
+      }
+    } catch {
+      page.failed = page.done = true;
+    } finally {
+      page.busy = false;
+      updateTextList(page);
+    }
+  }
+
+  function showRail(result, {focusList = false, newLookup = false} = {}) {
+    if (rail.dataset.mode === "text" && textPage && railScroll.clientHeight) textPage.scrollTop = railScroll.scrollTop;
+    if (newLookup) expandRail(!result.entries?.length);
+    wordList?.destroy();
+    wordList = undefined;
     railScroll.scrollTop = 0;
+    railScroll.removeAttribute("aria-busy");
     railPage = result;
     const {lang,catalogs,term,requestedId} = result;
+    textPage = textPageFor(result);
     const browsing = railModes.get(lang) ?? lang.startsWith("en");
-    rail.dataset.mode = browsing ? "browse" : "forms";
-    const label = browsing ? (lang.startsWith("en") ? "Show related headwords" : "Show analyses") : "Browse headwords";
-    modeButton.querySelector("span").textContent = label;
+    const mode = textPage?.open ? "text" : browsing ? "browse" : "forms";
+    rail.dataset.mode = mode;
+    modeButton.querySelector("span").textContent = browsing ? (lang.startsWith("en") ? "Show related headwords" : "Show analyses") : "Browse headwords";
     modeButton.classList.toggle("show-forms",browsing);
-    formsPanel.hidden = browsing;
-    browserPanel.hidden = !browsing;
+    textButton.parentElement.hidden = !textPage;
+    textButton.setAttribute("aria-pressed",String(mode === "text"));
+    moreText.hidden = true;
+    formsPanel.hidden = mode !== "forms";
+    browserPanel.hidden = mode === "forms";
     rail.hidden = false;
-    railScroll.setAttribute("role",browsing ? "listbox" : "region");
-    railScroll.setAttribute("aria-label",browsing ? "Dictionary headwords" : (lang.startsWith("en") ? "Related headwords" : "Word analyses"));
-    if (!browsing) {
+    if (mode === "forms") {
+      railScroll.setAttribute("role","region");
+      railScroll.setAttribute("aria-label",lang.startsWith("en") ? "Related headwords" : "Word analyses");
       browserPanel.replaceChildren();
       formsPanel.innerHTML = result.formsHTML;
       return;
     }
     formsPanel.replaceChildren();
-    if (!browseIndex || browseIndex.lang !== lang || browseIndex.catalogs.length !== catalogs.length ||
-        !catalogs.every((c,i) => browseIndex.catalogs[i] === c)) browseIndex = VulcanusHeadwords.alphabet(catalogs,lang);
-    const at = VulcanusHeadwords.anchor(browseIndex,result.active || term,requestedId);
-    if (at < 0) {
-      browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
-      return;
+    const linkTo = head => headURL(lang,term || head,head);
+    if (mode === "text") {
+      const selectedKey = result.selectedHead && LexiconLookup.lookupKey(lang,result.selectedHead);
+      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,textPage,{
+        linkTo,label:"In article text",scrollTop:textPage.scrollTop,
+        selected:head=>Boolean(selectedKey) && LexiconLookup.lookupKey(lang,head) === selectedKey
+      });
+      if (!textPage.started) nextTextPage(textPage);
+      else updateTextList(textPage);
+    } else {
+      if (browseIndex?.lang !== lang || !sameCatalogs(browseIndex.catalogs,catalogs)) browseIndex = VulcanusHeadwords.alphabet(catalogs,lang);
+      const start = VulcanusHeadwords.anchor(browseIndex,result.active || term,requestedId);
+      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,{start,linkTo,label:"Dictionary headwords"});
+      if (start < 0) browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
     }
-    unmountBrowser = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,at,
-      head => headURL(lang,term || head,head));
-    if (focusBrowser) railScroll.focus({preventScroll:true});
+    if (focusList) railScroll.focus({preventScroll:true});
   }
 
   modeButton.addEventListener("click",() => {
     if (!railPage) return;
-    railModes.set(railPage.lang,browserPanel.hidden);
-    showRail(railPage,true);
+    const {lang} = railPage;
+    railModes.set(lang,!(railModes.get(lang) ?? lang.startsWith("en")));
+    if (textPage) textPage.open = false;
+    showRail(railPage,{focusList:true});
   });
+  textButton.addEventListener("click",() => {
+    if (!textPage) return;
+    textPage.open = !textPage.open;
+    showRail(railPage,{focusList:true});
+  });
+  moreText.addEventListener("click",()=> { if (textPage?.open) nextTextPage(textPage); });
   const disclosure = q("#rail-disclosure");
   function expandRail(open) {
     rail.dataset.open=String(open);
@@ -495,15 +536,41 @@
     VulcanusOffline.mount(q("#offline-editions"),names,directions,languageNames);
   }
 
-  async function render() {
+  const lastLookupKey = "vulcanus.lookup.v1";
+  const firstLookup = {lang:"grc",q:"μῆνις"};
+
+  function checkedLookup(value) {
+    if (!value || typeof value.lang !== "string" || !Object.hasOwn(directions,value.lang) ||
+        typeof value.q !== "string" || !value.q.trim() || value.q.length > 180) return;
+    const state = {lang:value.lang,q:value.q.trim()};
+    for (const name of ["head","entry","analysis"]) {
+      if (!Object.hasOwn(value,name)) continue;
+      if (typeof value[name] !== "string" || !value[name].trim()) return;
+      state[name] = value[name];
+    }
+    return state;
+  }
+
+  function lastLookup() {
+    try { return checkedLookup(JSON.parse(localStorage.getItem(lastLookupKey))) || firstLookup; }
+    catch { return firstLookup; }
+  }
+
+  function rememberLookup(lang,term,params) {
+    const state = checkedLookup({...Object.fromEntries(params),lang,q:term});
+    if (!state) return;
+    try { localStorage.setItem(lastLookupKey,JSON.stringify(state)); }
+    catch { /* Reading and explicit links still work when storage is blocked. */ }
+  }
+
+  async function render({remember = true} = {}) {
     const current = ++generation;
     const params = new URLSearchParams(location.search);
     const view = params.get("view");
     const page = ["sources","settings","about"].includes(view) ? view : "lookup";
-    if (page === "lookup" && !params.has("lang") && !params.has("q") && !params.has("entry")) {
+    if (page === "lookup" && !params.toString()) {
       const url = new URL(location.href);
-      params.set("lang","grc");
-      params.set("q","μῆνιν");
+      for (const [name,value] of Object.entries(lastLookup())) params.set(name,value);
       url.search = params;
       try { history.replaceState(history.state,"",url.href); }
       catch { location.replace(url.href); return; }
@@ -511,6 +578,7 @@
     const language = params.get("lang");
     const lang = Object.hasOwn(directions,language) ? language : "la";
     const term = (params.get("q") || "").trim().slice(0,180);
+    if (textPage && (page !== "lookup" || textPage.term !== term || textPage.lang !== lang)) textPage = undefined;
     const refocus = !browserPanel.hidden && railScroll.contains(document.activeElement);
     direction(lang);
     input.value = term;
@@ -527,8 +595,8 @@
     if (page !== "lookup") {
       rail.hidden = true;
       railPage = undefined;
-      unmountBrowser?.();
-      unmountBrowser = undefined;
+      wordList?.destroy();
+      wordList = textPage = undefined;
       referencePage(page);
       if (page === "settings") settings();
       if (page === "sources") editionNotices();
@@ -551,10 +619,9 @@
       }
       if (current !== generation) return;
       content.innerHTML = result.reading;
-      expandRail(!result.entries?.length);
-      showRail(result,refocus);
+      showRail(result,{focusList:refocus,newLookup:true});
       disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Headwords" : "Analyses and headwords";
-      articleText(result,current);
+      if (remember) rememberLookup(lang,term,params);
       q("#announcement").textContent = term ? "Lookup complete for " + term : "";
     } catch (error) {
       if (current === generation) {
@@ -629,7 +696,7 @@
     if (content.querySelector(".dictionary-groups")) { syncCheckboxes(); return; }
     const draft = input.value;
     const editing = document.activeElement === input;
-    render();
+    render({remember:false});
     if (editing) { input.value = draft; showSuggestions(); }
   });
 

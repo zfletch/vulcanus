@@ -71,9 +71,9 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.goto(app);
         await ready(reader);
         const home = new URL(reader.url());
-        assert.deepEqual([home.searchParams.get("lang"),home.searchParams.get("q")],["grc","μῆνιν"]);
-        assert.equal(await reader.locator(".morph-group.selected").count(),0);
-        assert.ok(await reader.locator(".form-choice").filter({hasText:"μῆνις"}).isVisible());
+        assert.deepEqual([home.searchParams.get("lang"),home.searchParams.get("q")],["grc","μῆνις"]);
+        assert.ok(await reader.locator(".article-body.lsj").count());
+        assert.equal(await reader.locator("#rail-disclosure").getAttribute("aria-expanded"),"false");
         assert.equal(await reader.locator("footer").innerText(),"Version "+revision);
         assert.equal(await reader.locator("footer a, .home, .example-list").count(),0);
         const root = reader.locator("html");
@@ -109,7 +109,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.equal(await reader.getByRole("checkbox").count(),14);
         await reader.locator("#nav-lookup").click();
         await ready(reader);
-        assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνιν");
+        assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
         await reader.goBack();
         await reader.getByRole("heading",{name:"Settings",exact:true}).waitFor();
         await reader.goto(app + "?view=about");
@@ -117,7 +117,89 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.equal(new URL(reader.url()).searchParams.has("q"),false);
         await reader.getByRole("link",{name:"Vulcanus home"}).click();
         await ready(reader);
-        assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνιν");
+        assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
+      } finally { await fresh.close(); }
+    });
+
+    await t.test("a bare launch restores the last completed lookup and explicit links retain control",async () => {
+      const fresh = await browser.newContext(devices[device]);
+      try {
+        const reader = await fresh.newPage();
+        const open = async params => {
+          await reader.goto(app+(params ? "?"+new URLSearchParams(params) : ""));
+          await ready(reader);
+        };
+        const route = () => Object.fromEntries(new URL(reader.url()).searchParams);
+        const ids = () => reader.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
+        const base = {lang:"la",q:"malum"};
+        await open(base);
+        await expandAnalyses(reader);
+        await reader.locator(".form-choice").filter({has:reader.getByText("malus",{exact:true})}).first().click();
+        await ready(reader);
+        const chosen = route(), articles = await ids();
+        assert.deepEqual(chosen,{...base,head:"malus"});
+        assert.ok(articles.length);
+        for (const view of ["settings","sources","about"]) {
+          await reader.goto(app+"?lang=en&q=river&view="+view);
+          await reader.locator(".reference-page").waitFor();
+        }
+        await reader.locator(".brand").click(); await ready(reader);
+        assert.deepEqual(route(),chosen);
+        assert.deepEqual(await ids(),articles);
+        const greek = {lang:"grc",q:"ἄν"};
+        await reader.goto(app+"?"+new URLSearchParams(greek)); await ready(reader);
+        assert.deepEqual(route(),greek);
+        await reader.goBack(); await ready(reader);
+        assert.deepEqual(route(),chosen);
+        await reader.goForward(); await ready(reader);
+        assert.deepEqual(route(),greek);
+        await reader.goBack(); await ready(reader);
+        await open(); assert.deepEqual(route(),chosen);
+        for (const lang of ["en","en-grc"]) {
+          const english={lang,q:"river"};
+          await open(english);
+          await open(); assert.deepEqual(route(),english);
+        }
+        await open({lang:"la",q:"motus"}); await expandAnalyses(reader);
+        await reader.locator(".form-refs summary").click(); await reader.locator(".morph-entries a").first().click();
+        await ready(reader);
+        const direct=route(), single=await ids();
+        assert.ok(direct.entry);assert.equal(single.length,1);
+        await open();assert.deepEqual(route(),direct);assert.deepEqual(await ids(),single);
+        await reader.goto(app+"?lang=la");await ready(reader);
+        assert.deepEqual(route(),{lang:"la"});
+        await open();assert.deepEqual(route(),direct);
+        const other=await fresh.newPage();
+        const recent={lang:"en-grc",q:"oxygen"};
+        await other.goto(app+"?"+new URLSearchParams(recent));await ready(other);
+        await other.locator("#nav-settings").click();
+        await reader.evaluate(()=>{
+          const target=document.querySelector("#content");
+          const observer=new MutationObserver(()=>{
+            if (!target.hasAttribute("aria-busy")) {observer.disconnect();target.dataset.testRefreshed="true";}
+          });
+          observer.observe(target,{attributes:true,attributeFilter:["aria-busy"]});
+        });
+        await other.locator('input[data-dictionary][value="gaff"]').check();
+        await reader.waitForFunction(()=>document.querySelector("#content").dataset.testRefreshed==="true");
+        await open();assert.deepEqual(route(),recent);
+        await other.close();
+        const key="vulcanus.lookup.v1";
+        for (const invalid of ["{",JSON.stringify({lang:"it",q:"x"}),JSON.stringify({lang:"la",q:" "}),JSON.stringify({...base,head:{}})]) {
+          await reader.evaluate(([k,v])=>localStorage.setItem(k,v),[key,invalid]);
+          await open();assert.deepEqual(route(),{lang:"grc",q:"μῆνις"});
+        }
+        await reader.addInitScript(k=>{
+          for (const name of ["getItem","setItem"]) {
+            const original=Storage.prototype[name];
+            Storage.prototype[name]=function(key,...args){
+              if(key===k) throw new DOMException("Storage unavailable","SecurityError");
+              return original.call(this,key,...args);
+            };
+          }
+        },key);
+        await open(base);assert.deepEqual(route(),base);
+        await open();assert.deepEqual(route(),{lang:"grc",q:"μῆνις"});
       } finally { await fresh.close(); }
     });
 
@@ -257,7 +339,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       } finally { await fresh.close(); }
     });
 
-    await t.test("crā̆bātus keeps both marks in the reader and alphabet for either Unicode spelling",async () => {
+    await t.test("crā̆bātus retains its printed marks and uses one sidebar label for either Unicode spelling",async () => {
       const fresh = await browser.newContext(devices[device]);
       try {
         const reader = await fresh.newPage();
@@ -275,11 +357,11 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await expandAnalyses(reader);
           await reader.getByRole("button",{name:"Browse headwords",exact:true}).click();
           const row = reader.locator('#rail-scroll [aria-selected="true"] span');
-          assert.equal(await row.textContent(),word);
+          assert.equal(await row.textContent(),"crabatus");
           samples.push([articleInk,await row.screenshot()]);
           const link = new URL(await row.locator("..").getAttribute("href"),app);
           assert.equal(link.searchParams.get("q"),typed);
-          assert.equal(link.searchParams.get("head") || typed,word);
+          assert.equal(link.searchParams.get("head"),"crabatus");
         }
         assert.deepEqual(samples[0],samples[1]);
       } finally { await fresh.close(); }
@@ -344,8 +426,14 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           const button = reader.getByRole("button",{name:"Browse headwords",exact:true});
           if (await button.count()) await button.click();
           await current.waitFor();
-          const slot = await current.boundingBox(), frame = await viewport.boundingBox();
-          assert.ok(Math.abs(slot.y + slot.height/2 - frame.y - frame.height/2) < 2,lang + " center");
+          // Read both rectangles in a single layout after the mobile disclosure opens.
+          await reader.waitForFunction(() => {
+            const list=document.querySelector('#rail-scroll[aria-label="Dictionary headwords"]');
+            const row=list?.querySelector('[aria-selected="true"]');
+            if (!row) return false;
+            const frame=list.getBoundingClientRect(),slot=row.getBoundingClientRect();
+            return slot.height>0 && Math.abs(slot.y+slot.height/2-frame.y-frame.height/2)<2;
+          },null,{timeout:5000});
           assert.ok(await viewport.getByRole("option").count() < 65);
         }
         for (const [lang,word,miss] of [["grc","εἶμι","λογοζζζ"],["la","mandatus","malopqz"],
@@ -410,7 +498,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.equal(await disclosure.getAttribute("aria-expanded"),"false");
           await disclosure.click();
           assert.ok(await side.locator(".morph-group:visible").count()>=4);
-          for (const selector of ["#nav-about","#nav-settings","#theme-switch",".submit","#rail-mode"]) {
+          for (const selector of ["#nav-about","#nav-settings","#theme-switch",".submit","#rail-mode","#rail-text"]) {
             const box=await reader.locator(selector).boundingBox();
             assert.ok(box && box.x>=0 && box.x+box.width<=width+1,selector);
           }
@@ -479,6 +567,10 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await button.click();
         assert.equal(await scroller.getAttribute("role"),"region");
         assert.deepEqual(await geometry(),initial);
+        await reader.locator("#rail-text").click();
+        await reader.waitForFunction(()=>document.querySelector("#rail-scroll").getAttribute("aria-busy")==="false");
+        assert.equal(await scroller.getAttribute("aria-label"),"In article text");
+        assert.deepEqual(await geometry(),initial);
       } finally { await fresh.close(); }
     });
 
@@ -540,42 +632,74 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       }
     });
 
-    await t.test("visible article-text results are paged, exact on click, and separate from the search and its articles",async () => {
-      const fresh=await browser.newContext(devices[device]);
-      try {
-        const reader=await fresh.newPage();const reads=[];
-        reader.on("request",req=>{if(/\/data\/[^/]+\/text-/.test(new URL(req.url()).pathname)) reads.push(req.url());});
-        const query=async(lang,q)=>{await reader.goto(app+"?"+new URLSearchParams({lang,q}));await ready(reader);};
-        await query("la","cum");
-        assert.equal(await reader.locator(".article-text button").count(),0);
-        assert.equal((await reader.locator(".article").count()),4);assert.equal(reads.length,0);
-        await query("en","that");
-        const section=reader.locator(".article-text");
-        const links=section.locator("li a"),more=section.getByRole("button");
-        await links.first().waitFor();await reader.waitForFunction(()=>!document.querySelector(".article-text button").disabled);
-        const firstPage=await links.allTextContents();
-        assert.ok(firstPage.length>0 && firstPage.length<=12);assert.ok(reads.length>0 && reads.length<=4);
-        assert.ok(!firstPage.some(word=>word.toLowerCase()==="that"));
-        assert.ok(await section.evaluate(el=>el.nextElementSibling.classList.contains("dictionary-entries")));
-        const exactIds=await reader.locator(".dictionary-entries .article").evaluateAll(els=>els.map(el=>el.id));
-        await more.click();await reader.waitForFunction(()=>!document.querySelector(".article-text button").disabled);
-        const secondPage=await links.allTextContents();
-        assert.ok(secondPage.length>firstPage.length && secondPage.length<=firstPage.length+12);
-        assert.equal(new Set(secondPage.map(word=>word.toLowerCase())).size,secondPage.length);
-        const href=await links.first().getAttribute("href");
-        await links.first().click();await ready(reader);
-        assert.equal(new URL(reader.url()).search,new URL(href,app).search);
-        assert.equal(await reader.locator("#query").inputValue(),"that");
-        assert.ok((await reader.locator(".article-body").allInnerTexts()).some(body=>body.toLowerCase().includes("that")));
-        await reader.locator(".query-return").click();await ready(reader);await links.first().waitFor();
-        assert.deepEqual(await reader.locator(".dictionary-entries .article").evaluateAll(els=>els.map(el=>el.id)),exactIds);
-        await reader.reload();await ready(reader);await links.first().waitFor();
-        await reader.waitForFunction(()=>!document.querySelector(".article-text button").disabled);
-        assert.deepEqual(await links.allTextContents(),firstPage);
-        await query("la","zzzzzzzzzz");
-        await reader.waitForFunction(()=>document.querySelector(".article-text button") && !document.querySelector(".article-text button").disabled);
-        assert.equal(await links.count(),0);assert.equal(await reader.locator(".article").count(),0);
-      } finally {await fresh.close();}
+    await t.test("article text shares the sidebar list, loads bounded pages on request and opens exact headwords",async () => {
+      for (const options of [{viewport:{width:1200,height:820}},devices[device]]) {
+        const fresh=await browser.newContext(options);
+        try {
+          const reader=await fresh.newPage(), reads=[];
+          reader.on("request",req=>{if(/\/data\/[^/]+\/text-/.test(new URL(req.url()).pathname)) reads.push(req.url());});
+          const query=async(lang,q)=>{await reader.goto(app+"?"+new URLSearchParams({lang,q}));await ready(reader);};
+          const switcher=reader.getByRole("button",{name:"In article text",exact:true});
+          const textList=reader.getByRole("listbox",{name:"In article text"});
+          const alpha=reader.getByRole("listbox",{name:"Dictionary headwords"});
+          const optionsInText=textList.getByRole("option");
+          const more=reader.locator("#rail-more");
+          const idle=()=>reader.waitForFunction(()=>document.querySelector("#rail-scroll").getAttribute("aria-busy")==="false");
+          const openText=async()=>{await expandAnalyses(reader);await switcher.click();await idle();};
+          const ids=()=>reader.locator(".dictionary-entries .article").evaluateAll(els=>els.map(el=>el.id));
+          const count=async()=>Number(await optionsInText.first().getAttribute("aria-setsize"));
+          await query("la","cum");await expandAnalyses(reader);
+          assert.equal(await switcher.count(),0);assert.equal((await ids()).length,4);
+          await query("en","that");const original=await ids();
+          assert.equal(await reader.locator("#rail-disclosure").getAttribute("aria-expanded"),"false");
+          assert.equal(reads.length,0);
+          assert.equal(await reader.locator("#content .article-text").count(),0);
+          await openText();await optionsInText.first().waitFor();
+          assert.equal(await textList.getAttribute("id"),"rail-scroll");
+          assert.equal(await textList.locator('[aria-selected="true"]').count(),0);
+          const first=await count(),firstReads=reads.length;
+          assert.ok(first>0 && first<=12 && firstReads>0 && firstReads<=4);
+          assert.deepEqual(await ids(),original);
+          await textList.focus();await textList.press("Enter");
+          assert.equal(new URL(reader.url()).searchParams.has("head"),false);
+          await more.click();await idle();
+          const second=await count();
+          assert.ok(second>first && second<=first+12 && reads.length-firstReads<=4);
+          await textList.focus();await textList.press("End");
+          const last=textList.locator("[data-cursor]");
+          assert.equal(Number(await last.getAttribute("aria-posinset")),second);
+          assert.equal(await last.getAttribute("aria-selected"),"false");
+          const offset=await textList.evaluate(el=>el.scrollTop);
+          assert.ok(offset>0); const pageReads=reads.length;
+          await switcher.click();assert.equal(await alpha.getAttribute("id"),"rail-scroll");
+          await switcher.click();await idle();
+          assert.equal(await count(),second);assert.equal(reads.length,pageReads);
+          assert.ok(Math.abs(await textList.evaluate(el=>el.scrollTop)-offset)<2);
+          await textList.focus();await textList.press("Home");
+          const hit=optionsInText.first(),target=new URL(await hit.getAttribute("href"),app);
+          await hit.click();await ready(reader);
+          assert.equal(new URL(reader.url()).search,target.search);
+          assert.ok((await reader.locator(".article-body").allInnerTexts()).some(body=>body.toLowerCase().includes("that")));
+          await reader.locator(".query-return").click();await ready(reader);
+          assert.deepEqual(await ids(),original);
+          await query("la","transfer");await openText();
+          const transfer=textList.getByRole("option",{name:"abalieno",exact:true});
+          await transfer.waitFor();
+          assert.equal(await transfer.getAttribute("aria-selected"),"false");
+          const toAbalieno=await transfer.getAttribute("href");
+          await transfer.click();await ready(reader);
+          const matched=await ids();assert.ok(matched.length);
+          assert.equal(await reader.locator("#rail-disclosure").getAttribute("aria-expanded"),"false");
+          assert.ok((await reader.locator(".article-body.ls").innerText()).includes("ăb-ălĭēno"));
+          await expandAnalyses(reader);await reader.locator("#rail-mode").click();
+          const same=alpha.getByRole("option",{name:"abalieno",exact:true});
+          assert.equal(await same.getAttribute("href"),toAbalieno);
+          await same.click();await ready(reader);assert.deepEqual(await ids(),matched);
+          await query("la","zzzzzzzzzz");
+          assert.equal(await reader.locator("#rail-disclosure").getAttribute("aria-expanded"),"true");
+          await openText();assert.equal(await optionsInText.count(),0);assert.equal((await ids()).length,0);
+        } finally {await fresh.close();}
+      }
     });
 
     await t.test("entries collapse independently by touch and keyboard",async () => {

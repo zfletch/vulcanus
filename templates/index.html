@@ -92,10 +92,17 @@
           <svg class="forms-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h6m4 0h6M4 18h6m4 0h6"/></svg>
           <span>Browse headwords</span>
         </button>
+        <div class="text-tools" hidden>
+          <button id="rail-text" type="button" aria-controls="headword-panel" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h16M3 10h8M3 15h5"/><circle cx="16" cy="14" r="4"/><path d="m19 17 3 3"/></svg>
+            <span>In article text</span>
+          </button>
+          <button id="rail-more" type="button" aria-controls="headword-panel" hidden>Show more</button>
+        </div>
       </div>
       <div id="rail-scroll" tabindex="0">
         <div id="forms-panel"></div>
-        <section id="headword-panel" aria-label="Alphabetical headwords" hidden></section>
+        <div id="headword-panel" hidden></div>
       </div>
     </aside>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>

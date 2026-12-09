@@ -163,6 +163,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     }
     await page.goto(url+"?lang=la&q=malis&entry=ls%3Aid-n27761");await ready(page);
     assert.ok(await page.getByText("Article unavailable.",{exact:true}).isVisible());
+    await settings();await page.goto(url);await ready(page);
+    assert.equal(new URL(page.url()).searchParams.get("entry"),"ls:id-n27761");
+    assert.ok(await page.getByText("Article unavailable.",{exact:true}).isVisible());
     for (const [lang,query,edition,head] of [["la","amabant","elem","amo"],["grc","λόγου","ubs","λόγος"],["en","river","ra"],["en-grc","oxygen","wiki"]]) {
       const response=await lookup(lang,query,edition,head);
       assert.ok(response.fromServiceWorker());
@@ -184,11 +187,23 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       assert.ok((await page.reload()).fromServiceWorker());await ready(page);
     }
     await lookup("en","that");
-    const textHit=page.locator(".article-text li a").first();
+    await openRail();
+    await page.getByRole("button",{name:"In article text",exact:true}).click();
+    const textList=page.getByRole("listbox",{name:"In article text"});
+    const textHit=textList.getByRole("option").first();
     await textHit.waitFor();const target=await textHit.getAttribute("href");
+    assert.equal(await textList.locator('[aria-selected="true"]').count(),0);
+    await page.locator("#rail-more").click();
+    await page.waitForFunction(()=>Number(document.querySelector("#headword-panel [role=option]").getAttribute("aria-setsize"))>12);
     await textHit.click();await ready(page);
     assert.equal(new URL(page.url()).search,new URL(target,url).search);
-    assert.ok(await page.locator(".article-body.ra").count());
+    const expected=await page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id));
+    assert.ok(expected.length && await page.locator(".article-body.ra").count());
+    await settings();
+    await launch(true);
+    assert.ok((await page.goto(url)).fromServiceWorker());await ready(page);
+    assert.equal(new URL(page.url()).search,new URL(target,url).search);
+    assert.deepEqual(await page.locator(".reading .article").evaluateAll(els=>els.map(el=>el.id)),expected);
     await page.getByRole("link",{name:"Sources",exact:true}).click();
     assert.ok(await page.locator(".sources").isVisible());
     const fontLicenses = await page.locator("#font-licenses a").evaluateAll(links =>

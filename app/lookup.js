@@ -117,12 +117,15 @@
     return text.replace(/\p{L}+/gu,word => englishCapitals.get(word.toLowerCase()) || word);
   }
 
+  function navigationHead(lang, word) {
+    return (lang === "la" ? ortho.unmarked(ortho.latinDisplay(word)) : word).normalize("NFC");
+  }
+
   function suggestions(catalogs, term, limit = 12) {
     if (!catalogs.length || !term.trim() || limit < 1) return [];
     const {lang} = catalogs[0], typed = queryWord(lang,term.trim());
     const key = ortho.key(lang,typed), labels = new Map();
-    const display = word => lang === "la" ? ortho.unmarked(ortho.latinDisplay(word)) :
-      lang === "grc" ? ortho.unmarked(ortho.joinHeadword(word)) : word;
+    const display = word => lang === "grc" ? ortho.unmarked(ortho.joinHeadword(word)) : navigationHead(lang,word);
     function add(row) {
       const word = display(suggestionLabel(row));
       const id = ortho.key(lang,word);
@@ -147,7 +150,7 @@
     return [...labels.values()].slice(0,limit);
   }
 
-  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,lookupKey,queryWord,latinKey,englishKey};
+  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,navigationHead,lookupKey,queryWord,latinKey,englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();
