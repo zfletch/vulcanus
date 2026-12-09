@@ -129,7 +129,8 @@ def wiki_heading(text):
     if text.startswith("Ἠλεκτρονικὴ παιδιά"):
         return text.rsplit(":", 1)[1].strip(), []
     if text.startswith("Ἕνωσις (Union)"):
-        return "Union", ["Club", "Collegium", "Confederation", "Association"]
+        labels = [word.strip() for group in re.findall(r"\(([^()]+)\)", text) for word in group.split(",")]
+        return labels[0], labels[1:]
     # Editorial qualifiers can themselves contain punctuation or other languages.
     depth = 0
     for i, char in enumerate(text):
@@ -142,15 +143,13 @@ def wiki_heading(text):
             break
     else:
         raw = re.split(GREEK, text, maxsplit=1)[0]
-    label = raw.strip().translate(str.maketrans("ΖΗΕΑ", "ZHEA"))
+    label = raw.strip()
     short = re.sub(r"\s+\(.*$", "", label).strip()
     head = short or label
     aliases = [label] if head != label else []
     if not re.search(r"[\[\]{}()]", head):
         aliases.extend(s.strip() for s in re.split(r",\s+|\s+/\s+", head) if s.strip() != head)
     aliases.extend(re.findall(r"\(([A-Z][A-Z0-9-]+)\)", label))
-    if re.search(r"\w\([a-z]{1,5}\)", head):
-        aliases.extend([re.sub(r"\(([a-z]{1,5})\)", r"\1", head), re.sub(r"\([a-z]{1,5}\)", "", head)])
     return head, list(dict.fromkeys(aliases))
 
 

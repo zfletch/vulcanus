@@ -135,8 +135,7 @@ def woodhouse(directory):
                 continue
             head, *lines = record.strip().splitlines()
             head = re.sub(r"\[/?c(?: [^\]]+)?\]", "", head)
-            base = re.split(r"\s*\(|,|:", head, maxsplit=1)[0].strip()
-            aliases = [base] if base and base != head else []
+            aliases = []
             def formatted(line):
                 value = html.escape(line)
                 value = re.sub(r"\[/?c(?: [^\]]+)?\]", "", value)

@@ -130,7 +130,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(len(index["blocks"]), 151)
             self.assertEqual(len(index["rows"]), manifest["articles"])
             self.assertEqual(len(index["blocks"]), manifest["blocks"])
-            for name in ["index", *index["blocks"]]:
+            edition_index = json.loads(package.read("app/data/sh/index.js").decode().removeprefix("document.currentScript.lexiconData=")[:-2])
+            self.assertEqual({key:index[key] for key in edition_index}, edition_index)
+            for name in index["blocks"]:
                 path = f"app/data/sh/{name}.js"
                 self.assertEqual((ROOT / path).read_bytes(), package.read(path), path)
             for notice in ("RIGHTS.md", "LICENSE.upstream", "SOURCES.txt"):

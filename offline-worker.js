@@ -105,7 +105,9 @@ function validate(manifest, release) {
   const rows = records(manifest);
   const required = ["index.html","app/manifest.webmanifest","app/main.js","app/greek.js","app/stems.js",
     "app/data/morpheus/engine.js","app/data/morpheus/stems.js",
-    ...["ascii","generator","macronizer","quantity","surface"].map(x => "app/data/models/" + x + ".js")];
+    ...((manifest.lookupFormat === 2) ? ["ascii","quantity","citations"] : ["ascii","generator","macronizer","quantity","surface"])
+      .map(x => "app/data/models/" + x + ".js")];
+  if (manifest.lookupFormat === 2) required.push("app/text-search.js","app/orthography.js");
   if (required.some(path => !manifest.shared.some(row => row[0] === path))) throw new Error("Incomplete reader files.");
   for (const [path,size,hash] of rows.values()) {
     if (!new URL(path,scope).href.startsWith(scope) || !/^[a-zA-Z0-9._/-]+$/.test(path) || path.split("/").includes("..") ||
@@ -119,7 +121,9 @@ function validate(manifest, release) {
 }
 
 async function fetchManifest(release) {
-  const response = await fetch(new URL("app/data/offline.json?v=" + release,scope),{cache:"no-store"});
+  const get = name => fetch(new URL("app/data/"+name+"?v="+release,scope),{cache:"no-store"});
+  let response = await get("offline-v2.json");
+  if (response.status === 404) response = await get("offline.json");
   if (!response.ok) throw new Error("Could not load the offline file list.");
   return validate(await response.json(),release);
 }
@@ -150,10 +154,13 @@ async function checkEdition(manifest, id) {
   const buffer = index && await read("assets",index[2]);
   const text = buffer && new TextDecoder().decode(buffer), marker = "document.currentScript.lexiconData=";
   if (!text?.startsWith(marker)) throw new Error("Missing dictionary index.");
-  const {blocks} = JSON.parse(text.slice(marker.length).replace(/;\s*$/,""));
+  const {blocks,search} = JSON.parse(text.slice(marker.length).replace(/;\s*$/,""));
   const names = new Set(rows.map(row => row[0]));
   if (!blocks.length || blocks.some(block => !names.has(prefix + block + ".js")))
     throw new Error("The download is missing dictionary articles.");
+  if (manifest.lookupFormat === 2 && (!search?.filters?.length || !search.chunks?.length ||
+      [...search.filters,...search.chunks.map(chunk=>chunk[1])].some(file=>!names.has(prefix+file+".js"))))
+    throw new Error("The download is missing article text search files.");
 }
 
 function snapshotFor(saved, version) {
@@ -348,7 +355,7 @@ self.addEventListener("fetch",event => {
   if (req.method !== "GET" || !req.url.startsWith(scope)) return;
   const url = new URL(req.url), base = new URL(scope);
   const path = url.pathname.slice(base.pathname.length) || "index.html";
-  if (path === "app/release.json" || path === "app/data/offline.json" || path === "offline-worker.js") return;
+  if (path === "app/release.json" || path === "app/data/offline.json" || path === "app/data/offline-v2.json" || path === "offline-worker.js") return;
   event.respondWith(respond(event,url,path).catch(() => new Response(
     path === "index.html" ? "Offline reader files are unavailable. Reconnect and download a dictionary in Settings." : "This file is unavailable offline.",
     {status:503,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}})));

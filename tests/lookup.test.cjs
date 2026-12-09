@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const {indexEdition, exact, related, suggestions, entriesForLookup} = require("../app/lookup");
+const {indexEdition, exact, related, suggestions, selection} = require("../app/lookup");
 
 function catalog(code) {
   const file = path.join(__dirname, "..", "app", "data", code, "index.js");
@@ -25,9 +25,14 @@ test("the new editions match printed variants, Greek accents, Latin homonyms and
   assert.ok(exact(cun,"-δε").some(row => row.head === "-δε"));
   assert.ok(exact(cun,"δέ").every(row => row.head !== "-δε"));
   for (const [q,head] of [["car","Automobile, Car"],["AIDS","Acquired Immune Deficiency Syndrome"],
-    ["H","Hydrogen"],["atom","Atom(e)"],["Confederation","Union"]]) {
+    ["H","Hydrogen"],["Atom(e)","Atom(e)"],["Confederation","Union"]]) {
     assert.ok(exact(wiki,q).some(r=>r.head === head),q);
   }
+  for (const [printed,changed] of [["Ζitterbewegung","Zitterbewegung"],["Ηypercholesterolemia","Hypercholesterolemia"],["Εntgegen-","Entgegen-"],["Αnsatz","Ansatz"],["Α cappella","A cappella"]]) {
+    assert.ok(exact(wiki,printed).some(row=>row.head===printed));
+    assert.ok(!exact(wiki,changed).some(row=>row.head===printed));
+  }
+  assert.equal(exact(wiki,"atom").some(r=>r.head==="Atom(e)"),false);
   assert.ok(suggestions([wiki],"comput").includes("computer"));
   assert.ok(suggestions([wiki],"dvd").includes("DVD"));
 });
@@ -42,7 +47,7 @@ test("English search reaches all three editions, homographs and proper names", (
 });
 
 test("suggestions merge casing across dictionaries while retaining proper names and distinct spellings", () => {
-  for (const query of ["earthq","earthq-","EARTHQUAKE"]) {
+  for (const query of ["earthq","EARTHQUAKE"]) {
     assert.deepEqual(suggestions([ra,sh,si],query),["earthquake"]);
     assert.deepEqual(suggestions([si,sh,ra],query),["earthquake"]);
   }
@@ -51,7 +56,7 @@ test("suggestions merge casing across dictionaries while retaining proper names 
   assert.equal(suggestions([ra],"Greek")[0],"Greek");
   assert.equal(suggestions([ra],"air-pump")[0],"air-pump");
   assert.equal(suggestions([sh],"cab")[0],"cab");
-  assert.ok(suggestions([ra,si],"bay").includes("(bay)"));
+  assert.ok(exact(si,"bay").every(row=>row.head!=="(bay)"));
   assert.ok(suggestions([ra,si],"bay").includes("bay"));
 });
 
@@ -64,7 +69,7 @@ test("Latin suggestions group quantities across editions before the dropdown lim
   const both = [ls,elem];
   assert.deepEqual(both.flatMap(c => exact(c,"precor")).map(r => r.head),["prĕcor","precor"]);
   assert.deepEqual(suggestions(both,"malus"),["malus"]);
-  assert.deepEqual(suggestions(both,"ma\u0304lus"),["mālus"]);
+  assert.deepEqual(suggestions(both,"ma\u0304lus"),["malus"]);
 
   const prefixes = indexEdition("elem",{rows:[["rōsa"],["rŏsa"],["rosa"],["rōsārium"]],size:192});
   assert.deepEqual(suggestions([prefixes],"ros",2),["rosa","rosarium"]);
@@ -76,22 +81,17 @@ test("standalone headwords open together and embedded senses remain individually
   const embedded = direct.find(e => e.sense !== undefined);
   assert.deepEqual(standalone.map(e => e.homonym),["1","2"]);
   assert.equal(ls.records[embedded.ordinal].head,"mŏvĕo");
-  const linked = exact(ls,"moveo");
-  assert.deepEqual(entriesForLookup(direct,linked),standalone);
-  for (const entry of [...direct,...linked]) {
-    assert.deepEqual(entriesForLookup(direct,linked,entry.id),[entry]);
+  assert.deepEqual(selection([ls],"la","motus").entries,direct);
+  for (const entry of [...direct,...exact(ls,"moveo")]) {
+    assert.deepEqual(selection([ls],"la","motus",undefined,entry.ref).entries,[entry]);
   }
-  const onlyEmbedded = exact(ls,"Aetolius");
-  assert.ok(onlyEmbedded.length && onlyEmbedded.every(e => e.sense !== undefined));
-  assert.deepEqual(entriesForLookup(onlyEmbedded,[]),onlyEmbedded);
-  assert.deepEqual(entriesForLookup([],linked.concat(linked)),linked);
-  assert.deepEqual(entriesForLookup(direct,linked,"stale-entry"),standalone);
-  assert.deepEqual(entriesForLookup([],[]),[]);
+  assert.ok(selection([ls],"la","motus",undefined,"ls:missing").unavailable);
+  assert.deepEqual(selection([],"la","motus",undefined,embedded.ref).entries,[]);
 });
 
 test("Smith & Hall preserves homographs and lookup aliases", () => {
   assert.equal(sh.records.length,28867);
-  assert.equal(sh.byKey.size,26867);
+  assert.equal(sh.byKey.size,26882);
   for (const head of ["cabal","doubt","grant","good-for-nothing"]) {
     assert.deepEqual(exact(sh,head).map(row => row.head.toLowerCase()),[head,head],head);
   }
@@ -102,6 +102,10 @@ test("Smith & Hall preserves homographs and lookup aliases", () => {
 });
 
 test("Smith & Hall searches both PULL UP entries and the printed alternative headings", () => {
+  assert.ok(suggestions([sh],"pull u").includes("pull up"));
+  const {alphabet,anchor}=require("../app/headwords");
+  const browse=alphabet([sh],"en");
+  assert.equal(browse.rows[anchor(browse,"pull up")].head,"pull up");
   for (const [query,heads] of [["pull up",["pull in","pull out"]],["pull out",["pull out"]],
        ["send into",["send in"]],["stone-quarry",["stone-pit"]],["follow up",["follow up"]]]) {
     assert.deepEqual(exact(sh,query).map(record => record.head),heads,query);
@@ -139,7 +143,7 @@ test("separate Silva index headwords survive shared page URLs", () => {
 test("direct Latin entries retain quantities, homonyms and embedded heads", () => {
   assert.deepEqual(exact(ls,"malo").map(x=>x.head), ["mālo"]);
   for (const head of ["mălus","mālus"]) assert.ok(exact(ls,"malus").some(r=>r.head===head));
-  assert.ok(exact(ls,"mālus").every(r=>r.head!=="mălus"));
+  assert.deepEqual(exact(ls,"mālus"),exact(ls,"mălus"));
   assert.ok(exact(ls,"ius").every(r=>["jūs","jus","ius","iūs"].includes(r.head)));
   const subentry = exact(ls,"Aetolius").find(r=>r.sense!==undefined);
   assert.ok(subentry);

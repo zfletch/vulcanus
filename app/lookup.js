@@ -1,172 +1,66 @@
 (() => {
   "use strict";
-
-  const {joinHeadword} = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
+  const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
   const Greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
-  const greekEdition = source => ["lsj","aut","middle","cun","ubs","bailly"].includes(source);
-  const latinEdition = source => ["ls","elem","gaff"].includes(source);
-  const fold = value => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
-    .replaceAll("æ", "ae").replaceAll("œ", "oe").trim();
-  const latinKey = value => fold(joinHeadword(value)).replaceAll("j", "i").replaceAll("v", "u");
-  const englishKey = value => fold(value).replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
-  const compact = key => key.replace(/[-·|]/g, "");
+  const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly"].includes(id);
+  const latinEdition = id => ["ls","elem","gaff"].includes(id);
+  const language = id => greekEdition(id) ? "grc" : latinEdition(id) ? "la" : "en";
+  const latinKey = word => ortho.key("la",word);
+  const englishKey = word => ortho.key("en",word);
+  const spellingKey = englishKey;
+  const queryWord = (lang,word) => lang === "grc" ? Greek.unicode(word) : word;
+  const lookupKey = (lang,word) => ortho.key(lang,queryWord(lang,word));
 
   function indexEdition(source, data) {
-    const byKey = new Map();
-    const keyOf = greekEdition(source) ? Greek.key : latinEdition(source) ? latinKey : englishKey;
-    const byId = new Map();
-    function insert(row, i, sense) {
-      const id = source + "-" + i + (sense === undefined ? "" : "-s" + sense);
-      const record = {id, source, head: row[0], ordinal: i, aliases: []};
-      if (sense !== undefined) record.sense = sense;
-      if (source === "ls") {
-        [record.head, record.pos, record.gender, record.inflections, record.homonym,
-          record.aliases, record.secondaryPos = []] = row;
-      } else if (source !== "ra") {
-        if (latinEdition(source)) record.inflections = "";
-        record.aliases = row[1] || [];
-        record.homonym = row[2] || "";
-      }
-      if (latinEdition(source) || greekEdition(source)) {
-        const joined = joinHeadword(record.head);
-        if (joined !== record.head) {
-          record.printedHead = record.head;
-          record.head = joined;
-        }
-        record.aliases = record.aliases.map(joinHeadword);
-        if (greekEdition(source) && /\(\p{Script=Greek}{1,3}\)/u.test(record.head)) {
-          const ending = /\((\p{Script=Greek}{1,3})\)/gu;
-          record.aliases.push(record.head.replace(ending,"$1"),record.head.replace(ending,""));
-        }
-      }
-      if (i >= data.properStart) record.properName = true;
-      const keys = new Set([record.head, ...record.aliases].map(keyOf));
-      if (latinEdition(source)) for (const key of [...keys]) keys.add(compact(key));
-      for (const key of keys) {
+    const lang = language(source), byKey = new Map(), byId = new Map(), byRef = new Map();
+    const keyOf = word => ortho.key(lang,word);
+    function insert(row, ordinal, sense, stable) {
+      const id = source+"-"+ordinal+(sense === undefined ? "" : "-s"+sense);
+      const ref = stable ? source+":"+stable : undefined;
+      const aliases = row[1];
+      const entry = {id,ref,source,ordinal,sense,head:row[0],aliases:aliases || [],
+        homonym:row[2] || "",properName:ordinal >= data.properStart};
+      for (const key of new Set([entry.head,...entry.aliases].map(keyOf))) {
         if (!key) continue;
-        if (!byKey.has(key)) byKey.set(key, []);
-        byKey.get(key).push(record);
+        if (!byKey.has(key)) byKey.set(key,[]);
+        byKey.get(key).push(entry);
       }
-      byId.set(id,record);
-      return record;
+      byId.set(id,entry);
+      if (ref) byRef.set(ref,entry);
+      return entry;
     }
-    const records = data.rows.map((row,i) => insert(row,i));
-    for (const [parent,sense,row] of data.subentries || []) insert(row,parent,sense);
-    return {source, records, byKey, byId, blockSize: data.size, blocks: data.blocks, keyOf};
+    const records = data.rows.map((row,i) => insert(row,i,undefined,data.refs?.[i]));
+    const children = (data.subentries || []).map(([parent,sense,row],i) => insert(row,parent,sense,data.subrefs?.[i]));
+    return {source,lang,records,searchRecords:children.length ? records.concat(children) : records,byId,byRef,byKey,keyOf,blockSize:data.size,blocks:data.blocks,
+      search:data.search,legacy:data.legacy === true};
   }
 
-  function vowels(word) {
-    const bases = [];
-    const spelling = joinHeadword(word).toLowerCase().replaceAll("æ","ae").replaceAll("œ","oe");
-    for (const char of spelling.normalize("NFD").replace(/[-·|]/g, "")) {
-      if (char === "\u0304" || char === "\u0306") {
-        if (bases.length) bases[bases.length - 1] |= char === "\u0304" ? 1 : 2;
-      } else if (!/\p{M}/u.test(char)) {
-        bases.push(0);
-      }
+  function exact(catalog, query) {
+    return catalog.byKey.get(lookupKey(catalog.lang,query)) || [];
+  }
+
+  function selection(catalogs, lang, query, head, articleId) {
+    const active = queryWord(lang,head || query);
+    const key = ortho.key(lang,active);
+    if (articleId) {
+      const catalog = catalogs.find(c => articleId.startsWith(c.source+":") || articleId.startsWith(c.source+"-"));
+      const article = catalog?.byRef.get(articleId) || (catalog?.legacy && catalog.byId.get(articleId));
+      return {active:article?.head || active,key:article ? ortho.key(lang,article.head) : key,
+        entries:article ? [article] : [],article,unavailable:!article};
     }
-    return bases;
+    return {active,key,entries:catalogs.flatMap(c => c.byKey.get(key) || []),unavailable:false};
   }
 
-  function exact(edition, query) {
-    if (greekEdition(edition.source)) {
-      const homonym = query.match(/\d+$/)?.[0] || "";
-      const word = homonym ? query.slice(0,-homonym.length) : query;
-      const rows = edition.byKey.get(edition.keyOf(word)) || [];
-      return rows.filter(row => (!homonym || row.homonym === homonym) &&
-        [row.head,...row.aliases].some(spelling => Greek.matches(word,spelling)));
-    }
-    const key = edition.keyOf(query);
-    let rows = edition.byKey.get(key) || (latinEdition(edition.source) && edition.byKey.get(compact(key))) || [];
-    if (!latinEdition(edition.source)) {
-      const literal = fold(query);
-      return [...rows].sort((a,b) => Number(fold(b.head) === literal) - Number(fold(a.head) === literal));
-    }
-    const primary = rows.filter(entry => compact(latinKey(entry.head)) === compact(key));
-    if (primary.length) rows = primary;
-    if (!/[\u0304\u0306]/u.test(query.normalize("NFD"))) return rows;
-    const marks = vowels(query);
-    return rows.filter(entry => [entry.head,...entry.aliases].some(spelling => {
-      if (compact(latinKey(spelling)) !== compact(key)) return false;
-      const observed = vowels(spelling);
-      return marks.every((mark,i) => !mark || !observed[i] || Boolean(observed[i] & mark));
-    }));
+  // Navigation may use an edition's explicit alternate spelling. Keep the
+  // article object intact, and always navigate by the displayed spelling.
+  function namesFor(catalog, entry) {
+    const primary = catalog.keyOf(entry.head);
+    return [entry.head, ...entry.aliases.filter(word=>catalog.keyOf(word)!==primary)];
   }
 
-  function entriesForLookup(direct, linked, requestedId) {
-    if (requestedId) {
-      const selected = [...direct,...linked].find(entry => entry.id === requestedId);
-      if (selected) return [selected];
-    }
-    const standalone = direct.filter(entry => entry.sense === undefined);
-    if (standalone.length) return standalone;
-    return direct.length ? direct : [...new Set(linked)];
+  function named(entry, head) {
+    return head === entry.head ? entry : {...entry,head};
   }
-
-  function greekAnalysisEntries(catalog, row) {
-    const spelling = word => Greek.unicode(word).normalize("NFD").replace(/[\u0304\u0306]/gu,"")
-      .replace(/ς/gu,"σ").normalize("NFC");
-    const lemma = spelling(row.lemma);
-    const candidates = exact(catalog,row.lemma);
-    const matches = candidates.filter(entry => [entry.head,...entry.aliases].some(word => spelling(word) === lemma));
-    // Some editions capitalize a lemma that Morpheus writes in lower case.
-    let pool = matches.length ? matches : candidates.filter(entry => [entry.head,...entry.aliases]
-      .some(word => spelling(word).toLowerCase() === lemma.toLowerCase()));
-    // Some lexica print a grave on enclitics that the parser leaves unaccented.
-    if (!pool.length && !/[\u0300\u0301\u0342]/u.test(lemma.normalize("NFD"))) {
-      pool = candidates.filter(entry => spelling(entry.head).normalize("NFD").replace(/\u0300/gu,"") === lemma.normalize("NFD"));
-    }
-    if (!row.homonym || !["lsj","aut"].includes(catalog.source)) return pool;
-    const numbered = pool.filter(entry => entry.homonym === row.homonym);
-    return numbered.length ? numbered : pool.filter(entry => !entry.homonym);
-  }
-
-  // Consult the printed grammatical opening when an edition's index links multiple
-  // homographs. Homograph numbers from different dictionaries are independent.
-  function latinGrammar(html) {
-    const opening = html.replace(/^[\s\S]*?<\/(?:strong|h3)>/i,"").split(/<div class="sense|<br\b|<cite\b/i)[0]
-      .replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim().slice(0,130);
-    const gender = opening.match(/(?:^|,\s*)([mfn])\.?(?=\s*(?:[,;:(]|$))/i)?.[1]?.toLowerCase();
-    if (gender) return {pos:"N",gender:{m:"masc",f:"fem",n:"neut"}[gender]};
-    if (/^(?:adv\.|.*?\bpris advt\b)/i.test(opening)) return {pos:"ADV"};
-    if (/^(?:adj\.|a,\s*um\b)/i.test(opening)) return {pos:"ADJ"};
-    if (/^(?:prep|prép)\./i.test(opening)) return {pos:"PREP"};
-    if (/^(?:conj|conjc)\./i.test(opening)) return {pos:"CONJ"};
-    if (/^(?:pron)\./i.test(opening)) return {pos:"PRO"};
-    if (/^(?:interj)\./i.test(opening)) return {pos:"INTJ"};
-    if (/\b(?:tr|intr)\.(?:\s|,|$)/i.test(opening)) return {pos:"V"};
-    return {};
-  }
-
-  function latinHomographs(part, candidates, grammar) {
-    const pos = part.pos === "PN" ? "N" : part.pos;
-    const matches = candidates.filter(entry => {
-      const hint = grammar.get(entry.id) || {};
-      return (!hint.pos || hint.pos === pos) && (!hint.gender || !part.tags.some(t =>
-        ["masc","fem","neut"].includes(t) && t !== hint.gender));
-    });
-    const marked = matches.filter(entry => entry.head.normalize("NFC") === part.lemma.normalize("NFC"));
-    return marked.length && /\u0304/u.test(part.lemma.normalize("NFD")) ? marked : matches;
-  }
-
-  // Use the same selection for the rail, the heading and the dictionary articles.
-  function readingSelection(groups, direct, requested, analysisKey, headwords) {
-    const selected = groups.find(group => group.key === analysisKey);
-    if (!requested && !headwords && selected) return {active:selected,entries:selected.entries};
-
-    const exact = requested ? [requested] : headwords || entriesForLookup(direct,[]);
-    if (exact.length || headwords) {
-      const ids = new Set(exact.map(entry => entry.id));
-      const active = exact.length ? groups.find(group => group.entries.length === ids.size &&
-        group.entries.every(entry => ids.has(entry.id))) : undefined;
-      return {active,entries:exact};
-    }
-    const active = groups.find(group => group.entries.length) || groups[0];
-    return {active,entries:active?.entries || []};
-  }
-
-  const spellingKey = head => head.normalize("NFC").toLowerCase();
-  const unmarked = head => head.normalize("NFD").replace(/\p{M}/gu,"").normalize("NFC");
 
   function related(edition, query, max = Infinity, distinctBy = spellingKey) {
     const key = edition.keyOf(query);
@@ -177,10 +71,13 @@
       const isPrefix = normalized.startsWith(key);
       if (!isPrefix && (latinEdition(edition.source) || greekEdition(edition.source) || !normalized.includes(" " + key))) continue;
       for (const record of records) {
-        const spelling = distinctBy(record.head);
-        if (seen.has(spelling) || edition.keyOf(record.head) === key) continue;
-        seen.add(spelling);
-        (isPrefix ? prefix : inside).push(record);
+        for (const head of namesFor(edition,record)) {
+          if (edition.keyOf(head) !== normalized) continue;
+          const spelling = distinctBy(head);
+          if (seen.has(spelling)) continue;
+          seen.add(spelling);
+          (isPrefix ? prefix : inside).push(named(record,head));
+        }
       }
       if (prefix.length >= max) break;
     }
@@ -221,47 +118,36 @@
   }
 
   function suggestions(catalogs, term, limit = 12) {
-    if (!catalogs.length || !term || limit <= 0) return [];
-    const input = term.trim();
-    const first = catalogs[0];
-    const greek = greekEdition(first.source);
-    const classical = greek || latinEdition(first.source);
-    const distinctBy = classical ? first.keyOf : spellingKey;
-    const typed = classical ? joinHeadword(greek ? Greek.unicode(input) : input).normalize("NFC") : input;
-    const query = classical ? unmarked(typed) : typed;
-    if (!query) return [];
-    const direct = catalogs.flatMap(catalog => exact(catalog,query));
-
-    // Keep marks and homograph numbers the reader explicitly supplied for a
-    // matching full headword. They can distinguish articles or morphology.
-    const numbered = greek && /\d+$/.test(typed);
-    const explicit = classical && direct.length && (numbered || typed !== query) &&
-      catalogs.some(catalog => exact(catalog,typed).length);
-    const preciseKey = explicit ? distinctBy(numbered ? typed.replace(/\d+$/,"") : typed) : null;
-
-    const words = new Map();
+    if (!catalogs.length || !term.trim() || limit < 1) return [];
+    const {lang} = catalogs[0], typed = queryWord(lang,term.trim());
+    const key = ortho.key(lang,typed), labels = new Map();
+    const display = word => lang === "la" ? ortho.unmarked(ortho.latinDisplay(word)) :
+      lang === "grc" ? ortho.unmarked(ortho.joinHeadword(word)) : word;
     function add(row) {
-      const head = suggestionLabel(row);
-      const key = distinctBy(head);
-      let label = classical ? unmarked(head) : head;
-      if (key === preciseKey) label = typed;
-      const previous = words.get(key);
-      if (!previous || row.properName || (!previous.properName && (row.source === "si" ||
-          (previous.label === previous.label.toUpperCase() && label !== label.toUpperCase())))) {
-        words.set(key,{label,properName:row.properName});
-      }
+      const word = display(suggestionLabel(row));
+      const id = ortho.key(lang,word);
+      if (!labels.has(id) || row.properName) labels.set(id,word);
     }
-
-    direct.forEach(add);
-    const nearby = catalogs.map(catalog => related(catalog,query,limit,distinctBy));
-    const longest = Math.max(0,...nearby.map(rows => rows.length));
-    for (let i = 0; i < longest; i++) {
+    const matches = catalogs.flatMap(c => c.byKey.get(key) || []);
+    if (matches.length) {
+      // A source alias is a valid query in its own right. Selecting its suggestion
+      // must keep all articles for that alias, including those in other editions.
+      for (const catalog of catalogs) {
+        for (const row of catalog.byKey.get(key) || []) {
+          for (const head of namesFor(catalog,row)) if (catalog.keyOf(head) === key) add(named(row,head));
+        }
+      }
+      if (lang === "grc" && typed !== ortho.unmarked(typed) && matches.some(row=>
+        [row.head,...row.aliases].some(head=>ortho.joinHeadword(head).normalize("NFC")===typed))) labels.set(key,typed);
+    }
+    const nearby = catalogs.map(c => related(c,typed,limit,c.keyOf));
+    for (let i=0; i<Math.max(0,...nearby.map(rows=>rows.length)); i++) {
       for (const rows of nearby) if (rows[i]) add(rows[i]);
     }
-    return [...words.values()].slice(0,limit).map(word => word.label);
+    return [...labels.values()].slice(0,limit);
   }
 
-  const api = {indexEdition, exact, related, suggestions, suggestionLabel, entriesForLookup, greekAnalysisEntries, latinGrammar, latinHomographs, readingSelection, latinKey, englishKey};
+  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,lookupKey,queryWord,latinKey,englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();

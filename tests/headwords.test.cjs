@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const {indexEdition,readingSelection,greekAnalysisEntries} = require("../app/lookup");
+const {indexEdition,selection,lookupKey,suggestions} = require("../app/lookup");
 const {alphabet,anchor,entries} = require("../app/headwords");
 
 function catalog(source, rows, subentries = [], properStart) {
@@ -19,23 +19,23 @@ test("Greek browse keeps accents and case, grouping canonical Unicode and dictio
   assert.equal(chosen(index,"ἐωω"),"ζάω");
   const missingAccent = {key:middle.keyOf("εἴμι"),word:"εἴμι"};
   assert.equal(chosen(index,"εἴμι"),index.rows.find(r=>index.compare(r,missingAccent)>=0).head);
-  assert.deepEqual(entries(catalogs,"grc","εἶμι").map(e=>e.id),["middle-2","aut-0","aut-1"]);
-  assert.deepEqual(entries(catalogs,"grc","ἄγω").map(e=>e.id),["middle-0"]);
-  assert.deepEqual(greekAnalysisEntries(middle,{lemma:"τις",pos:"pronoun"}).map(e=>e.head),["τις"]);
+  assert.deepEqual(entries(catalogs,"grc","εἶμι").map(e=>e.id),["middle-1","middle-2","aut-0","aut-1"]);
+  assert.deepEqual(entries(catalogs,"grc","ἄγω").map(e=>e.id),["middle-0","aut-2"]);
+  assert.deepEqual(entries([middle],"grc","τις").map(e=>e.head),["τίς","τις"]);
 });
 
 test("Latin browse groups quantity variants and homographs but preserves case, senses and printed quantities",() => {
   const elem = catalog("elem",[["mandātus",[],"1"],["mandātus",[],"2"],["Mālus"],["mālus"],["mălus"],["moveo"]],[[5,7,["mōtus"]]]);
   const gaff = catalog("gaff",[["mandatus"],["mandătus"]]);
   const catalogs = [elem,gaff], index = alphabet(catalogs,"la");
-  assert.equal(index.rows.length,5);
+  assert.equal(index.rows.length,4);
   assert.equal(chosen(index,"mandatus"),"mandātus");
   assert.equal(chosen(index,"mo-tus","elem-5-s7"),"mōtus");
   assert.deepEqual(entries(catalogs,"la","manda\u0304tus").map(e=>e.id),["elem-0","elem-1","gaff-0","gaff-1"]);
-  assert.deepEqual(entries(catalogs,"la","mălus").map(e=>e.id),["elem-3","elem-4"]);
-  assert.deepEqual(entries(catalogs,"la","Mālus").map(e=>e.id),["elem-2"]);
+  assert.deepEqual(entries(catalogs,"la","mălus").map(e=>e.id),["elem-2","elem-3","elem-4"]);
+  assert.deepEqual(entries(catalogs,"la","Mālus").map(e=>e.id),["elem-2","elem-3","elem-4"]);
   const mixed = catalog("elem",[["mōtus",[],"1"],["mōtus",[],"2"],["moveō"]],[[2,7,["mōtus"]]]);
-  assert.deepEqual(entries([mixed],"la","motus").map(e=>e.id),["elem-0","elem-1"]);
+  assert.deepEqual(entries([mixed],"la","motus").map(e=>e.id),["elem-0","elem-1","elem-2-s7"]);
   assert.equal(chosen(alphabet([mixed],"la"),"motus","elem-2-s7"),"mōtus");
 });
 
@@ -44,26 +44,43 @@ test("both English lists group equivalent displayed words, respect proper names 
     const catalogs = [catalog(sources[0],[["GRANT"],["RIVER"],["STONE"],["STONE"],["Stone"]],[],4),
       catalog(sources[1],[["grant"],["river"],["stone"]])];
     const index = alphabet(catalogs,lang);
-    assert.equal(index.rows.length,4);
+    assert.equal(index.rows.length,3);
     assert.equal(chosen(index,"river"),"river");
     assert.equal(chosen(index,"s’able").toLowerCase(),"stone");
-    assert.equal(entries(catalogs,lang,"stone").length,3);
-    assert.deepEqual(entries(catalogs,lang,"Stone").map(e=>e.id),[sources[0]+"-4"]);
+    assert.equal(entries(catalogs,lang,"stone").length,4);
+    assert.deepEqual(entries(catalogs,lang,"Stone").map(e=>e.id),[sources[0]+"-2",sources[0]+"-3",sources[0]+"-4",sources[1]+"-2"]);
     assert.equal(anchor(index,"aardvark"),0);
-    assert.equal(anchor(index,"zzzz"),3);
+    assert.equal(anchor(index,"zzzz"),2);
   }
   assert.equal(anchor(alphabet([],"grc"),"λόγος"),-1);
 });
 
-test("implicit and explicit analyses share one reader state while exact and single-article links retain their scope",() => {
-  const [verb1,verb2,noun,other] = ["ls-1","elem-1","ls-2","ls-3"].map(id=>({id}));
-  const verb = {key:"v",entries:[verb1,verb2]}, n = {key:"n",entries:[noun]}, empty = {key:"empty",entries:[]};
-  const resolve = (direct,requested,key,browse) => readingSelection([verb,n,empty],direct,requested,key,browse);
-  assert.deepEqual(resolve([]),resolve([],null,"v"));
-  assert.deepEqual(resolve([]),{active:verb,entries:[verb1,verb2]});
-  assert.deepEqual(resolve([noun,other]),{active:undefined,entries:[noun,other]});
-  assert.deepEqual(resolve([],verb1),{active:undefined,entries:[verb1]});
-  assert.deepEqual(resolve([],noun),{active:n,entries:[noun]});
-  assert.deepEqual(resolve([noun],null,"empty"),{active:empty,entries:[]});
-  assert.deepEqual(resolve([],null,null,[noun,other]),{active:undefined,entries:[noun,other]});
+test("selection is the union of the same per-source exact sets through all orthographic spellings",()=>{
+  for (const [lang,source,other,words] of [
+    ["grc","middle","aut",["ᾄδω","ΑΔΩ","ἀίδω".replace("ί",""),"a)/|dw","ᾄδω".normalize("NFD")]],
+    ["la","elem","gaff",["Jū-vĕnis","iuuenis","JUVENIS"]],
+    ["en","sh","ra",["GOOD-FOR-NOTHING","goodfornothing"]],
+    ["en-grc","wood","wiki",["Œuvre","oeuvre"]]
+  ]) {
+    const [a,b]=[source,other].map(id=>indexEdition(id,{rows:[[words[0]],[words[1]]],refs:["A","B"]}));
+    for (const term of words) {
+      assert.equal(lookupKey(lang,term),lookupKey(lang,words[0]));
+      const read=cats=>selection(cats,lang,"unrelated",term).entries.map(r=>r.id);
+      assert.deepEqual(read([a,b]),[...read([a]),...read([b])]);
+      assert.equal(read([a,b]).length,4);
+    }
+    assert.equal(selection([a],lang,"missing").entries.length,0);
+    assert.equal(selection([a],lang,"missing",undefined,source+":A").entries[0].id,source+"-0");
+    assert.ok(selection([b],lang,words[0],undefined,source+":A").unavailable);
+    assert.ok(selection([a],lang,words[0],undefined,source+"-0").unavailable);
+  }
+});
+test("Latin display uses i for j across edition orders without changing printed heads",()=>{
+  const a=catalog("elem",[["iūcundē"],["iūcundus"]]), b=catalog("gaff",[["jūcundē"],["jūcundus"]]);
+  for (const cats of [[a,b],[b,a],[b]]) {
+    assert.deepEqual(suggestions(cats,"juc"),["iucunde","iucundus"]);
+    assert.deepEqual(alphabet(cats,"la").rows.map(r=>r.head),["iūcundē","iūcundus"]);
+    assert.equal(selection(cats,"la","iucundus").entries.length,cats.length);
+  }
+  assert.equal(b.records[0].head,"jūcundē");
 });

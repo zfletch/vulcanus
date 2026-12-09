@@ -2,22 +2,10 @@
   "use strict";
   const lookup = typeof module === "object" && module.exports ? require("./lookup") : globalThis.LexiconLookup;
   const greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
+  const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
   const lengths = word => (word.normalize("NFD").match(/[\u0304\u0306]/gu) || []).length;
-
-  function identity(lang, spelling) {
-    if (lang === "grc") spelling = greek.unicode(spelling);
-    if (lang === "la") spelling = spelling.normalize("NFD").replace(/[\u0304\u0306]/gu,"");
-    return spelling.normalize("NFC");
-  }
-
-  function entries(catalogs, lang, head) {
-    const word = identity(lang,head);
-    return catalogs.flatMap(catalog => {
-      const matches = (catalog.byKey.get(catalog.keyOf(head)) || [])
-        .filter(entry => identity(lang,lookup.suggestionLabel(entry)) === word);
-      return lookup.entriesForLookup(matches,[]);
-    });
-  }
+  const identity = (lang,word) => lang === "grc" ? greek.unicode(word).normalize("NFC") : ortho.key(lang,word);
+  const entries = (catalogs,lang,word) => lookup.selection(catalogs,lang,word).entries;
 
   function alphabet(catalogs, lang) {
     const locale = lang === "grc" ? "el" : lang === "la" ? "la" : "en";
@@ -28,11 +16,14 @@
     const words = new Map();
     for (const catalog of catalogs) {
       for (const entry of catalog.byId.values()) {
-        const head = lookup.suggestionLabel(entry).normalize("NFC");
-        const word = identity(lang,head);
-        const row = words.get(word);
-        if (!row) words.set(word,{word,head,key:catalog.keyOf(head)});
-        else if (lang === "la" && lengths(head) > lengths(row.head)) row.head = head;
+        for (const spelling of lookup.namesFor(catalog,entry)) {
+          const label = lookup.suggestionLabel(spelling === entry.head ? entry : {...entry,head:spelling});
+          const head = (lang === "la" ? ortho.latinDisplay(label) : label).normalize("NFC");
+          const word = identity(lang,head);
+          const row = words.get(word);
+          if (!row) words.set(word,{word,head,key:catalog.keyOf(head)});
+          else if (lang === "la" && (lengths(head) > lengths(row.head) || (lengths(head) === lengths(row.head) && head < row.head))) row.head = head;
+        }
       }
     }
     const rows = [...words.values()].sort(compare);
@@ -42,19 +33,16 @@
   function anchor(index, term, requestedId) {
     const {rows,compare,catalogs,lang} = index;
     if (!rows.length) return -1;
-    const literal = identity(lang,lang === "grc" ? term.replace(/\d+$/,"") : term);
-    const matches = catalogs.flatMap(c => lookup.exact(c,term));
-    const selected = (requestedId && catalogs.map(c => c.byId.get(requestedId)).find(Boolean)) ||
-      matches.find(entry => identity(lang,lookup.suggestionLabel(entry)) === literal) ||
-      matches.find(entry => [entry.head,...entry.aliases].some(head => identity(lang,head) === literal));
-    const head = selected ? lookup.suggestionLabel(selected) : term;
-    const target = {key:catalogs[0].keyOf(head),word:identity(lang,head)};
+    const selected = requestedId && catalogs.map(c=>c.byId.get(requestedId)).find(Boolean);
+    const head = selected ? lookup.suggestionLabel(selected) : lookup.queryWord(lang,term);
+    const target = {key:lookup.lookupKey(lang,head),word:identity(lang,head)};
     let lo = 0, hi = rows.length;
     while (lo < hi) {
       const mid = Math.floor((lo + hi) / 2);
       if (compare(rows[mid],target) < 0) lo = mid + 1;
       else hi = mid;
     }
+    if (lo && rows[lo]?.key !== target.key && rows[lo-1].key === target.key) return lo-1;
     return Math.min(lo,rows.length-1);
   }
 
@@ -76,6 +64,7 @@
     const center = i => { viewport.scrollTop = (i + .5)*step - height/2; };
 
     function paint(force = false) {
+      if (!viewport.clientHeight) return;
       const from = clamp(Math.floor(viewport.scrollTop/step)-4);
       const to = Math.min(rows.length,Math.ceil((viewport.scrollTop+height)/step)+5);
       if (!force && from === first && to === last) return;
@@ -106,7 +95,8 @@
     function resize() {
       const newHeight = viewport.clientHeight;
       const newStep = parseFloat(getComputedStyle(space).lineHeight);
-      if (!newHeight || (newHeight === height && newStep === step)) return;
+      if (!newHeight) { height = 0; return; }
+      if (newHeight === height && newStep === step) return;
       const position = !step || (active >= first && active < last) ? active : middle();
       height = newHeight;
       step = newStep;

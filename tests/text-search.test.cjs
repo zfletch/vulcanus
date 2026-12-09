@@ -1,0 +1,35 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {gzipSync}=require("node:zlib");
+const textSearch=require("../app/text-search"),{indexEdition}=require("../app/lookup");
+const encode=x=>gzipSync(JSON.stringify(x)).toString("base64");
+const asset=name=>JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/data",name+".js"),"utf8").slice(35,-2));
+
+test("substring filters verify the entire text, skip exact heads, deduplicate and stop on a superseded query",async()=>{
+  const text="abcdef", grams=["abcd","cdef","bcde"], data=new Map(), slots=Array.from({length:textSearch.shardCount},(_,i)=>"s"+i);
+  for (const gram of grams) {
+    const name=slots[textSearch.shard(gram)], values=data.get(name)||{};
+    values[gram]=[0];data.set(name,values);
+  }
+  data.set("body",["abcd cdef bcde","abcdef","abcdef","has abcdef here","abcdef"]);
+  const c=indexEdition("elem",{rows:[["false-positive"],["skip"],["iūs"],["jūs"],["last"]],search:{filters:slots,chunks:[[0,"body"]]}});
+  const load=async path=>encode(data.get(path.split("/")[1]));
+  const collect=async(gen)=>{const rows=[];for await(const row of gen) if(row)rows.push(row.head);return rows;};
+  assert.deepEqual(await collect(textSearch.matches([c],text,load,[c.keyOf("skip")])),["iūs","last"]);
+  assert.deepEqual(await collect(textSearch.matches([c],text,()=>{throw Error("stale");},[],()=>false)),[]);
+  assert.equal(textSearch.query("la","--ā--"),"");assert.equal(textSearch.query("grc","ᾄδω"),"");
+  assert.equal(textSearch.query("la","Jū-Vĕnis"),"iuuenis");
+  assert.equal(textSearch.query("grc","that"),"that");
+});
+test("a real full-text result occurs in the recorded visible article and headword links round-trip",async()=>{
+  const c=indexEdition("wiki",asset("wiki/index"));
+  const found=[];
+  for await(const e of textSearch.matches([c],"hydrogen",async name=>asset(name),[])) {
+    if (e) found.push(e);
+  }
+  assert.ok(found.some(e=>e.head==="Hydrogen"));
+  for (const e of found) {
+    const article=asset("wiki/"+c.blocks[Math.floor(e.ordinal/c.blockSize)])[e.ordinal%c.blockSize];
+    assert.match(article.head+" "+article.html.replace(/<[^>]+>/g,""),/hydrogen/i);
+    assert.ok(c.byKey.get(c.keyOf(e.head)).includes(e));
+  }
+});

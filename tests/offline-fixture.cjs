@@ -10,8 +10,8 @@ const prefix = "/vulcanus/";
 const types = {".html":"text/html",".js":"text/javascript",".css":"text/css", ".woff2":"font/woff2",".json":"application/json",
   ".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".pdf":"application/pdf"};
 
-async function serve(directory, port = 0) {
-  const manifest = JSON.parse(await fs.readFile(path.join(directory,"app/data/offline.json"),"utf8"));
+async function serve(directory, port = 0, previousDirectory) {
+  const manifest = JSON.parse(await fs.readFile(path.join(directory,"app/data/offline-v2.json"),"utf8"));
   const original = manifest.release, next = hash(original+" update").slice(0,24);
   const candidate = structuredClone(manifest);
   candidate.release = next;
@@ -32,9 +32,9 @@ async function serve(directory, port = 0) {
     const row = [...candidate.shared,...candidate.editions.wiki].find(r => r[0] === name);
     row[1] = body.length; row[2] = hash(body);
   }
-  replacements.set("app/data/offline.json",Buffer.from(JSON.stringify(candidate)));
+  replacements.set("app/data/offline-v2.json",Buffer.from(JSON.stringify(candidate)));
   replacements.set("app/release.json",Buffer.from(JSON.stringify({version:next})));
-  const control = {upgraded:false,disconnected:false,fail:null,corrupt:null,requests:[]};
+  const control = {previous:!!previousDirectory,upgraded:false,disconnected:false,fail:null,corrupt:null,requests:[]};
   async function handler(req,res) {
     const url = new URL(req.url,"http://localhost");
     const name = decodeURIComponent(url.pathname.slice(prefix.length)) || "index.html";
@@ -48,7 +48,7 @@ async function serve(directory, port = 0) {
       res.setHeader("Cache-Control","no-store");
       if (name === control.corrupt) return res.end("incomplete file");
       if (body) return res.end(body);
-      const filename = path.join(directory,name);
+      const filename = path.join(control.previous ? previousDirectory : directory,name);
       const stat = await fs.stat(filename);
       res.setHeader("Content-Length",stat.size);
       createReadStream(filename).on("error",() => res.destroy()).pipe(res);

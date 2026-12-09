@@ -12,7 +12,7 @@ import offline_data
 class OfflineInventoryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.manifest = json.loads((ROOT / "app/data/offline.json").read_text())
+        cls.manifest = json.loads((ROOT / "app/data/offline-v2.json").read_text())
 
     def test_each_edition_covers_its_index_and_every_referenced_block(self):
         editions = self.manifest["editions"]
@@ -21,11 +21,23 @@ class OfflineInventoryTests(unittest.TestCase):
         for edition, rows in editions.items():
             with self.subTest(edition=edition):
                 index = ROOT / "app/data" / edition / "index.js"
-                blocks = offline_data.script_data(index)["blocks"]
+                catalog = offline_data.script_data(index)
+                blocks = catalog["blocks"] + catalog["search"]["files"]
                 expected = {index, *(index.parent / (name + ".js") for name in blocks)}
                 if edition == "aut":
                     expected.add(ROOT / offline_data.FACSIMILE)
                 self.assertEqual({ROOT / row[0] for row in rows}, expected)
+
+    def test_already_installed_workers_can_verify_the_new_release_without_new_installs_loading_legacy_models(self):
+        compatible = json.loads((ROOT / "app/data/offline.json").read_text())
+        self.assertEqual(compatible["release"], self.manifest["release"])
+        self.assertEqual(compatible["editions"], self.manifest["editions"])
+        shared = {row[0] for row in self.manifest["shared"]}
+        extra = [row for row in compatible["shared"] if row[0] not in shared]
+        self.assertEqual({row[0] for row in extra}, {"app/data/models/"+n+".js" for n in offline_data.MIGRATION_MODELS})
+        for name,size,digest in extra:
+            data = (ROOT / name).read_bytes()
+            self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (size,digest))
 
     def test_shared_shell_models_sources_and_actual_byte_sizes(self):
         release = json.loads((ROOT / "app/release.json").read_text())
