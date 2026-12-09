@@ -359,9 +359,9 @@
     const {active,key,article,entries,unavailable} = result;
     const body = unavailable ? '<p class="miss">'+(lost ? "Analysis unavailable." : "Article unavailable.")+'</p>' :
       await renderEntries(entries,lang,catalogs,term);
-    const original = LexiconLookup.queryWord(lang,term);
-    const back = article || unavailable || (params.has("head") && active !== original) || key !== LexiconLookup.lookupKey(lang,term) ?
-      '<a class="query-return" data-local href="'+esc(href(lang,term))+'">'+esc("Back to "+original)+'</a>' : "";
+    const queryHead = LexiconLookup.queryWord(lang,term);
+    const back = article || unavailable || (params.has("head") && active !== queryHead) || key !== LexiconLookup.lookupKey(lang,term) ?
+      '<a class="query-return" data-local href="'+esc(href(lang,term))+'">'+esc("Back to "+term)+'</a>' : "";
     const titleHTML = '<header class="read-title"><h1 lang="'+(lang.startsWith("en") ? "en" : lang)+'">'+esc(active)+'</h1>'+back+'</header>';
     const formsHTML = forms ? formList(forms,result,term,lang) : relatedList(catalogs,term,lang);
     return {catalogs,lang,term,active,entries,unavailable,requestedId:article?.id,selectedHead:params.get("head"),formsHTML,

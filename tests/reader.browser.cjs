@@ -862,6 +862,46 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       }
     });
 
+    await t.test("Back to restores the literal query after choosing a Greek analysis or an article-text match",async () => {
+      const reader = await browser.newPage(devices[device]);
+      try {
+        await reader.goto(app+"?lang=grc");
+        await ready(reader);
+        const input = reader.getByRole("combobox");
+        const articles = () => reader.locator(".reading .article").evaluateAll(nodes => nodes.map(node => node.id));
+        for (const query of ["soft-sandalled","mh=nin","μῆνιν","μῆνιν".normalize("NFD")]) {
+          await input.fill(query);
+          await input.press("Enter");
+          await ready(reader);
+          const submitted = reader.url();
+          assert.deepEqual(Object.fromEntries(new URL(submitted).searchParams),{lang:"grc",q:query});
+          const originalArticles = await articles();
+          await expandAnalyses(reader);
+          if (query === "soft-sandalled") {
+            await reader.getByRole("button",{name:"Matches",exact:true}).click();
+            await reader.locator("#rail-scroll").getByRole("option",{name:"ἁβροπέδιλος",exact:true}).click();
+            await ready(reader);
+            assert.deepEqual(await articles(),["article-lsj-184","article-middle-50"]);
+          } else {
+            await reader.getByRole("button",{name:"Morphology",exact:true}).click();
+            await reader.locator(".form-choice").filter({has:reader.getByText("μῆνις",{exact:true})}).click();
+            await ready(reader);
+            assert.deepEqual(await articles(),["article-lsj-68015","article-middle-21156","article-aut-6214","article-cun-6442"]);
+          }
+          const link = reader.locator(".query-return");
+          assert.equal(await link.textContent(),"Back to "+query);
+          assert.equal(await input.inputValue(),query);
+          assert.equal(new URL(await link.getAttribute("href"),reader.url()).href,submitted);
+          await link.click();
+          await ready(reader);
+          assert.equal(reader.url(),submitted);
+          assert.equal(await input.inputValue(),query);
+          assert.deepEqual(await articles(),originalArticles);
+          assert.equal(await link.count(),0);
+        }
+      } finally { await reader.close(); }
+    });
+
     await t.test("Greek parsing reuses downloaded stem data across page loads",async () => {
       const fresh = await browser.newContext(devices[device]);
       try {
