@@ -281,6 +281,20 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIn(phrase,response.read())
                 response.close()
 
+        with self._connection(handler) as client:
+            client.settimeout(5)
+            for path in ("/app/main.js", "/app/style.css"):
+                client.sendall(f"GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n".encode())
+                with http.client.HTTPResponse(client) as response:
+                    response.begin()
+                    self.assertEqual((response.version, response.status), (11, 200))
+                    self.assertEqual(len(response.read()), int(response.getheader("Content-Length")))
+                    modified = response.getheader("Last-Modified")
+            client.sendall(f"GET /app/style.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: {modified}\r\n\r\n".encode())
+            with http.client.HTTPResponse(client) as response:
+                response.begin()
+                self.assertEqual((response.status, response.read()), (304, b""))
+
     @staticmethod
     @contextmanager
     def _connection(handler):

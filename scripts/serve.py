@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LexiconHandler(http.server.SimpleHTTPRequestHandler):
+    # The reader loads several scripts together. Reuse the browser's connections.
+    protocol_version = "HTTP/1.1"
+
     def send_head(self):
         path = unquote(urlsplit(self.path).path)
         public = path in ("/", "/index.html", "/LICENSE", "/offline-worker.js", "/scripts/sfst.js", "/scripts/morphology.js")

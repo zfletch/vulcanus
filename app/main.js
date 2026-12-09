@@ -537,13 +537,14 @@
   }
 
   const lastLookupKey = "vulcanus.lookup.v1";
+  const lookupSelectionParams = ["head","entry","analysis"];
   const firstLookup = {lang:"grc",q:"μῆνις"};
 
   function checkedLookup(value) {
     if (!value || typeof value.lang !== "string" || !Object.hasOwn(directions,value.lang) ||
         typeof value.q !== "string" || !value.q.trim() || value.q.length > 180) return;
     const state = {lang:value.lang,q:value.q.trim()};
-    for (const name of ["head","entry","analysis"]) {
+    for (const name of lookupSelectionParams) {
       if (!Object.hasOwn(value,name)) continue;
       if (typeof value[name] !== "string" || !value[name].trim()) return;
       state[name] = value[name];
@@ -557,7 +558,12 @@
   }
 
   function rememberLookup(lang,term,params) {
-    const state = checkedLookup({...Object.fromEntries(params),lang,q:term});
+    const lookup = {lang,q:term};
+    for (const name of lookupSelectionParams) {
+      const value = params.get(name);
+      if (value) lookup[name] = value;
+    }
+    const state = checkedLookup(lookup);
     if (!state) return;
     try { localStorage.setItem(lastLookupKey,JSON.stringify(state)); }
     catch { /* Reading and explicit links still work when storage is blocked. */ }

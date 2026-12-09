@@ -139,6 +139,9 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         const chosen = route(), articles = await ids();
         assert.deepEqual(chosen,{...base,head:"malus"});
         assert.ok(articles.length);
+        await reader.goto(app+"?lang=la&q=malum&head=malus&head=malum&entry=");await ready(reader);
+        assert.deepEqual(await ids(),articles);
+        await open();assert.deepEqual(route(),chosen);assert.deepEqual(await ids(),articles);
         for (const view of ["settings","sources","about"]) {
           await reader.goto(app+"?lang=en&q=river&view="+view);
           await reader.locator(".reference-page").waitFor();
