@@ -103,7 +103,6 @@ Use a separate Pages project for Vulcanus.
 
 The build uses the same public assets as GitHub Pages and checks the
 [Cloudflare Pages Free plan limits](https://developers.cloudflare.com/pages/platform/limits/#files).
-No R2 bucket is needed. Before attaching the custom domain, open a linked
-Autenrieth figure on the Pages preview and download Autenrieth in Settings.
-Reload offline and open a lookup and its figure. Existing downloads on GitHub
-Pages stay on that origin; download dictionaries again on the new domain.
+Before attaching the custom domain, test a lookup, a facsimile link, and an
+offline dictionary download on the Pages preview. Existing downloads stay on
+their original domain; download dictionaries again on the new domain.
