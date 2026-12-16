@@ -4,8 +4,13 @@
   "files": {
     "homericdictiona00aute.pdf": {
       "url": "https://archive.org/download/homericdictiona00aute/homericdictiona00aute.pdf",
-      "sha256": "1d971e387ea888ab744a84c08b8c0d66c79ec241c35c897ac1544b69d8f83905",
-      "bytes": 31898685
+      "sha256": "da06d491a912e9336e520a10d554f10f6f5da83f28dd2a8bd4e3f386744a6e8c",
+      "bytes": 24873218,
+      "recompressed": {
+        "note": "Ink-colour layer flattened to one dark colour per page so the file fits a 25 MiB static-hosting limit. Text masks, page backgrounds, page order and the OCR text layer are unchanged.",
+        "upstream_sha256": "1d971e387ea888ab744a84c08b8c0d66c79ec241c35c897ac1544b69d8f83905",
+        "upstream_bytes": 31898685
+      }
     },
     "homericdictiona00aute_scandata.xml": {
       "url": "https://archive.org/download/homericdictiona00aute/homericdictiona00aute_scandata.xml",
