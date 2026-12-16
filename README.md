@@ -90,3 +90,19 @@ The optional mobile-browser suite runs with `node --test tests/reader.browser.cj
 The offline-browser suite takes a staged Pages directory. Run `python3 scripts/build_pages.py _site`, then `VULCANUS_OFFLINE_SITE=_site node --test tests/offline.browser.cjs` with Playwright Core, Chromium, and WebKit installed. The tests use temporary browser profiles and a loopback server. Set `VULCANUS_TEST_TLS_CERT` and `VULCANUS_TEST_TLS_KEY` to a temporary test certificate and key to exercise HTTPS.
 
 The build verifies the Git blob hashes of the pinned dictionary sources, checks the Silva articles against the publisher’s full index, and checks the WASM package and Greek stem files before packaging them. The seven additional source snapshots and their SHA-256 checksums are recorded in `sources/dictionary-inputs.json`. To rebuild them, run `python3 scripts/build.py elem middle cun ubs wiki gaff bailly`. Reading the app requires only a browser. Rebuilding uses Python’s standard library and Node.js.
+
+### Cloudflare Pages
+
+Use a separate Pages project for Vulcanus.
+
+- Framework preset: None
+- Root directory: repository root
+- Build command: `sh scripts/build_cloudflare_pages.sh`
+- Build output directory: `_site`
+- Build environment: `NODE_VERSION=24` (matches GitHub Actions)
+
+The build uses the same public assets as GitHub Pages and checks the
+[Cloudflare Pages Free plan limits](https://developers.cloudflare.com/pages/platform/limits/#files).
+Before attaching the custom domain, test a lookup, a facsimile link, and an
+offline dictionary download on the Pages preview. Existing downloads stay on
+their original domain; download dictionaries again on the new domain.
