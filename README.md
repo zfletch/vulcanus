@@ -1,6 +1,6 @@
 # Vulcanus
 
-Vulcanus is a collection of lexica and morphological parsers for Latin and ancient Greek bundled together with dictionaries from modern languages *to* Latin and ancient Greek. It is inspired by [Logeion](https://logeion.uchicago.edu/), [LSJ.gr](https://lsj.gr) and similar projects. The code is free and open source and the data sources are all available under permissive licenses. When/if more editions become available, they will be added. If there is an edition you think should be included, please create a GitHub Issue.
+Vulcanus is a collection of lexica and morphological parsers for Latin and ancient Greek bundled together with dictionaries from modern languages *to* Latin and ancient Greek. It is inspired by [Logeion](https://logeion.uchicago.edu/), [LSJ.gr](https://lsj.gr) and similar projects. The code is free and open source and the data sources are all available under terms that allow reuse. When/if more editions become available, they will be added. If there is an edition you think should be included, please create a GitHub Issue.
 
 ## Offline use
 
