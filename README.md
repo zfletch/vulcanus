@@ -8,24 +8,24 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 
 ## Editions
 
-| Source | Local coverage |
-| --- | --- |
-| Chicago Lewis & Short | 51,674 XML articles, with direct lookup for separately marked headwords within articles |
-| LatMor | Published SFST transducers, including unmacronized and quantity-marked analyses |
-| Riddle & Arnold | 23,977 main-dictionary records and 8,455 proper-name records from Fergus Walsh’s TSVs |
-| Smith & Hall (1871) | 28,867 searchable English–Latin articles and subentries from the local working edition, with facsimile links and editorial notes |
-| Morgan–Owens Silva 3.1 | 11,339 index records and all 11,323 distinct published article pages |
-| Liddell–Scott–Jones | 117,185 articles from the Perseus/Chicago edition |
-| Autenrieth | All 9,824 entries in the Perseus transcription of the Homeric dictionary |
-| Woodhouse | 20,448 Attic Greek dictionary records and 1,843 proper-name records from the Greek Learner Texts edition |
-| Lewis’s Elementary Latin Dictionary | 17,582 Latin–English articles from the Perseus edition |
-| Middle Liddell | 36,490 entries from the intermediate Greek–English lexicon |
-| Cunliffe | 9,810 Homeric word entries and 42 prefixes and suffixes in the CC BY-SA 4.0 Open Greek edition, with links to the 1924 printing |
-| UBS Dictionary | 5,507 Greek New Testament headwords with English glosses, semantic domains and Scripture references |
-| Ancient Greek Wikimedia glossary | 1,430 English–Greek records for modern concepts, including the periodic table and SI prefixes, from Wikimedia Incubator revision 6719350 |
-| Gaffiot 2016 | 72,163 Latin–French articles from the May 2016 edition, available in Settings |
-| Bailly 2020 | 110,646 Greek–French articles from StarDict 4.8, available in Settings |
-| Morpheus | libmorpheus WebAssembly 0.3.0 with the Alpheios Greek analysis data |
+| Source | Type | From | License |
+| --- | --- | --- | --- |
+| Chicago Lewis & Short | Latin to English dictionary | [Chicago edition of the Perseus text](https://github.com/helmadik/LewisShortLogeion) | CC BY-SA 4.0 |
+| LatMor | Latin morphological parser | [University of Munich](https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/) | CC BY-NC-SA 4.0 |
+| Riddle & Arnold | English to Latin dictionary | [Fergus Walsh’s edition](https://github.com/FergusJPWalsh/riddle-arnold) | CC BY-SA 4.0 |
+| Smith & Hall (1871) | English to Latin dictionary | [Vulcanus working edition](sources/smith-hall/RIGHTS.md), based on [Latin Dictionaries](https://latin-dict.github.io/dictionaries/SmithHall1871.html) | CC0 1.0 |
+| Morgan–Owens Silva 3.1 | English to Neo-Latin dictionary | [Neo-Latin Lexicon](https://neolatinlexicon.org/latin/) | CC BY-NC-ND 4.0 |
+| Liddell–Scott–Jones | Ancient Greek to English dictionary | [Chicago edition of the Perseus text](https://github.com/helmadik/LSJLogeion) | CC BY-SA 4.0 |
+| Autenrieth | Homeric Greek to English dictionary | [Perseus Project via Homerica](https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml); [Internet Archive facsimile](https://archive.org/details/homericdictiona00aute) | Public domain (print); not stated (XML) |
+| Woodhouse | English to Ancient Greek dictionary | [Greek Learner Texts](https://github.com/jtauber/woodhouse) | CC BY-SA 4.0 |
+| Lewis’s Elementary Latin Dictionary | Latin to English dictionary | [Perseus Project](https://github.com/PerseusDL/lexica) | CC BY-SA 4.0 |
+| Middle Liddell | Ancient Greek to English dictionary | [Perseus Project, via Brendan Linskey](https://github.com/blinskey/middle-liddell) | CC BY-SA 3.0 US |
+| Cunliffe | Homeric Greek to English dictionary | [Open Greek](https://github.com/open-greek/lexicon-cunliffe) | CC BY-SA 4.0 |
+| UBS Dictionary | New Testament Greek to English dictionary | [United Bible Societies](https://github.com/ubsicap/ubs-open-license#ubs-dictionary-of-the-greek-new-testament) | CC BY-SA 4.0 |
+| Ancient Greek Wikimedia glossary | English to Ancient Greek glossary | [Wikimedia Incubator](https://incubator.wikimedia.org/w/index.php?oldid=6719350) | CC BY-SA 4.0 |
+| Gaffiot 2016 | Latin to French dictionary | [Digital Gaffiot JSON](https://github.com/Gaffiot/digital-gaffiot-json) | CC BY-NC-ND 4.0 |
+| Bailly 2020 | Ancient Greek to French dictionary | [Gérard Gréco’s StarDict edition](http://gerardgreco.free.fr/spip.php?article52) | CC BY-NC-ND 4.0 |
+| Morpheus | Ancient Greek morphological parser | [libmorpheus](https://github.com/defense-humanites/libmorpheus/tree/v0.6.0) and [Alpheios Greek stems](https://github.com/alpheios-project/morpheus/tree/4632415fe93c85e9fdca47a0c5a13f31385f0023/dist/stemlib/Greek) | AGPL-3.0-or-later, MPL-2.0, MIT (WASM); [stem data terms](sources/morpheus/NOTICE.md) |
 
 ## Building
 
