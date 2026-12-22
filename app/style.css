@@ -230,13 +230,25 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
 .reference-page h2 { font: bold 1.28rem/1.35 var(--serif); }
 .reference-page p { overflow-wrap: anywhere; }
 .reference-page :is(section,article) p { margin-top: .55rem; }
-.dictionary-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem 2rem; margin: 1.2rem 0 .3rem; }
-.settings fieldset { min-width: 0; margin: 0; padding: .4rem 0 0; border: 0; }
-.settings legend { padding: 0; color: var(--wine); font-weight: 650; }
-.settings fieldset label { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
+.settings-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem 2rem; }
+.settings-grid:not(:empty), .settings .sanskrit-script { margin-top: 1.2rem; }
+.settings fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings legend { padding: 0; margin-bottom: .35rem; color: var(--wine); font-weight: 650; }
+.settings fieldset label, .dictionary-row, .script-choices { display: flex; align-items: center; gap: .6rem; }
+.settings fieldset label { min-height: 44px; cursor: pointer; }
 .settings fieldset input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; accent-color: var(--wine); }
-.settings .sanskrit-script { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin-top: 1.2rem; }
-.storage-status:empty { display: none; }
+.settings .dictionary-row, .script-choices { min-height: calc(44px + .5rem + 1px); padding-block: .25rem; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.script-choices { flex-wrap: wrap; gap: 0 1.25rem; }
+.settings-action { border: 1px solid var(--rule); border-radius: 2px; padding: .3rem .55rem; min-height: 44px; background: var(--surface); color: var(--wine); font-size: .9rem; }
+.settings-action:enabled:hover { border-color: var(--wine); }
+.settings-action:disabled { color: var(--muted); cursor: default; }
+.settings [role="status"], .offline-controls > span, .offline-edition small { color: var(--muted); font-size: .875rem; }
+.settings [role="status"]:empty, .offline-controls:empty { display: none; }
+.offline-controls { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .55rem; flex-wrap: wrap; }
+.offline-progress { width: min(100%,32rem); height: .6rem; accent-color: var(--wine); }
+.offline-edition > div:first-child { flex: 1; min-width: 0; }
+.offline-edition small { display: block; }
+.edition-actions { display: grid; gap: .35rem; }
 #install-button { margin-top: .75rem; }
 .notice { display: grid; grid-template-columns: 3rem minmax(0,1fr); gap: .8rem; }
 .source-code { color: var(--wine); font: bold 1rem/1.6 var(--serif); }
@@ -286,7 +298,7 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
   .article header h2 { font-size: .94rem; }
   .article-body { font-size: 1.05rem; }
   .article-source { font-size: .73rem; }
-  .dictionary-groups { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
 }
 @container (max-width: 43rem) {
   .directions { display: grid; grid-auto-flow: column; grid-template: repeat(2,auto) / repeat(2,minmax(0,1fr)) minmax(0,1.18fr); gap: 0 .15rem; }
@@ -299,20 +311,6 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
   .brand { min-width: 44px; }
   .brand span:last-child { display: none; }
 }
-
-.offline-controls, .offline-edition { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-.offline-controls { margin: .65rem 0 1rem; flex-wrap: wrap; }
-.offline-controls > span, .offline-status, .offline-edition small { color: var(--muted); font-size: .84rem; }
-.offline-status:empty { display: none; }
-.offline-progress { width: min(100%,32rem); height: .6rem; accent-color: var(--wine); }
-.offline-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem 2rem; }
-.offline-group h3 { font: 650 .95rem var(--sans); color: var(--wine); margin: .8rem 0 .25rem; }
-.offline-edition { border-top: 1px solid var(--rule); padding: .35rem 0; }
-.offline-edition > div { flex: 1; min-width: 0; }
-.offline-edition small { display: block; }
-.offline-action { border: 1px solid var(--rule); border-radius: 2px; padding: .3rem .55rem; min-height: 44px; background: var(--surface); color: var(--wine); font-size: .85rem; }
-.offline-action:disabled { color: var(--muted); cursor: default; }
-@media (max-width:700px) { .offline-list { grid-template-columns: 1fr; gap: .6rem; } }
 
 @media print {
   .masthead nav,.search-panel,.side,.skip { display: none; }

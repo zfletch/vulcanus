@@ -133,7 +133,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.reload(); await ready(reader);
           assert.equal(await reader.locator(".read-title h1").textContent(),"गम्");
           await reader.locator("#nav-settings").click();
-          const mac = reader.getByRole("checkbox",{name:"Macdonell (1893)"});
+          const mac = reader.getByRole("checkbox",{name:"Macdonell 1893",exact:true});
           assert.equal(await mac.isChecked(),false);
           await mac.check();await reader.reload();
           assert.ok(await mac.isChecked());
@@ -261,8 +261,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       for (const mobile of [true,false]) {
         const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
           {viewport:{width:1200,height:820},colorScheme:"light"});
-        const bop = reader.getByRole("checkbox",{name:"Bopp (1847)",exact:true});
-        const gra = reader.getByRole("checkbox",{name:"Grassmann (1873)",exact:true});
+        const bop = reader.getByRole("checkbox",{name:"Bopp 1847 (Latin)",exact:true});
+        const gra = reader.getByRole("checkbox",{name:"Grassmann 1873 (German)",exact:true});
         const find = async (q,entry) => {
           await reader.goto(app+"?"+new URLSearchParams({lang:"sa",q,...(entry && {entry})}));
           await ready(reader);
@@ -1305,10 +1305,12 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.equal(await dictionary("ls").isChecked(),false);
         await search("la","amo");
         assert.match(await reader.locator(".article-body.gaff").first().innerText(),/aimer/);
+        assert.equal(await reader.locator(".article-body.gaff").first().getAttribute("lang"),"fr");
         assert.ok(await reader.locator(".article-body.elem").count());
         assert.equal(await reader.locator(".article-body.ls").count(),0);
         await search("grc","logos");
         assert.match(await reader.locator(".article-body.bailly").first().innerText(),/parole/);
+        assert.equal(await reader.locator(".article-body.bailly").first().getAttribute("lang"),"fr");
         await reader.goto(app + "?view=settings");
         for (const id of ["lsj","aut","middle","cun","ubs"]) await dictionary(id).uncheck();
         await reader.goto(app + "?lang=grc");
@@ -1510,6 +1512,54 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.reload();await ready(reader);
           assert.equal(await sh.locator(".entry-identifier").textContent(),"grant (subs.)");
         } finally {await reader.close();}
+      }
+    });
+
+    await t.test("Settings shares every dictionary label, direction and row layout with offline controls",async () => {
+      // Use the loopback fixture so offline controls are available even during LAN review.
+      for (const mobile of [false,true]) {
+        const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1180,height:840},colorScheme:"light"});
+        try {
+          await reader.goto(host.url+"?view=settings");
+          await reader.locator(".offline-list button").first().waitFor();
+          await reader.evaluate(()=>document.fonts.ready);
+          const lists = await reader.locator(".settings-grid").evaluateAll(grids=>grids.map(grid=>
+            [...grid.querySelectorAll("fieldset")].map(group=>{
+              const legend = group.querySelector("legend");
+              const title = getComputedStyle(legend);
+              const {x,width} = group.getBoundingClientRect();
+              return {direction:legend.textContent,x,width,font:title.font,color:title.color,
+                rows:[...group.querySelectorAll(".dictionary-row")].map(row=>{
+                  const style = getComputedStyle(row);
+                  const label = row.querySelector("span") || row;
+                  return [row.dataset.id,label.textContent,style.font,style.padding,style.borderTop,style.minHeight];
+                })};
+            })));
+          assert.equal(lists.length,2);
+          assert.deepEqual(lists[0],lists[1]);
+          assert.equal(new Set(lists[0].map(group=>group.x)).size,mobile ? 1 : 2);
+          const labels = Object.fromEntries(lists[0].flatMap(group=>group.rows));
+          assert.equal(Object.keys(labels).length,21);
+          for (const [id,name] of Object.entries({
+            gaff:"Gaffiot 2016 (French)",bailly:"Bailly 2020 (French)",lsj:"Liddell–Scott–Jones (LSJ)",
+            mw:"Monier-Williams 1899",ap90:"Apte 1890",md:"Macdonell 1893",mwe:"Monier-Williams 1851",
+            bop:"Bopp 1847 (Latin)",gra:"Grassmann 1873 (German)"
+          })) assert.equal(labels[id],name);
+          for (const [id,name] of Object.entries(labels)) {
+            assert.equal(await reader.getByRole("checkbox",{name,exact:true}).getAttribute("value"),id);
+            assert.equal(await reader.getByRole("button",{name:"Download "+name,exact:true}).getAttribute("data-edition"),id);
+          }
+          for (const id of ["gaff","bailly","bop","gra"]) {
+            const box = reader.getByRole("checkbox",{name:labels[id],exact:true});
+            assert.equal(await box.isChecked(),false);
+            if (mobile) await box.tap(); else await box.press("Space");
+            assert.ok(await box.isChecked());
+            assert.ok(await reader.getByRole("button",{name:"Download "+labels[id],exact:true}).isEnabled());
+          }
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll(".settings label,.settings button:not([hidden])")].every(el=>el.getBoundingClientRect().height>=44)));
+        } finally { await reader.close(); }
       }
     });
 
