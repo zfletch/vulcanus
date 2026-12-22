@@ -339,8 +339,10 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await page.locator('#rail-scroll [aria-selected="true"]').textContent(),"वृक्ष");
     await lookup("sa","kṛṣṇa","ap90");
     await lookup("en-sa","river","ae");
-    assert.match(await page.locator(".article-body.mwe").innerText(),/नदी.*nadī/s);
+    assert.equal(await page.locator(".article-body.mwe span").first().textContent(),"नदी, सरित्");
     await settings();
+    assert.ok(await page.getByRole("radio",{name:"Devanagari"}).isChecked());
+    await page.getByRole("radio",{name:"IAST"}).tap();
     await page.locator('input[data-dictionary][value="md"]').check();
     await lookup("sa","धर्म","md");
     await settings();
@@ -351,10 +353,16 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     }
     await launch(true);
     assert.ok((await lookup("sa","अग्नि","bop")).fromServiceWorker());
-    assert.match(await page.locator(".article-body.bop").innerText(),/deus ignis/);
+    assert.match(await page.locator(".article-body.bop").innerText(),/^agni.*deus ignis/);
+    assert.equal(await page.locator(".article-body.mw span").first().textContent(),"agní");
     assert.equal(await page.locator(".article-body.gra").count(),3);
     await lookup("sa","kṛṣṇá","gra");
     assert.equal(await page.locator(".article-body.gra").count(),3);
+    await settings();
+    assert.ok(await page.getByRole("radio",{name:"IAST"}).isChecked());
+    await page.getByRole("radio",{name:"Both",exact:true}).tap();
+    await lookup("en-sa","river","ae");
+    assert.match(await page.locator(".article-body.mwe").innerText(),/नदी.*nadī/s);
     await settings();
     await button("bop","remove").click();
     await button("bop","remove").waitFor({state:"detached"});

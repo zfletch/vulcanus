@@ -231,10 +231,11 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
 .reference-page p { overflow-wrap: anywhere; }
 .reference-page :is(section,article) p { margin-top: .55rem; }
 .dictionary-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem 2rem; margin: 1.2rem 0 .3rem; }
-.dictionary-groups fieldset { min-width: 0; margin: 0; padding: .4rem 0 0; border: 0; }
-.dictionary-groups legend { padding: 0; color: var(--wine); font-weight: 650; }
-.dictionary-groups label { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
-.dictionary-groups input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; accent-color: var(--wine); }
+.settings fieldset { min-width: 0; margin: 0; padding: .4rem 0 0; border: 0; }
+.settings legend { padding: 0; color: var(--wine); font-weight: 650; }
+.settings fieldset label { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
+.settings fieldset input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; accent-color: var(--wine); }
+.settings .sanskrit-script { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin-top: 1.2rem; }
 .storage-status:empty { display: none; }
 #install-button { margin-top: .75rem; }
 .notice { display: grid; grid-template-columns: 3rem minmax(0,1fr); gap: .8rem; }

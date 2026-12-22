@@ -45,14 +45,14 @@
 
   function key(text) {
     const lower = text.toLowerCase().normalize("NFC");
-    const word = isDevanagari(lower) ? romanize(lower.replace(/[\u200c\u200d\u0951\u0952]/gu,"")) : lower;
+    const word = isDevanagari(lower) ? romanize(lower.replace(/[\u200c\u200d\u0951\u0952\u1ce0]/gu,"")) : lower;
     // Pitch on vowels is editorial. Length, retroflexion and the three
     // sibilants are lexical. In particular, never strip the acute from ś.
     return word.normalize("NFD").replace(/([aiurleo]\p{M}*?)[\u0300\u0301]/gu,"$1")
       .normalize("NFC").replaceAll("ṁ","ṃ").replace(/[’ʼ]/gu,"'").replace(/\s+/gu," ").trim();
   }
 
-  const phonemes = /[kgcjṭḍtdpb]h|a[iu]|m̐|./gu;
+  const phonemes = /[kgcjṭḍtdpb]h|a[iu]|m̐|./gsu;
   const order = new Map([...Object.keys(vowels),"m̐","ṃ","ḥ",...Object.keys(consonants)]
     .map((letter,i)=>[letter,String.fromCharCode(65+i)]));
 
@@ -76,6 +76,22 @@
       else result += marks[sound] ?? sound;
     }
     return result + (pending ? "्" : "");
+  }
+
+  // Only for <s> passages imported from Cologne. The search key would
+  // discard the pitch, change punctuation and collapse the source spacing.
+  const pitchSigns = {"\u0301":"\u0951", "\u0331":"\u0952", "\u0300":"\u1ce0"};
+  function articleDevanagari(text) {
+    // Match accents on vowels only. The marks in ś and ḻ belong to the consonants.
+    const roman = text.normalize("NFD").replace(/((?:[aeiou]|[rl]\u0323)[\u0304\u0308]?)([\u0301\u0331\u0300])/gu,
+      (_,vowel,pitch) => vowel + pitchSigns[pitch]).normalize("NFC");
+    // Keep the entire passage as supplied if any part is outside the transcription.
+    if (isDevanagari(text.replaceAll("॰",""))) return null;
+    const result = devanagari(roman);
+    const unsupported = /[^\u0900-\u097f\u1ce0\u1cf2\u1cf3\s0-9,.:;!?&()+="“”‘’\[\]…°˚—√-]/u;
+    if (result === text || unsupported.test(result)) return null;
+    // A tone sign follows the nasal or visarga sign of the same syllable.
+    return result.replace(/([\u0951\u0952\u1ce0])([ंःँ])/gu,"$2$1");
   }
 
   function display(word, query) {
@@ -110,7 +126,7 @@
 
   const fromDictionaries = ["mw","ap90","md","bop","gra"];
   const toDictionaries = ["ae","mwe"];
-  const api = {key,display,devanagari,isDevanagari,sortKey,analyze,fromDictionaries,toDictionaries};
+  const api = {key,display,devanagari,articleDevanagari,isDevanagari,sortKey,analyze,fromDictionaries,toDictionaries};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.VulcanusSanskrit = api;
 })();
