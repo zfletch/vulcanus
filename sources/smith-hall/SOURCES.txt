@@ -1,17 +1,29 @@
-William Smith and Theophilus D. Hall, A Copious and Critical English-Latin Dictionary,
-1871-copyright text. The main scan bears an American Book Company title
-page and Harper & Brothers' 1871 copyright. Its Internet Archive catalogue
-attributes the publication to Harper & Brothers. Nikita Murzintcev compiled
-the digital source from the Distributed Proofreaders transcription. The publisher designates the edition public
-domain and distributes the repository under CC0 1.0. See LICENSE.upstream and RIGHTS.md.
-https://latin-dict.github.io/dictionaries/SmithHall1871.html
-https://github.com/latin-dict/SmithHall1871/releases/tag/v0.2
+William Smith and Theophilus D. Hall, A Copious and Critical English–Latin
+Dictionary (1871). Digital edition by the Smith–Hall Transcription project,
+based on the work of Distributed Proofreaders and Nikita Murzintcev.
+https://github.com/zfletch/smith-hall-transcription
+
+Vulcanus imports the portable edition at e4e6bda964ff77bdb4b3fbe687fff41f7c630843.
+https://github.com/zfletch/smith-hall-transcription/tree/e4e6bda964ff77bdb4b3fbe687fff41f7c630843/edition
+SHA-256 of Smith-Hall-1871.zip
+930d76a87881b8e87fca0721734c02704b637b6199573a72696c4227ab8a43a0
+SHA-256 of book.jsonl
+4a5101b07251e46ddf21b534e47407efd01084aca2e46018434d2b6ee2b87a1a
+
+The project’s original editorial contributions and structured data are
+licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+See RIGHTS.md and LICENSE. The historical text remains public domain.
+LICENSE.upstream preserves the upstream CC0 dedication. The UCLA facsimile
+has separate terms. Its American Book Company impression has an undated
+title page and an 1871 copyright leaf.
 https://archive.org/details/copiouscriticale00smit
 
-Staging package for Vulcanus. Editorial review status is per article. Entry-level
-image review records AI comparison with a facsimile. Locus review covers only
-the named passages. Facsimile links identify the indexed starting page.
-See the edition's canonical JSONL, editorial audit and verification report for
-the source markup, corrections, evidence and unresolved readings. Unplaced
-fragments in the full package are listed in provisional-fragments.jsonl.
-Proposed placements are explicitly identified after the proposed parent article.
+Vulcanus indexes the published article, subentry and proper_name records
+by headword and aliases, adapts the HTML to the reader, links references
+and parents, and displays the emendations in a disclosure. Facsimile links
+use the record’s opening PDF page. Index and dictionary pagination overlap.
+The project reports AI-assisted proofreading without a complete human review.
+
+The legacy-ids.txt.gz file preserves only the native IDs in the order used
+by earlier Vulcanus numbered links. It was extracted from vulcanus-staging.zip
+(SHA-256 958bf9480fb5c13ed77fb8c547e48d276b5fbeb89d0b997551913c087ab43075).

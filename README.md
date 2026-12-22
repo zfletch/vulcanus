@@ -13,7 +13,7 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Chicago Lewis & Short | Latin to English dictionary | [Chicago edition of the Perseus text](https://github.com/helmadik/LewisShortLogeion) | CC BY-SA 4.0 |
 | LatMor | Latin morphological parser | [University of Munich](https://www.cis.uni-muenchen.de/~schmid/tools/LatMor/) | CC BY-NC-SA 4.0 |
 | Riddle & Arnold | English to Latin dictionary | [Fergus Walsh’s edition](https://github.com/FergusJPWalsh/riddle-arnold) | CC BY-SA 4.0 |
-| Smith & Hall (1871) | English to Latin dictionary | [Vulcanus working edition](sources/smith-hall/RIGHTS.md), based on [Latin Dictionaries](https://latin-dict.github.io/dictionaries/SmithHall1871.html) | CC0 1.0 |
+| Smith & Hall (1871) | English to Latin dictionary and Index of Proper Names | [Smith–Hall Transcription project](https://github.com/zfletch/smith-hall-transcription), based on Distributed Proofreaders and [Nikita Murzintcev](https://latin-dict.github.io/dictionaries/SmithHall1871.html) | [CC BY 4.0 for original contributions](sources/smith-hall/RIGHTS.md), public-domain text |
 | Morgan–Owens Silva 3.1 | English to Neo-Latin dictionary | [Neo-Latin Lexicon](https://neolatinlexicon.org/latin/) | CC BY-NC-ND 4.0 |
 | Liddell–Scott–Jones | Ancient Greek to English dictionary | [Chicago edition of the Perseus text](https://github.com/helmadik/LSJLogeion) | CC BY-SA 4.0 |
 | Autenrieth | Homeric Greek to English dictionary | [Perseus Project via Homerica](https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml); [Internet Archive facsimile](https://archive.org/details/homericdictiona00aute) | Public domain (print); not stated (XML) |

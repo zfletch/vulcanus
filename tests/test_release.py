@@ -13,7 +13,7 @@ import socket
 import sys
 import threading
 import unittest
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,37 +138,62 @@ class ReleaseTests(unittest.TestCase):
         for word in ("flumen", "fluvius", "amnis", "Caes., B.G., 1, 12", "Cic., Div., 1, 19, 38"):
             self.assertIn(word,river)
 
-    def test_smith_hall_working_edition(self):
+    def test_smith_hall_transcription(self):
         directory = ROOT / "sources" / "smith-hall"
-        with ZipFile(directory / "vulcanus-staging.zip") as package:
-            manifest = json.loads(package.read("manifest.json"))
-            self.assertEqual(manifest["canonicalJSONLSHA256"],
-                             "12357b4b6e3033df3c252b60a30187d04a82c0588fed6f2d830d29a62df03756")
-            self.assertEqual(package.read("provisional-fragments.jsonl"), b"")
+        package = directory / "Smith-Hall-1871.zip"
+        self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(),
+                         "930d76a87881b8e87fca0721734c02704b637b6199573a72696c4227ab8a43a0")
+        with ZipFile(package) as archive:
+            for name in ["RIGHTS.md", "LICENSE", "LICENSE.upstream", "emendations.jsonl"]:
+                self.assertEqual((directory / name).read_bytes(), archive.read(name))
+            for line in archive.read("SHA256SUMS").decode().splitlines():
+                digest, name = line.split()
+                self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest, name)
+            self.assertEqual(hashlib.sha256(archive.read("book.jsonl")).hexdigest(),
+                             "4a5101b07251e46ddf21b534e47407efd01084aca2e46018434d2b6ee2b87a1a")
             index = asset("sh/index")
-            self.assertEqual(len(index["blocks"]), 151)
-            self.assertEqual(len(index["rows"]), manifest["articles"])
-            self.assertEqual(len(index["blocks"]), manifest["blocks"])
-            edition_index = json.loads(package.read("app/data/sh/index.js").decode().removeprefix("document.currentScript.lexiconData=")[:-2])
-            self.assertEqual({key:index[key] for key in edition_index}, edition_index)
-            for name in index["blocks"]:
-                path = f"app/data/sh/{name}.js"
-                self.assertEqual((ROOT / path).read_bytes(), package.read(path), path)
-            for notice in ("RIGHTS.md", "LICENSE.upstream", "SOURCES.txt"):
-                self.assertEqual((directory / notice).read_bytes(), package.read(notice))
-        rows = articles("sh")
-        self.assertEqual(len({r["originalId"] for r in rows}), len(rows))
-        annotated = [row for row in rows if row["uncertainties"]]
-        self.assertEqual(len(annotated), 45)
-        self.assertEqual(sum(len(row["uncertainties"]) for row in annotated), 48)
-        for row in annotated:
-            apparatus = row["apparatusHtml"]
-            self.assertIn('aria-label="Editorial uncertainties"', apparatus, row["originalId"])
-            self.assertEqual(apparatus.count("<li id="), len(row["uncertainties"]), row["originalId"])
-            self.assertTrue(row["html"].endswith(apparatus), row["originalId"])
-        for row in rows:
-            self.assertFalse(row.get("provisionalFragmentIds"), row["originalId"])
-            self.assertNotIn("sh-provisional-fragment", row["html"], row["originalId"])
+            rows = articles("sh")
+            self.assertEqual((len(rows), len(index["blocks"]), index["properStart"]), (37316, 195, 28865))
+            ids = {row["originalId"] for row in rows}
+            self.assertEqual(len(ids), len(rows))
+            self.assertEqual(Counter(row["role"] for row in rows),
+                             {"article": 27123, "subentry": 1742, "proper_name": 8451})
+            total = unique = multiple = 0
+            lexical = (r for r in map(json.loads, archive.open("book.jsonl"))
+                       if r["role"] in {"article", "subentry", "proper_name"})
+            for i, original in enumerate(lexical):
+                row = rows[i]
+                native = original["id"]
+                self.assertEqual(row["originalId"], native)
+                self.assertEqual(index["refs"][i], "id-" + native)
+                self.assertEqual(index["rows"][i], [original["headword"], original["aliases"]], native)
+                self.assertEqual(row.get("parentId"), original.get("parent_id"), native)
+                self.assertEqual(row["sourcePage"], original["page"], native)
+                self.assertTrue(row["url"].endswith(f'/page/n{original["pdf_page"] - 1}/mode/1up'), native)
+                # Ignore only layout whitespace. Never normalize quantity marks, spelling or punctuation.
+                printed = ET.fromstring("<article>" + row["html"].replace("<br>", "<br/>") + "</article>")
+                self.assertEqual("".join("".join(printed.itertext()).split()), "".join(original["text"].split()), native)
+                refs = [s for s in original.get("spans", []) if s["kind"] == "cross_reference"]
+                total += len(refs)
+                direct = [s["target_id"] for s in refs if "target_id" in s]
+                links = [parse_qs(urlsplit(a.get("href")).query) for a in printed.iter("a")]
+                self.assertTrue(all(link["lang"] == ["en"] and link["q"] for link in links))
+                self.assertEqual([link["entry"][0] for link in links if "entry" in link],
+                                 ["sh:id-" + target for target in direct], native)
+                self.assertTrue(set(direct) <= ids)
+                unique += len(direct)
+                multiple += len(links) - len(direct)
+            self.assertEqual(i + 1, len(rows))
+            self.assertEqual((total, unique, multiple, total - unique - multiple), (42046, 41686, 53, 307))
+            notes = list(map(json.loads, archive.open("emendations.jsonl")))
+        annotated = {row["originalId"]: row["apparatusHtml"] for row in rows if "apparatusHtml" in row}
+        self.assertEqual((len(annotated), len(notes)), (273, 288))
+        self.assertEqual({key: value.count("<li>") for key, value in annotated.items()},
+                         Counter(n["id"] for n in notes))
+        for note in notes:
+            text = VisibleText.extract(annotated[note["id"]])
+            for field in ("before", "after", "reason", "basis"):
+                self.assertIn(VisibleText.extract(note[field]), text, note["id"])
         self.assertIn("terrae mōtus", next(r["html"] for r in rows if r["head"] == "earthquake"))
 
     def test_smith_hall_restored_printed_entries(self):
@@ -179,7 +204,8 @@ class ReleaseTests(unittest.TestCase):
         for reading in ("nēquam", "nihil hominis esse", "amicos habet meras nugas"):
             self.assertIn(reading, text)
         self.assertIn("v. supr. (post GOOD, adj.)", VisibleText.extract(cross_reference["html"]))
-        self.assertIn('href="?lang=en&amp;q=good"', cross_reference["html"])
+        self.assertIn('q=good+%28adj.%29&amp;entry=sh%3Aid-sh1871-013204', cross_reference["html"])
+        self.assertIn('entry=sh%3Aid-sh1871-001610-d001', cross_reference["html"])
 
         throw_back, = [r for r in rows if r["head"] == "throw back"]
         self.assertEqual((throw_back["role"], throw_back["sourcePage"]), ("subentry", 859))
@@ -192,7 +218,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_smith_hall_grant_verb_and_noun(self):
         rows = articles("sh")
-        grant_verb, grant_noun = [row["html"] for row in rows if row["head"].lower() == "grant"]
+        grant_verb, grant_noun = [row["html"] for row in rows if row["head"] in ("grant (v.)", "grant (subs.)")]
         self.assertIn("(<i>v.</i>)",grant_verb)
         self.assertIn("(<i>subs.</i>)",grant_noun)
         section_i = re.search(r'<div class="sense level-2"[^>]*><b class="sense-label">I\.</b>(.*?)(?=<div class="sense level-2"|$)', grant_verb, re.S)
@@ -203,8 +229,9 @@ class ReleaseTests(unittest.TestCase):
         # The former II and IV records contain parts of these printed entries.
         by_head = {}
         for row in articles("sh"):
-            if row["head"].lower() in {"butcher", "butt", "case"}:
-                by_head.setdefault(row["head"].lower(), []).append(VisibleText.extract(row["html"]))
+            head = row["head"].split(" (")[0].lower()
+            if head in {"butcher", "butt", "case"}:
+                by_head.setdefault(head, []).append(VisibleText.extract(row["html"]))
         for head,reading in [("butcher","carnĭfex"), ("butcher","To murder cruelly"),
                              ("butt","A large cask"), ("case","State, condition, circumstances")]:
             self.assertTrue(any(reading in entry for entry in by_head[head]),(head,reading))

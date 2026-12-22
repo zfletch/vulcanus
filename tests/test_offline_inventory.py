@@ -51,7 +51,9 @@ class OfflineInventoryTests(unittest.TestCase):
         paths = {name for name, _, _ in shared}
         self.assertTrue({"index.html", "app/offline.js", "app/manifest.webmanifest", "offline-worker.js",
                          "app/data/morpheus/engine.js", "app/data/morpheus/stems.js",
-                         "sources/smith-hall/RIGHTS.md", "app/sanskrit.js", "sources/heritage/LGPLLR.pdf",
+                         "sources/smith-hall/RIGHTS.md", "sources/smith-hall/SOURCES.txt", "sources/smith-hall/LICENSE",
+                         "sources/smith-hall/LICENSE.upstream", "sources/smith-hall/emendations.jsonl",
+                         "app/sanskrit.js", "sources/heritage/LGPLLR.pdf",
                          "sources/cologne/NOTICE.md", "sources/heritage/NOTICE.md"} <= paths)
         self.assertFalse(any("/data/heritage/" in name for name in paths))
         self.assertTrue(all("app/data/models/" + n + ".js" in paths for n in offline_data.MODEL_NAMES))

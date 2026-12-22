@@ -37,11 +37,22 @@
     const records = data.rows.map((row,i) => insert(row,i,undefined,data.refs?.[i]));
     const children = (data.subentries || []).map(([parent,sense,row],i) => insert(row,parent,sense,data.subrefs?.[i]));
     return {source,lang,records,searchRecords:children.length ? records.concat(children) : records,byId,byRef,byKey,keyOf,blockSize:data.size,blocks:data.blocks,
-      search:data.search,legacy:data.legacy === true};
+      search:data.search,legacy:data.legacy === true,legacyOrdinals:data.legacyOrdinals};
   }
 
   function exact(catalog, query) {
     return catalog.byKey.get(lookupKey(catalog.lang,query)) || [];
+  }
+
+  function linkedArticle(catalog, id) {
+    if (!catalog) return;
+    if (id.startsWith(catalog.source+":")) return catalog.byRef.get(id);
+    if (catalog.legacy) return catalog.byId.get(id);
+    const number = id.slice(catalog.source.length+1);
+    if (/^(0|[1-9]\d*)$/.test(number)) {
+      const ordinal = catalog.legacyOrdinals?.[number];
+      if (Number.isInteger(ordinal)) return catalog.records[ordinal];
+    }
   }
 
   function selection(catalogs, lang, query, head, articleId) {
@@ -49,7 +60,7 @@
     const key = ortho.key(lang,active);
     if (articleId) {
       const catalog = catalogs.find(c => articleId.startsWith(c.source+":") || articleId.startsWith(c.source+"-"));
-      const article = catalog?.byRef.get(articleId) || (catalog?.legacy && catalog.byId.get(articleId));
+      const article = linkedArticle(catalog,articleId);
       return {active:article ? ortho.headwordSpelling(lang,article.head) : active,key:article ? catalog.keyOf(article.head) : key,
         entries:article ? [article] : [],article,unavailable:!article};
     }

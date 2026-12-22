@@ -221,8 +221,13 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     const fontLicenses = await page.locator("#font-licenses a").evaluateAll(links =>
       Promise.all(links.map(async link => (await (await fetch(link.href)).text()).includes("SIL OPEN FONT LICENSE"))));
     assert.deepEqual(fontLicenses,[true,true,true]);
-    const localRights = await page.evaluate(async()=>{const r=await fetch("sources/smith-hall/RIGHTS.md");return [r.ok,(await r.text()).includes("CC0")];});
-    assert.deepEqual(localRights,[true,true]);
+    const localRights = await page.evaluate(async()=>{
+      const read = async path=>(await fetch("sources/smith-hall/"+path)).text();
+      return [(await read("RIGHTS.md")).includes("Creative Commons Attribution 4.0 International"),
+        (await read("LICENSE")).includes("Attribution 4.0 International"),
+        (await read("LICENSE.upstream")).includes("CC0"),(await read("emendations.jsonl")).trim().split("\n").length];
+    });
+    assert.deepEqual(localRights,[true,true,true,288]);
     const license = await page.evaluate(async()=>{const r=await fetch("LICENSE");return r.ok && (await r.text()).includes("Copyright (c) 2026 Zachary Fletcher");});
     assert.ok(license,"The offline copy includes the software license");
     await settings();
@@ -311,6 +316,17 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
     await launch(true);
+    assert.ok((await lookup("en","Zwickau","sh")).fromServiceWorker());
+    const sh = page.locator(".article-body.sh");
+    await sh.locator("summary").tap();
+    assert.match(await sh.locator("details[open]").innerText(),/Cyguca → Cygnea/);
+    await lookup("en","grant","sh");
+    assert.equal(await sh.count(),2);
+    await sh.getByRole("link",{name:"TO GRANT",exact:true}).tap();await ready(page);
+    assert.equal(new URL(page.url()).searchParams.get("entry"),"sh:id-sh1871-013314");
+    assert.equal(await page.locator(".article").count(),1);
+    assert.ok((await page.reload()).fromServiceWorker());await ready(page);
+    assert.equal(await sh.locator("i").filter({hasText:/^by nature$/}).count(),1);
     assert.ok((await lookup("sa","वृक्षस्य")).fromServiceWorker());
     assert.equal(await page.locator(".article").count(),0);
     await page.locator(".form-choice").filter({hasText:"वृक्ष"}).first().tap();

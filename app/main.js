@@ -60,11 +60,11 @@
   const defaultOff = new Set(["gaff","bailly","md"]);
   const names = {ls:"Lewis & Short", ra:"Riddle & Arnold", sh:"Smith & Hall", si:"Morgan–Owens Silva", lsj:"LSJ", aut:"Autenrieth", wood:"Woodhouse"};
   const credits = {ls:"Perseus Digital Library · Chicago edition", ra:"Digitized by Fergus Walsh",
-    sh:"Distributed Proofreaders · Nikita Murzintcev · Vulcanus working edition",
+    sh:"Smith–Hall Transcription project · Distributed Proofreaders · Nikita Murzintcev",
     si:"David W. Morgan · Patrick M. Owens, editor", lsj:"Perseus Digital Library · Helma Dik and the Logeion editors",
     aut:"Georg Autenrieth · Robert P. Keep · Isaac Flagg · Perseus Digital Library", wood:"S. C. Woodhouse · Greek Learner Texts edition, James Tauber"};
   const sources = {ls:"https://github.com/helmadik/LewisShortLogeion",ra:"https://github.com/FergusJPWalsh/riddle-arnold",
-    sh:"https://latin-dict.github.io/dictionaries/SmithHall1871.html",
+    sh:"https://github.com/zfletch/smith-hall-transcription",
     lsj:"https://github.com/helmadik/LSJLogeion", aut:"https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml",
     wood:"https://github.com/jtauber/woodhouse"};
   for (const [id, edition] of Object.entries(newEditions)) {
@@ -179,19 +179,12 @@
     return card(entry,await articleData(entry,catalog),catalog,term);
   }
 
-  function smithHallBody(body, catalog) {
-    const template = document.createElement("template");
-    template.innerHTML = body.html;
-    for (const ref of template.content.querySelectorAll('a[data-sh-reference="found"]')) {
-      const term = new URLSearchParams(ref.getAttribute("href").slice(1)).get("q");
-      const matches = LexiconLookup.exact(catalog,term);
-      if (matches.length === 1) ref.setAttribute("href",href("en",term,matches[0].ref));
-    }
-    return template.innerHTML;
+  function smithHallLabel(body, catalog, term) {
+    const parent = body.parentId && catalog.byRef.get("sh:id-" + body.parentId);
+    const division = parent ? "Under " + headLink("en",term,parent.head,parent.ref) :
+      body.role === "subentry" ? "Subentry" : body.role === "proper_name" ? "Index of Proper Names" : "";
+    return [division,"p. " + esc(body.sourcePage)].filter(Boolean).join(" · ");
   }
-
-  const smithHallReview = {unreviewed:"Unreviewed transcription", locus_image_reviewed:"Passage checked against scan (AI)",
-    entry_image_reviewed:"Entry checked against scan (AI)"};
 
   function displayHomonym(entry, catalog) {
     if (entry.homonym || !["ra","sh","si","wood"].includes(entry.source)) return entry.homonym;
@@ -245,8 +238,7 @@
     const homonymLabel = entry.homonym ? '<span class="sr-only">Homonym </span>' + esc(entry.homonym) : "";
     const parent = entry.sense === undefined ? null : catalog.records[entry.ordinal];
     const label = source === "ls" ? (parent ? "Under " + headLink("la",term,body.head,parent.ref) : homonymLabel)
-      : source === "sh" ? [body.role === "subentry" ? "Subentry" : "", body.sourcePage && "p. " + esc(body.sourcePage),
-        smithHallReview[body.reviewStatus]].filter(Boolean).join(" · ")
+      : source === "sh" ? smithHallLabel(body,catalog,term)
       : source === "si" ? (body.sharedUrl ? "Silva 3.1 · Published index" : "Silva 3.1")
       : body.division ? esc(body.division) : [homonymLabel,
         body.page ? "p. " + esc(body.page) : ""].filter(Boolean).join(" · ");
@@ -263,7 +255,7 @@
       if (!sense) throw new Error("Subentry unavailable.");
       bodyHTML = sense.outerHTML;
     }
-    if (source === "sh") bodyHTML = smithHallBody(body,catalog);
+    if (source === "sh" && body.apparatusHtml) bodyHTML += body.apparatusHtml;
     if (["ubs","cun"].includes(source) && bodyHTML.includes("entry="+source+"-")) {
       const template = document.createElement("template");
       template.innerHTML = bodyHTML;
@@ -279,10 +271,11 @@
     const heading = ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun","mw","ap90","md","ae","mwe"].includes(source) ? "" : '<h3>' + esc(body.head) + '</h3>';
     const shared = body.sharedUrl ? ' · Shared article for <a href="' + esc(body.sharedUrl) + '">' + esc(body.sharedHead) + '</a>' : "";
     const license = source === "si" ? "by-nc-nd" : "by-sa";
-    const licenseLink = newEditions[source] ? editionLicense(source) : source === "sh" ? '<a href="sources/smith-hall/RIGHTS.md">Public domain and CC0</a>' :
+    const licenseLink = newEditions[source] ? editionLicense(source) : source === "sh" ? '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 (editorial work)</a>' :
       source === "aut" ? '<a href="sources/autenrieth/NOTICE.md">Edition notes</a>' :
       '<a href="https://creativecommons.org/licenses/' + license + '/4.0/">CC ' + license.toUpperCase() + ' 4.0</a>';
     const sourceLabel = ["sh","cun"].includes(source) ? "Facsimile" : "Source";
+    const creditURL = source === "sh" ? esc(sources.sh) : external;
     const recordId = source === "sh" ? ' · ' + esc(body.originalId) : "";
     const panel = "entry-content-" + esc(entry.id);
     const homonym = displayHomonym(entry,catalog);
@@ -292,7 +285,7 @@
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
       '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
       (source === "si" ? "silva" : source) + '"' + (newEditions[source]?.language === "French" ? ' lang="fr"' : "") + '>' + heading + bodyHTML +
-      '</div><div class="article-source"><a href="' + external + '">' + credits[source] + '</a> · ' +
+      '</div><div class="article-source"><a href="' + creditURL + '">' + credits[source] + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }
 

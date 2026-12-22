@@ -14,7 +14,7 @@ PUBLIC_SOURCE_FILES = (
     "LICENSE", FACSIMILE, "sources/morpheus/wasm-0.3.0.tgz",
     "sources/morpheus/stemlib/MORPHEUS-DATA.json", "sources/morpheus/stemlib/stemlib-manifest.json",
     "sources/morpheus/stemlib/UPSTREAM-LICENSE", "sources/riddle-arnold/riddle-arnold-frontmatter.txt",
-    "sources/smith-hall/SOURCES.txt", "sources/latmor/citations.tsv",
+    "sources/smith-hall/SOURCES.txt", "sources/smith-hall/emendations.jsonl", "sources/latmor/citations.tsv",
 )
 NOTICE_PATTERNS = ("*/README*", "*/NOTICE.md", "*/LICENSE*", "*/*-LICENSE.md", "*/*-README.md", "*/RIGHTS.md")
 

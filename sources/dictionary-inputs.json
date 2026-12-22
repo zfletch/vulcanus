@@ -1,4 +1,10 @@
 {
+  "smith-hall": {
+    "Smith-Hall-1871.zip": {
+      "url": "https://raw.githubusercontent.com/zfletch/smith-hall-transcription/e4e6bda964ff77bdb4b3fbe687fff41f7c630843/edition/Smith-Hall-1871.zip",
+      "sha256": "930d76a87881b8e87fca0721734c02704b637b6199573a72696c4227ab8a43a0"
+    }
+  },
   "bailly": {
     "bailly-stardict.zip": {
       "url": "https://chaerephon.e-monsite.com/medias/files/bailly.zip",
