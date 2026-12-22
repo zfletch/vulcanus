@@ -95,6 +95,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await ready(reader);
           assert.equal(await reader.locator(".article-body.mw").count(),3);
           assert.equal(await reader.locator(".article-body.ap90").count(),1);
+          assert.equal(await reader.locator(".article-body.ap90 span").first().textContent(),"कृष्ण");
           assert.equal(await reader.locator(".read-title > span").textContent(),"कृष्ण");
           assert.ok(!loads.some(url=>/\/(md|bop|gra)\//.test(url)));
           const expected = await ids();
@@ -143,7 +144,11 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.equal(await reader.locator(".read-title h1").textContent(),"गच्छति");
           await choose("To Sanskrit");
           await submit("river");
-          for (const id of ["ae","mwe"]) assert.match(await reader.locator(".article-body."+id).innerText(),/नदी.*nadī/s);
+          for (const id of ["ae","mwe"]) {
+            const river = await reader.locator(".article-body."+id).innerText();
+            assert.match(river,/नदी/);
+            assert.doesNotMatch(river,/nadī/);
+          }
           assert.ok(await fits());
           await expandAnalyses(reader);
           assert.equal(await reader.getByRole("button",{name:"Related",exact:true}).getAttribute("aria-pressed"),"true");
@@ -161,6 +166,95 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.ok(await fits());
         } finally {await fresh.close();}
       }
+    });
+
+    await t.test("Sanskrit script belongs to marked passages in either direction and persists across tabs",async () => {
+      for (const mobile of [true,false]) {
+        const fresh = await browser.newContext(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const reader = await fresh.newPage();
+        const settings = async () => reader.locator("#nav-settings").click();
+        const lookup = async () => { await reader.locator("#nav-lookup").click(); await ready(reader); };
+        const script = name => reader.getByRole("radio",{name,exact:true});
+        const choose = async name => {
+          if (mobile) await script(name).tap(); else await script(name).press("Space");
+          assert.ok(await script(name).isChecked());
+        };
+        const first = code => reader.locator(".article-body."+code+" span").first().textContent();
+        const ids = () => reader.locator(".article").evaluateAll(nodes=>nodes.map(n=>n.id));
+        try {
+          await reader.goto(app+"?lang=sa&q=agni");
+          await ready(reader);
+          assert.equal(await first("mw"),"अग्नि॑");
+          assert.match(await reader.locator(".article-body.mw").first().innerText(),/Gārhapatya/);
+          await settings();
+          assert.ok(await script("Devanagari").isChecked());
+          assert.equal(await reader.getByRole("group",{name:"Sanskrit script"}).getByRole("radio").count(),3);
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          for (const id of ["md","gra","bop"]) await reader.locator('input[data-dictionary][value="'+id+'"]').check();
+          await lookup();
+          const original = await ids();
+          const grassmann = await reader.locator(".article-body.gra").allTextContents();
+          assert.match(grassmann[0],/^agní,/);
+          assert.equal(await first("bop"),"अग्नि");
+          assert.match(await reader.locator(".article-body.md").first().innerText(),/^अग्नि\s+ag-ní/);
+          await settings();
+          await choose("IAST");
+          await reader.reload();
+          assert.ok(await script("IAST").isChecked());
+          await lookup();
+          assert.deepEqual(await ids(),original);
+          assert.equal(await reader.getByRole("combobox").inputValue(),"agni");
+          assert.equal(await first("mw"),"agní");
+          assert.equal(await first("bop"),"agni");
+          assert.equal(await reader.locator('.article-body [lang="sa-Deva"]').count(),0);
+          const other = await fresh.newPage();
+          await other.goto(app+"?lang=en-sa&q=river");
+          await ready(other);
+          const river = other.locator(".article-body.mwe span").first();
+          assert.equal(await river.textContent(),"nadī, sarit");
+          await settings();
+          await choose("Both");
+          await other.locator(".article-body.mwe").getByText("नदी, सरित्",{exact:true}).waitFor();
+          for (const code of ["ae","mwe"]) assert.match(await other.locator(".article-body."+code).innerText(),/नदी.*\(nadī/s);
+          await lookup();
+          await reader.reload();await ready(reader);
+          assert.deepEqual(await ids(),original);
+          assert.match(await reader.locator(".article-body.mw").first().innerText(),/^अग्नि॑ \(agní\)/);
+          assert.deepEqual(await reader.locator(".article-body.gra").allTextContents(),grassmann);
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          await settings();
+          await choose("Devanagari");
+          await other.waitForFunction(()=>document.querySelector(".article-body.mwe")?.textContent.includes("नदी") &&
+            !document.querySelector(".article-body.mwe")?.textContent.includes("nadī"));
+          await other.close();
+          await reader.goto(app+"?lang=sa&q=kalevara&entry=bop:id-1974");
+          await ready(reader);
+          const comparison = await reader.locator(".article-body.bop").innerText();
+          assert.match(comparison,/^कलेवर/);
+          assert.equal(comparison.split("codâver").length,2);
+          assert.equal(await reader.locator(".article").count(),1);
+        } finally { await fresh.close(); }
+      }
+    });
+
+    await t.test("Sanskrit script ignores invalid saved values and works for the session without storage",async () => {
+      const reader = await browser.newPage();
+      try {
+        await reader.goto(app+"?lang=sa&q=agni&view=settings");
+        await reader.evaluate(()=>localStorage.setItem("vulcanus.sanskrit.script.v1","invalid"));
+        await reader.reload();
+        assert.ok(await reader.getByRole("radio",{name:"Devanagari"}).isChecked());
+        await reader.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw new Error("unavailable");}}));
+        await reader.reload();
+        await reader.getByRole("radio",{name:"IAST"}).check();
+        assert.match(await reader.locator(".storage-status").innerText(),/session/);
+        await reader.locator("#nav-lookup").click();
+        await ready(reader);
+        assert.equal(await reader.locator(".article-body.mw span").first().textContent(),"agní");
+        await reader.locator("#nav-settings").click();
+        assert.ok(await reader.getByRole("radio",{name:"IAST"}).isChecked());
+      } finally { await reader.close(); }
     });
 
     await t.test("Bopp and Grassmann opt in independently and keep citations in both scripts",async () => {
@@ -213,7 +307,12 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.deepEqual(await articles("gra").locator("b:first-child").evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.textContent)),
             ["kṛṣṇá,","kṛ́ṣṇa,"]);
           await find("ardha","bop:id-586");
+          assert.match(await articles("bop").innerText(),/अर्द्ध, अर्ध/);
+          await reader.locator("#nav-settings").click();
+          await toggle(reader.getByRole("radio",{name:"IAST",exact:true}));
+          await reader.locator("#nav-lookup").click();await ready(reader);
           assert.match(await articles("bop").innerText(),/arddha, ardha/);
+          assert.equal(await reader.locator(".article").count(),1);
           await find("agni","gra:id-11004");
           await reader.reload();await ready(reader);
           assert.match(await articles("gra").innerText(),/bhramā́s/);

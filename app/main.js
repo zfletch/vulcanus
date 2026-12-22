@@ -78,8 +78,18 @@
     sa:VulcanusSanskrit.fromDictionaries, "en-sa":VulcanusSanskrit.toDictionaries};
   const languageNames = {la:"From Latin", en:"To Latin", grc:"From Greek", "en-grc":"To Greek", sa:"From Sanskrit", "en-sa":"To Sanskrit"};
   const preferencePrefix = "vulcanus.dictionary.v1.";
+  const scriptKey = "vulcanus.sanskrit.script.v1";
   let sessionOnly = false;
   let disabled = readPreferences();
+  let sanskritScript = readScript();
+
+  function readScript() {
+    try {
+      const script = localStorage.getItem(scriptKey);
+      if (script === "iast" || script === "both") return script;
+    } catch { /* The choice can still be changed for this session. */ }
+    return "deva";
+  }
 
   function readPreferences() {
     try {
@@ -216,20 +226,23 @@
     }
   }
 
-  // Only transliterate the publisher's Sanskrit spans, leaving English prose
-  // and the source transcription (including editorial markup) intact.
-  function bilingualGlosses(html) {
+  // Only the publisher's <s> elements become these spans. Never infer
+  // Sanskrit from the surrounding prose or the spelling of a headword.
+  function sanskritPassages(html) {
+    if (sanskritScript === "iast" || !html.includes('lang="sa"')) return html;
     const template = document.createElement("template");
     template.innerHTML = html;
     for (const span of template.content.querySelectorAll('span[lang="sa"]')) {
-      const deva = VulcanusSanskrit.devanagari(VulcanusSanskrit.key(span.textContent));
-      if (!VulcanusSanskrit.isDevanagari(deva)) continue;
-      const parallel = document.createElement("span");
-      parallel.lang = "sa-Deva";
-      parallel.textContent = deva+" ";
-      span.before(parallel);
-      span.prepend("(");
-      span.append(")");
+      if (span.childElementCount) continue;
+      const deva = VulcanusSanskrit.articleDevanagari(span.textContent);
+      if (!deva) continue;
+      const rendered = document.createElement("span");
+      rendered.lang = "sa-Deva";
+      rendered.textContent = deva;
+      if (sanskritScript === "both") {
+        span.before(rendered," (");
+        span.after(")");
+      } else span.replaceWith(rendered);
     }
     return template.innerHTML;
   }
@@ -269,7 +282,7 @@
       }
       bodyHTML = template.innerHTML;
     }
-    if (catalog.lang === "en-sa") bodyHTML = bilingualGlosses(bodyHTML);
+    if (catalog.lang === "sa" || catalog.lang === "en-sa") bodyHTML = sanskritPassages(bodyHTML);
     const embeddedHead = catalog.lang === "sa" || catalog.lang === "en-sa" ||
       ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source);
     const heading = embeddedHead ? "" : '<h3>' + esc(body.head) + '</h3>';
@@ -612,8 +625,9 @@
     return "?" + params.toString();
   }
 
-  function syncCheckboxes() {
+  function syncChoices() {
     for (const box of content.querySelectorAll("input[data-dictionary]")) box.checked = !disabled.has(box.value);
+    for (const radio of content.querySelectorAll('input[name="sanskrit-script"]')) radio.checked = radio.value === sanskritScript;
   }
 
   function referencePage(page) {
@@ -631,7 +645,7 @@
       ids.map(id => '<label><input type="checkbox" data-dictionary value="' + id + '"> ' +
         esc(id === "lsj" ? "Liddell–Scott–Jones (LSJ)" : names[id] + (newEditions[id]?.language ? " (" + newEditions[id].language + ")" : "")) + '</label>').join("") + '</fieldset>'
     ).join("");
-    syncCheckboxes();
+    syncChoices();
     showStorageStatus();
     VulcanusInstall.showControls();
     VulcanusOffline.mount(q("#offline-editions"),names,directions,languageNames);
@@ -785,22 +799,33 @@
 
   content.addEventListener("change", e => {
     const box = e.target;
-    if (!box.matches("input[data-dictionary]")) return;
-    if (box.checked) disabled.delete(box.value);
-    else disabled.add(box.value);
+    let key, value;
+    if (box.matches('input[name="sanskrit-script"]')) {
+      sanskritScript = box.value;
+      key = scriptKey;
+      value = sanskritScript;
+    } else if (box.matches("input[data-dictionary]")) {
+      if (box.checked) disabled.delete(box.value);
+      else disabled.add(box.value);
+      key = preferencePrefix + box.value;
+      const enabledByDefault = !defaultOff.has(box.value);
+      if (box.checked !== enabledByDefault) value = box.checked ? "on" : "off";
+    } else return;
     try {
-      const key = preferencePrefix + box.value;
-      if (box.checked === !defaultOff.has(box.value)) localStorage.removeItem(key);
-      else localStorage.setItem(key,box.checked ? "on" : "off");
+      if (value === undefined) localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
       sessionOnly = false;
     } catch { sessionOnly = true; }
     showStorageStatus();
   });
 
   window.addEventListener("storage", e => {
-    if (e.key !== null && !e.key.startsWith(preferencePrefix)) return;
-    disabled = readPreferences();
-    if (content.querySelector(".dictionary-groups")) { syncCheckboxes(); return; }
+    const dictionaries = e.key === null || e.key.startsWith(preferencePrefix);
+    if (!dictionaries && e.key !== scriptKey) return;
+    if (dictionaries) disabled = readPreferences();
+    if (e.key === null || e.key === scriptKey) sanskritScript = readScript();
+    if (content.querySelector(".dictionary-groups")) { syncChoices(); return; }
+    if (!dictionaries && !["sa","en-sa"].includes(form.elements.lang.value)) return;
     const draft = input.value;
     const editing = document.activeElement === input;
     render({remember:false});

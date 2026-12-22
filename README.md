@@ -39,6 +39,8 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 
 Search in Devanagari or IAST. For example, `कृष्ण` and `kṛṣṇa` open the same entries. Suggestions also help find spellings from unmarked input. Exact search distinguishes `bala` from `bāla`. Macdonell (1893), Bopp (1847) and Grassmann (1873) start disabled. Enable them individually under From Sanskrit in Settings.
 
+In Settings, **Sanskrit script** controls marked passages in dictionary entries in both directions. Choose Devanagari (the default), IAST or Both. The browser remembers this choice. Unmarked text, including Grassmann’s accented Sanskrit, stays as printed.
+
 [Cologne edition notes](sources/cologne/NOTICE.md) explain the headword and transcription rules. [Sanskrit Heritage](sources/heritage/NOTICE.md) analyzes individual forms independently of the dictionaries. Downloading any From Sanskrit dictionary includes the same form bank, stored once.
 
 ## Building

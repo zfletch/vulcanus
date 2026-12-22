@@ -31,6 +31,21 @@ test("all five Sanskrit headword indexes round-trip through Devanagari without m
   }
 });
 
+test("marked article text preserves vowel pitch, consonants, spacing and punctuation",()=>{
+  for (const [latin,deva] of [
+    ["agní","अग्नि॑"],["áṃśa","अं॑श"],["śrī","श्री"],["kṛ́ṣṇa","कृ॑ष्ण"],["kṛṣṇá","कृष्ण॑"],
+    ["anù","अनु᳠"],["a̱kṣā","अ॒क्षा"],["ḻa","ळ"],["ṝ,  ḹ","ॠ,  ॡ"],
+    ["arddha, ardha","अर्द्ध, अर्ध"],["nadī,  sarit","नदी,  सरित्"],["‘kalama’","‘कलम’"],["॰ti","॰ति"]
+  ]) {
+    assert.equal(sa.articleDevanagari(latin),deva);
+    assert.equal(sa.articleDevanagari(latin.normalize("NFD")),deva);
+  }
+  assert.equal(sa.key("अनु᳠"),sa.key("anù"));
+  for (const text of ["codâver","pṛtanā˚́jya","-aveviṣam}","%ṛ%.","ka¯rṇāgocaraḥ -rā -raṃ","अग्नि agni","-"]) {
+    assert.equal(sa.articleDevanagari(text),null,text);
+  }
+});
+
 test("script, entry links, homonyms, suggestions and Entries preserve exact Sanskrit keys",()=>{
   const find = (catalogs,term)=>lookup.selection(catalogs,"sa",term).entries;
   const expected = find(from,"kṛṣṇa");
