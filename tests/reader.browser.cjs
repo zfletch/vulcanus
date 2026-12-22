@@ -859,11 +859,14 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.getByRole("button",{name:"Entries",exact:true}).click();await matches.click();
           assert.ok(Math.abs(await rail.evaluate(el=>el.scrollTop)-pos)<2);
           // Scroll the actual virtual viewport until the generator reports its known final size.
+          // Independent count of visible hits for “that”, grouped by navigation key
+          // and excluding exact heads, in the three enabled editions in source order.
+          const expectedRows = 1836 + 1912 + 5; // Riddle & Arnold, Smith & Hall, Silva
           await reader.waitForFunction(expected=>{
             const list=document.querySelector("#rail-scroll");list.scrollTop=list.scrollHeight;
             return !!list.querySelector('[aria-posinset="'+expected+'"][aria-setsize="'+expected+'"]');
-          },3448,{timeout:120000,polling:"raf"});
-          assert.equal(await count(),3448);assert.ok(await rail.getByRole("option").count()<65);
+          },expectedRows,{timeout:120000,polling:"raf"});
+          assert.equal(await count(),expectedRows);assert.ok(await rail.getByRole("option").count()<65);
           assert.equal(await reader.locator("#match-status").isVisible(),false);
           await rail.focus();await rail.press("Home");
           const hit=rail.getByRole("option").first(),url=new URL(await hit.getAttribute("href"),app);
