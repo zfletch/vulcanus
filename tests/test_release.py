@@ -19,6 +19,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from serve import LexiconHandler
+from sanskrit import iast
 
 
 def asset(path):
@@ -57,7 +58,8 @@ class ReleaseTests(unittest.TestCase):
     def test_added_dictionaries_have_complete_content_addressed_blocks(self):
         counts = {"bailly": 110646, "gaff": 72163, "middle": 36490, "elem": 17582,
                   "cun": 9852, "ubs": 5507, "wiki": 1430,
-                  "mw": 204321, "ap90": 34882, "md": 20749, "ae": 11359, "mwe": 32378}
+                  "mw": 204321, "ap90": 34882, "md": 20749, "bop": 8961, "gra": 12785,
+                  "ae": 11359, "mwe": 32378}
         for code, count in counts.items():
             with self.subTest(code=code):
                 index = asset(code + "/index")
@@ -89,6 +91,39 @@ class ReleaseTests(unittest.TestCase):
             if "col." in row["html"]:
                 found.update(re.findall(r"(?:p\. )?\d+, col\. \d+", VisibleText.extract(row["html"])))
         self.assertFalse(Counter(ref.decode() for ref in references) - found)
+
+    def test_bopp_and_grassmann_complete_readings(self):
+        for code, divisions, notes in [("bop", 1942, 59), ("gra", 46316, 3)]:
+            with self.subTest(code=code):
+                with ZipFile(ROOT / "sources/cologne" / (code + "xml.zip")) as archive:
+                    original = ET.fromstring(archive.read("xml/" + code + ".xml"))
+                rows = articles(code)
+                self.assertEqual(len(original), len(rows))
+                self.assertEqual(sum(a["html"].count("<div>") for a in rows), divisions + notes)
+                for source, row in zip(original, rows):
+                    self.assertEqual(row["originalId"], source.findtext("tail/L"))
+                    self.assertEqual(row["head"], iast(source.findtext("h/key1")))
+                    self.assertEqual(row["page"], source.findtext("tail/pc"))
+                    # Compare all printed text, independently of the reader's markup.
+                    # The correction tags' tails belong to the following text.
+                    body = source.find("body")
+                    for old in body.iter("old"):
+                        old.text = None
+                        old[:] = []
+                    for span in body.iter("s"):
+                        span.text = iast(span.text or "")
+                        for child in span:
+                            child.tail = iast(child.tail or "")
+                    expected = re.sub(r"\[Page[^\]]+\]", "", "".join(body.itertext()))
+                    if code == "gra":
+                        expected = expected.replace("{", "").replace("}", "")
+                    actual = VisibleText.extract(row["html"])
+                    self.assertEqual("".join(actual.split()), "".join(expected.split()), row["originalId"])
+                if code == "bop":
+                    self.assertEqual(sum(r["html"].count("<sup>") for r in rows), 59)
+                else:
+                    self.assertEqual(Counter(r["section"] for r in rows if "section" in r),
+                                     {"Correction": 289, "Deletion": 104, "Addition": 704})
 
     def test_cunliffe_printed_text_and_facsimiles(self):
         with ZipFile(ROOT / "sources/cunliffe/open-greek.zip") as package:

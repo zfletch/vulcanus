@@ -18,14 +18,14 @@ class OfflineInventoryTests(unittest.TestCase):
         editions = self.manifest["editions"]
         self.assertEqual(set(editions), {"ls", "elem", "gaff", "ra", "sh", "si", "lsj", "middle",
                                         "aut", "cun", "ubs", "bailly", "wood", "wiki",
-                                        "mw", "ap90", "md", "ae", "mwe"})
+                                        "mw", "ap90", "md", "bop", "gra", "ae", "mwe"})
         for edition, rows in editions.items():
             with self.subTest(edition=edition):
                 index = ROOT / "app/data" / edition / "index.js"
                 catalog = offline_data.script_data(index)
                 blocks = catalog["blocks"] + catalog["search"]["files"]
                 expected = {index, *(index.parent / (name + ".js") for name in blocks)}
-                if edition in ("mw", "ap90", "md"):
+                if edition in ("mw", "ap90", "md", "bop", "gra"):
                     forms = ROOT / "app/data/heritage/forms.js"
                     expected.add(forms)
                     expected.update(forms.parent / (name + ".js") for name in offline_data.script_data(forms)["blocks"])

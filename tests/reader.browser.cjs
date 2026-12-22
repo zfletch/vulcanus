@@ -88,7 +88,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         try {
           await reader.goto(app);
           await ready(reader);
-          assert.ok(!loads.some(url=>/data\/(heritage|mw|md|ap90)\//.test(url)));
+          assert.ok(!loads.some(url=>/data\/(heritage|mw|md|ap90|bop|gra)\//.test(url)));
           await choose("From Sanskrit");
           await search.fill("krsna");
           await reader.locator("#headwords").getByRole("option",{name:"kṛṣṇa",exact:true}).click();
@@ -96,7 +96,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.equal(await reader.locator(".article-body.mw").count(),3);
           assert.equal(await reader.locator(".article-body.ap90").count(),1);
           assert.equal(await reader.locator(".read-title > span").textContent(),"कृष्ण");
-          assert.ok(!loads.some(url=>url.includes("/md/")));
+          assert.ok(!loads.some(url=>/\/(md|bop|gra)\//.test(url)));
           const expected = await ids();
           await submit("कृष्ण");
           assert.deepEqual(await ids(),expected);
@@ -163,6 +163,82 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       }
     });
 
+    await t.test("Bopp and Grassmann opt in independently and keep citations in both scripts",async () => {
+      for (const mobile of [true,false]) {
+        const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const bop = reader.getByRole("checkbox",{name:"Bopp (1847)",exact:true});
+        const gra = reader.getByRole("checkbox",{name:"Grassmann (1873)",exact:true});
+        const find = async (q,entry) => {
+          await reader.goto(app+"?"+new URLSearchParams({lang:"sa",q,...(entry && {entry})}));
+          await ready(reader);
+        };
+        const articles = code => reader.locator(".article-body."+code);
+        const ids = () => reader.locator(".article").evaluateAll(nodes=>nodes.map(n=>n.id));
+        const toggle = async box => { if (mobile) await box.tap(); else await box.press("Space"); };
+        try {
+          await find("agni");
+          const baseline = await ids();
+          assert.ok(baseline.length);
+          assert.equal(await reader.locator(".article-body.bop,.article-body.gra").count(),0);
+          await reader.locator("#nav-settings").click();
+          assert.equal(await bop.isChecked(),false);
+          assert.equal(await gra.isChecked(),false);
+          await toggle(bop);
+          await reader.reload();
+          assert.ok(await bop.isChecked());
+          assert.equal(await gra.isChecked(),false);
+          await reader.locator("#nav-lookup").click();await ready(reader);
+          assert.equal(await articles("bop").getAttribute("lang"),"la");
+          assert.match(await articles("bop").innerText(),/Agnis, deus ignis/);
+          assert.equal(await articles("gra").count(),0);
+          await reader.locator("#nav-settings").click();
+          await toggle(gra);
+          await find("अग्नि");
+          const both = await ids();
+          assert.deepEqual(both.slice(0,baseline.length),baseline);
+          assert.equal(both.length,baseline.length+4);
+          assert.equal(await articles("gra").first().getAttribute("lang"),"de");
+          assert.match(await articles("gra").first().innerText(),/agní,.*Gott des Feuers/);
+          assert.match(await articles("gra").first().innerText(),/517,22/);
+          assert.match(await articles("gra").last().innerText(),/304,5/);
+          assert.doesNotMatch(await articles("gra").first().innerText(),/[{}]/);
+          assert.deepEqual(await reader.locator(".article:has(.article-body.gra) .category").allTextContents(),
+            ["p. 0008","Correction · p. 1741-a","Addition · p. 1749"]);
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          await find("agní");
+          assert.deepEqual(await ids(),both);
+          await find("कृष्ण");
+          assert.equal(await articles("gra").count(),3);
+          assert.deepEqual(await articles("gra").locator("b:first-child").evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.textContent)),
+            ["kṛṣṇá,","kṛ́ṣṇa,"]);
+          await find("ardha","bop:id-586");
+          assert.match(await articles("bop").innerText(),/arddha, ardha/);
+          await find("agni","gra:id-11004");
+          await reader.reload();await ready(reader);
+          assert.match(await articles("gra").innerText(),/bhramā́s/);
+          await reader.locator("#nav-settings").click();
+          await toggle(gra);
+          await reader.locator("#nav-lookup").click();await ready(reader);
+          assert.equal(await reader.locator(".miss").textContent(),"Article unavailable.");
+          await reader.locator("#nav-settings").click();
+          await toggle(bop);
+          await find("agni");
+          assert.deepEqual(await ids(),baseline);
+          await reader.locator("#nav-sources").click();
+          for (const [name,code,title] of [["Bopp (1847)","BOP","Glossarium Sanscritum"],
+            ["Grassmann (1873)","GRA","Wörterbuch zum Rig-Veda"]]) {
+            const notice=reader.locator(".notice").filter({has:reader.getByRole("heading",{name,exact:true})});
+            assert.ok((await notice.innerText()).includes(title));
+            assert.equal(await notice.getByText("Source edition").getAttribute("href"),
+              "https://www.sanskrit-lexicon.uni-koeln.de/scans/"+code+"Scan/2020/web/index.php");
+            assert.equal(await notice.getByText("CC BY-NC-SA 3.0").getAttribute("href"),
+              "https://creativecommons.org/licenses/by-nc-sa/3.0/");
+          }
+        } finally { await reader.close(); }
+      }
+    });
+
     await t.test("the home word, reference pages and theme follow direct links and browser history",async () => {
       const fresh = await browser.newContext({...devices[device],colorScheme:"dark"});
       try {
@@ -205,7 +281,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.reload();
         await reader.getByRole("heading",{name:"About Vulcanus"}).waitFor();
         await reader.getByRole("link",{name:"Settings",exact:true}).click();
-        assert.equal(await reader.getByRole("checkbox").count(),19);
+        assert.equal(await reader.getByRole("checkbox").count(),21);
         await reader.locator("#nav-lookup").click();
         await ready(reader);
         assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
@@ -1099,7 +1175,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]);
         assert.equal(await reader.locator("input[data-dictionary]:checked").count(),16);
         for (const id of ["elem","middle","cun","ubs","wiki","mw","ap90","ae","mwe"]) assert.ok(await dictionary(id).isChecked(),id);
-        for (const id of ["gaff","bailly","md"]) assert.equal(await dictionary(id).isChecked(),false,id);
+        for (const id of ["gaff","bailly","md","bop","gra"]) assert.equal(await dictionary(id).isChecked(),false,id);
         await search("la","motus");
         for (const label of ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]) {
           assert.equal(await reader.getByRole("radio",{name:label,exact:true}).count(),1);
@@ -1354,7 +1430,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       assert.equal(new Set(grantLabels).size,2);
       await page.goto(app + "?lang=la&q=motus");
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),19);
+      assert.equal(await page.getByRole("checkbox").count(),21);
       await box("Lewis & Short").uncheck();
       await box("Lewis’s Elementary Latin Dictionary").uncheck();
       await box("Riddle & Arnold").uncheck();
@@ -1484,7 +1560,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       await expandAnalyses(page);await page.getByRole("button",{name:"Matches",exact:true}).click();
       await page.getByRole("listbox",{name:"Matches"}).getByRole("option").first().waitFor();
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),19);
+      assert.equal(await page.getByRole("checkbox").count(),21);
       assert.equal(requests.some(url => url.includes("release.json") || /^https?:/.test(url)),false);
       assert.deepEqual(errors,[]);
     });

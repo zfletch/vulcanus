@@ -13,9 +13,10 @@ function asset(name) {
 }
 const catalog = source=>lookup.indexEdition(source,asset(source+"/index"));
 const mw=catalog("mw"), apte=catalog("ap90"), md=catalog("md");
-const from = [mw,apte], all = [...from,md];
+const bop=catalog("bop"), gra=catalog("gra");
+const from = [mw,apte], all = [...from,md,bop,gra];
 
-test("all three Sanskrit headword indexes round-trip through Devanagari without merging phonemes",()=>{
+test("all five Sanskrit headword indexes round-trip through Devanagari without merging phonemes",()=>{
   for (const edition of all) {
     assert.equal(edition.byRef.size,edition.records.length);
     for (const key of edition.byKey.keys()) assert.equal(sa.key(sa.devanagari(key)),key);
@@ -35,10 +36,10 @@ test("script, entry links, homonyms, suggestions and Entries preserve exact Sans
   const expected = find(from,"kṛṣṇa");
   assert.deepEqual(expected.map(r=>r.source),["mw","mw","mw","ap90"]);
   assert.deepEqual(find(from,"कृष्ण"),expected);
-  assert.deepEqual(find(all,"कृष्ण").slice(0,-1),expected);
+  assert.deepEqual(find(all,"कृष्ण").slice(0,expected.length),expected);
   assert.ok(find(from,"धर्म").every(r=>r.source==="mw"));
   assert.deepEqual(find(from,"dharmaḥ").map(r=>r.source),["ap90"]);
-  const direct = find(all,"धर्म").at(-1);
+  const direct = find(all,"धर्म").find(row=>row.source==="md");
   assert.equal(direct.source,"md");
   assert.ok(lookup.selection(from,"sa","धर्म",null,direct.ref).unavailable);
   assert.deepEqual(lookup.selection(all,"sa","धर्म",null,direct.ref).entries,[direct]);
@@ -57,6 +58,31 @@ test("script, entry links, homonyms, suggestions and Entries preserve exact Sans
     const edition = catalog(source);
     assert.equal(lookup.exact(edition,"River").length,1);
     assert.equal(lookup.suggestions([edition],"river")[0],"river");
+  }
+});
+
+test("Bopp shared headings and Grassmann accents, supplements and citations retain their identities",async()=>{
+  assert.equal(bop.byKey.size,8542);
+  assert.equal(gra.byKey.size,11108);
+  assert.equal(bop.records.flatMap(row=>row.aliases).length,48);
+  assert.deepEqual(lookup.exact(bop,"अर्ध"),lookup.exact(bop,"arddha"));
+  // The shared heading and the separate printed cross-reference both match.
+  assert.deepEqual(lookup.exact(bop,"dhvraṇ").map(x=>x.ref),["bop:id-4425","bop:id-4449"]);
+  assert.deepEqual(lookup.exact(bop,"dhvāne"),[]);
+  assert.deepEqual(lookup.exact(bop,"गम्").map(x=>x.homonym),["1","2"]);
+  assert.deepEqual(lookup.exact(gra,"akutrā").map(x=>x.ref),["gra:id-25.1"]);
+  for (const spelling of ["kṛṣṇá","kṛ́ṣṇa","कृष्ण"]) {
+    const result=lookup.selection([bop,gra],"sa",spelling);
+    assert.deepEqual(result.entries.map(x=>x.ref),["bop:id-2389","gra:id-2691","gra:id-2692","gra:id-11088"]);
+  }
+  const alphabet=browser.alphabet([bop,gra],"sa");
+  assert.equal(alphabet.rows.filter(r=>r.head==="agni").length,1);
+  assert.equal(alphabet.rows[browser.anchor(alphabet,"अग्नि")].head,"agni");
+  assert.equal(lookup.suggestions([bop,gra],"अग्नि").filter(w=>w==="अग्नि").length,1);
+  for(const [dictionary,term,head] of [[bop,"praeterire","gam"],[gra,"somapflanze","soma"]]) {
+    const hits=[];
+    for await(const row of search.matches([dictionary],term,asset,[])) if(row) hits.push(row.head);
+    assert.ok(hits.includes(head),term);
   }
 });
 
