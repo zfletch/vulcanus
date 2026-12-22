@@ -12,8 +12,8 @@
   let generation = 0;
   let suggestGeneration = 0;
 
-  function cologne(code, name, description, title) {
-    return {name, code, description, license:"by-nc-sa/3.0",
+  function cologne(code, name, description, title, lang) {
+    return {name, code, description, lang, license:"by-nc-sa/3.0",
       credit:"Cologne Digital Sanskrit Dictionaries · University of Cologne",
       url:"https://www.sanskrit-lexicon.uni-koeln.de/scans/"+code+"Scan/2020/web/index.php",
       notice:title+" Digital edition © 2014 The Sanskrit Library and Thomas Malten. Vulcanus indexes the Cologne XML and transliterates the Sanskrit text.",
@@ -24,6 +24,8 @@
     mw: cologne("MW","Monier-Williams (1899)","Sanskrit–English dictionary","Monier Monier-Williams, A Sanskrit-English Dictionary (1899)."),
     ap90: cologne("AP90","Apte (1890)","Practical Sanskrit–English dictionary","Vaman Shivram Apte, The Practical Sanskrit-English Dictionary (1890)."),
     md: cologne("MD","Macdonell (1893)","Sanskrit–English dictionary","Arthur Anthony Macdonell, A Sanskrit-English Dictionary (1893)."),
+    bop: cologne("BOP","Bopp (1847)","Sanskrit–Latin dictionary","Franz Bopp, Glossarium Sanscritum (1847). Definitions in Latin.","la"),
+    gra: cologne("GRA","Grassmann (1873)","Sanskrit–German dictionary of the Rig-Veda","Hermann Grassmann, Wörterbuch zum Rig-Veda (1873). Definitions in German. The 2023 XML edition includes the corrections and additions.","de"),
     ae: cologne("AE","Apte, The Student’s English-Sanskrit Dictionary","English–Sanskrit student dictionary","Vaman Shivram Apte, The Student’s English-Sanskrit Dictionary."),
     mwe: cologne("MWE","Monier-Williams (1851)","English–Sanskrit dictionary","Monier Monier-Williams, A Dictionary, English and Sanskrit (1851)."),
     elem: {name:"Lewis’s Elementary Latin Dictionary", code:"EL", description:"Latin–English school dictionary",
@@ -57,7 +59,7 @@
       notice:"Erudite Greek terms for modern concepts is a community glossary for writing about contemporary subjects in Ancient Greek. Its entries include modern coinages and Katharevousa vocabulary. This searchable snapshot of revision 6719350 preserves the published translations, language columns and usage notes.",
       notes:"https://incubator.wikimedia.org/w/index.php?curid=58560&action=history", notesLabel:"Contributors and revision history"}
   };
-  const defaultOff = new Set(["gaff","bailly","md"]);
+  const defaultOff = new Set(["gaff","bailly","md","bop","gra"]);
   const names = {ls:"Lewis & Short", ra:"Riddle & Arnold", sh:"Smith & Hall", si:"Morgan–Owens Silva", lsj:"LSJ", aut:"Autenrieth", wood:"Woodhouse"};
   const credits = {ls:"Perseus Digital Library · Chicago edition", ra:"Digitized by Fergus Walsh",
     sh:"Smith–Hall Transcription project · Distributed Proofreaders · Nikita Murzintcev",
@@ -73,7 +75,7 @@
     sources[id] = edition.url;
   }
   const directions = {la:["ls","elem","gaff"], en:["ra","sh","si"], grc:["lsj","middle","aut","cun","ubs","bailly"], "en-grc":["wood","wiki"],
-    sa:["mw","ap90","md"], "en-sa":["ae","mwe"]};
+    sa:VulcanusSanskrit.fromDictionaries, "en-sa":VulcanusSanskrit.toDictionaries};
   const languageNames = {la:"From Latin", en:"To Latin", grc:"From Greek", "en-grc":"To Greek", sa:"From Sanskrit", "en-sa":"To Sanskrit"};
   const preferencePrefix = "vulcanus.dictionary.v1.";
   let sessionOnly = false;
@@ -240,7 +242,7 @@
     const label = source === "ls" ? (parent ? "Under " + headLink("la",term,body.head,parent.ref) : homonymLabel)
       : source === "sh" ? smithHallLabel(body,catalog,term)
       : source === "si" ? (body.sharedUrl ? "Silva 3.1 · Published index" : "Silva 3.1")
-      : body.division ? esc(body.division) : [homonymLabel,
+      : body.division ? esc(body.division) : [homonymLabel, esc(body.section),
         body.page ? "p. " + esc(body.page) : ""].filter(Boolean).join(" · ");
     let bodyHTML = body.html;
     if (source === "ra") {
@@ -268,7 +270,10 @@
       bodyHTML = template.innerHTML;
     }
     if (catalog.lang === "en-sa") bodyHTML = bilingualGlosses(bodyHTML);
-    const heading = ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun","mw","ap90","md","ae","mwe"].includes(source) ? "" : '<h3>' + esc(body.head) + '</h3>';
+    const embeddedHead = catalog.lang === "sa" || catalog.lang === "en-sa" ||
+      ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source);
+    const heading = embeddedHead ? "" : '<h3>' + esc(body.head) + '</h3>';
+    const articleLang = newEditions[source]?.lang || (newEditions[source]?.language === "French" ? "fr" : "");
     const shared = body.sharedUrl ? ' · Shared article for <a href="' + esc(body.sharedUrl) + '">' + esc(body.sharedHead) + '</a>' : "";
     const license = source === "si" ? "by-nc-nd" : "by-sa";
     const licenseLink = newEditions[source] ? editionLicense(source) : source === "sh" ? '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 (editorial work)</a>' :
@@ -284,7 +289,7 @@
       buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(names[source]) + '</button></h2>' +
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
       '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
-      (source === "si" ? "silva" : source) + '"' + (newEditions[source]?.language === "French" ? ' lang="fr"' : "") + '>' + heading + bodyHTML +
+      (source === "si" ? "silva" : source) + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
       '</div><div class="article-source"><a href="' + creditURL + '">' + credits[source] + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }

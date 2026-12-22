@@ -108,7 +108,9 @@
     return {groups:[...groups.values()],raw:raw.join("\n")};
   }
 
-  const api = {key,display,devanagari,isDevanagari,sortKey,analyze};
+  const fromDictionaries = ["mw","ap90","md","bop","gra"];
+  const toDictionaries = ["ae","mwe"];
+  const api = {key,display,devanagari,isDevanagari,sortKey,analyze,fromDictionaries,toDictionaries};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.VulcanusSanskrit = api;
 })();

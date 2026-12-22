@@ -10,8 +10,12 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-DICTIONARIES = ("mw", "ap90", "md", "ae", "mwe")
-FROM_SANSKRIT = ("mw", "ap90", "md")
+FROM_SANSKRIT = ("mw", "ap90", "md", "bop", "gra")
+DICTIONARIES = FROM_SANSKRIT + ("ae", "mwe")
+
+# Page boundaries encoded as text in the BOP and GRA XML. Keep tail/pc for citation.
+PAGE_BREAK = {"bop": re.compile(r"\[Page\d+-\d?[ab]\+ \d+\]"), "gra": re.compile(r"\[Page ?\d+a?\]")}
+GRA_NOTES = {"add": "Addition", "chg": "Correction", "del": "Deletion"}
 
 # Cologne's slp1_roman table. Within <s>, / and ^ are marks on the previous vowel.
 # Keep ś (palatal s) distinct from a pitch accent on a vowel.
@@ -32,24 +36,40 @@ def iast(text):
     return unicodedata.normalize("NFC", roman)
 
 
-def markup(node, sanskrit=False):
+def markup(node, sanskrit=False, code=None):
     """Render only the XML body, applying corrections and ignoring typesetting metadata."""
     # A pb marks the current page boundary. A pcol contains a printed
     # cross-reference (sometimes the entire definition) and must survive.
     if node.tag in ("old", "info", "listinfo", "lbinfo", "pb", "srs"):
         return ""
-    if node.tag == "lb" or (node.tag == "div" and node.get("n") == "lb"):
+    if node.tag == "lb" or (node.tag == "div" and node.get("n") == "lb") or (code == "bop" and node.tag == "br"):
         return " "
-    if node.tag in ("br", "div"):
+    # These editions wrap the text of whole prefix and verse sections in div.
+    if node.tag == "br" or (node.tag == "div" and code not in ("bop", "gra")):
         return "<br>"
     sanskrit = sanskrit or node.tag == "s"
 
     def text(value):
-        return html.escape(iast(value) if sanskrit else value, quote=False) if value else ""
+        if not value:
+            return ""
+        if code in PAGE_BREAK:
+            value = PAGE_BREAK[code].sub(" ", value)
+        # GRA uses braces to delimit Rig-Veda references. The verse numbers
+        # can span correction tags, so treat the delimiters as markup.
+        if code == "gra":
+            value = value.replace("{", "").replace("}", "")
+        return html.escape(iast(value) if sanskrit else value, quote=False)
 
     content = text(node.text)
     for child in node:
-        content += markup(child, sanskrit) + text(child.tail)
+        content += markup(child, sanskrit, code) + text(child.tail)
+    if code in ("bop", "gra"):
+        if node.tag in ("div", "F"):
+            return f"<div>{content}</div>"
+        if node.tag == "sup":
+            return f"<sup>{content}</sup>"
+        if node.tag == "gk" or (node.tag == "lang" and node.get("n") == "greek"):
+            return f'<span lang="grc">{content}</span>'
     if node.tag == "s":
         return '<span lang="sa">' + content + '</span>'
     if node.tag in ("b", "i", "span", "lex", "hom", "ls"):
@@ -69,6 +89,18 @@ def records(directory, code):
                     root.clear()
 
 
+def bopp_alternates(record, key):
+    # BOP has 41 comma-separated shared headings. Require the same list in
+    # the opening Sanskrit span. Parenthetical explanations are not headings.
+    printed = record.findtext("h/key2")
+    if ", " not in printed:
+        return []
+    first, *others = printed.partition(" (")[0].split(", ")
+    if first != key or record.findtext("body/s") != printed or not all(w.isalpha() for w in others):
+        raise ValueError("Unexpected shared Bopp heading: " + printed)
+    return [iast(word) for word in others]
+
+
 def dictionary(directory, code):
     article = None
     previous = None
@@ -78,7 +110,7 @@ def dictionary(directory, code):
         if not key or not native:
             raise ValueError(f"Missing Cologne identity in {code} at {native}")
         homonym = record.findtext("h/hom", "")
-        body = markup(record.find("body")).strip()
+        body = markup(record.find("body"), code=code).strip()
         if not body:
             continue
         # MW divides the article into a run of numbered levels with lettered
@@ -91,8 +123,15 @@ def dictionary(directory, code):
             yield row, article
         previous = group
         head = iast(key) if code in FROM_SANSKRIT else key
-        row = [head, [], homonym] if homonym else [head]
+        aliases = bopp_alternates(record, key) if code == "bop" else []
+        row = [head, aliases] if aliases or homonym else [head]
+        if homonym:
+            row.append(homonym)
         article = {"head": head, "originalId": native, "page": record.findtext("tail/pc"), "html": body}
+        if code == "gra":
+            note = record.find("body/info")
+            if note is not None:
+                article["section"] = GRA_NOTES[note.attrib["vn"].split()[0]]
     if article:
         yield row, article
 

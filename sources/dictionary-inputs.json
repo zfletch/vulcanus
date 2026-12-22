@@ -160,6 +160,14 @@
       "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/AP90Scan/2020/downloads/ap90xml.zip",
       "sha256": "08b9756c009b4a638727c4767279034036463829d420a3bc56826ae84e4bf26f"
     },
+    "bopxml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/BOPScan/2020/downloads/bopxml.zip",
+      "sha256": "3930a997661f8d9e2855d55d3d1614f184baaad19c3d7ca8f8f264929ed18bab"
+    },
+    "graxml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/GRAScan/2020/downloads/graxml.zip",
+      "sha256": "04902d8756dfea2e42f5584fa16dcd9cc7f1b03e80e32126bb8950f09491b4d5"
+    },
     "aexml.zip": {
       "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/AEScan/2020/downloads/aexml.zip",
       "sha256": "8400f1c79440602b1b9959961edbabf99c15c867a8faacead476bae367fa4dea"

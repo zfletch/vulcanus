@@ -6,8 +6,8 @@
   const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly"].includes(id);
   const latinEdition = id => ["ls","elem","gaff"].includes(id);
   const language = id => {
-    if (["mw","ap90","md"].includes(id)) return "sa";
-    if (["ae","mwe"].includes(id)) return "en-sa";
+    if (Sanskrit.fromDictionaries.includes(id)) return "sa";
+    if (Sanskrit.toDictionaries.includes(id)) return "en-sa";
     return greekEdition(id) ? "grc" : latinEdition(id) ? "la" : "en";
   };
   const latinKey = word => ortho.key("la",word);

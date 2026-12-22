@@ -87,8 +87,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null,"Saving dictionaries is opt-in");
     assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())),false);
     assert.equal(await row("wiki").count(),1);
-    assert.equal(await page.locator("#offline-editions button").count(),20);
-    assert.equal(await page.getByRole("checkbox").count(),19);
+    const editionCount=Object.keys(manifest.editions).length;
+    assert.equal(await page.locator("#offline-editions button").count(),editionCount+1);
+    assert.equal(await page.getByRole("checkbox").count(),editionCount);
     assert.match(await page.locator(".offline-controls").innerText(),/MB/);
     control.fail = manifest.editions.wiki[4][0];
     await button("wiki","download").click();
@@ -309,8 +310,8 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await page.locator('.offline-controls button[data-edition="*"]').click();
     await page.waitForFunction(()=>{const p=document.querySelector(".offline-progress");return p&&!p.hidden&&p.value>0&&p.value<p.max;},null,{timeout:90000});
     if (engine === chromium) await capture("Vulcanus-offline-progress.png");
-    await page.waitForFunction(()=>document.querySelectorAll('.offline-edition button[data-action="remove"]').length===19 &&
-      document.querySelector(".offline-progress").hidden,null,{timeout:240000});
+    await page.waitForFunction(count=>document.querySelectorAll('.offline-edition button[data-action="remove"]').length===count &&
+      document.querySelector(".offline-progress").hidden,editionCount,{timeout:240000});
     assert.deepEqual(await saved(),Object.keys(manifest.editions).sort());
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
@@ -343,12 +344,30 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await page.locator('input[data-dictionary][value="md"]').check();
     await lookup("sa","धर्म","md");
     await settings();
+    for(const id of ["bop","gra"]) {
+      const box=page.locator('input[data-dictionary][value="'+id+'"]');
+      assert.equal(await box.isChecked(),false);
+      await box.check();
+    }
+    await launch(true);
+    assert.ok((await lookup("sa","अग्नि","bop")).fromServiceWorker());
+    assert.match(await page.locator(".article-body.bop").innerText(),/deus ignis/);
+    assert.equal(await page.locator(".article-body.gra").count(),3);
+    await lookup("sa","kṛṣṇá","gra");
+    assert.equal(await page.locator(".article-body.gra").count(),3);
+    await settings();
+    await button("bop","remove").click();
+    await button("bop","remove").waitFor({state:"detached"});
+    await lookup("sa","ṛtu","gra");
+    assert.equal(await page.locator(".article-body.bop").count(),0);
+    await settings();
     await button("mw","remove").click();
     await button("mw","remove").waitFor({state:"detached"});
     await lookup("sa","गच्छति");
     await page.locator(".form-choice").filter({hasText:"गम्"}).first().tap();
     await ready(page);
     assert.ok(await page.locator(".article-body.ap90").count());
+    assert.equal(await page.locator(".article-body.gra").count(),4);
     assert.equal(await page.locator(".article-body.mw").count(),0);
     await lookup("grc","μῆνιν","lsj","μῆνις");
     for (const query of ["δενέμωρ","δενέμωρ·","δενέμωρ·"]) {
@@ -378,7 +397,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await button("ubs","remove").waitFor({state:"detached"});
     await lookup("grc","λόγος","lsj"); assert.equal(await page.locator(".article-body.ubs").count(),0);
     await settings();
-    for (const id of Object.keys(manifest.editions).filter(id=>id!=="ubs" && id!=="mw")) {
+    for (const id of Object.keys(manifest.editions).filter(id=>id!=="ubs" && id!=="mw" && id!=="bop")) {
       await button(id,"remove").click();
       await button(id,"remove").waitFor({state:"detached"});
     }
