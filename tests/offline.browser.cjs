@@ -58,6 +58,16 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       await page.waitForFunction(key => document.querySelector('.offline-edition[data-id="'+key+'"] small')?.textContent.includes("Ready offline") &&
         !document.querySelector('.offline-edition[data-id="'+key+'"] button').disabled,id,{timeout:90000});
     }
+    async function checkActions() {
+      const result = await page.evaluate(()=>{
+        const labels = new Map([...document.querySelectorAll("input[data-dictionary]")].map(box=>[box.value,box.labels[0].textContent]));
+        return [...document.querySelectorAll(".offline-edition button")].every(btn=>
+          btn.getAttribute("aria-label") === btn.textContent+" "+labels.get(btn.dataset.edition) &&
+          btn.closest(".offline-edition").querySelector("span").textContent === labels.get(btn.dataset.edition) &&
+          btn.getBoundingClientRect().height>=44) && document.documentElement.scrollWidth<=innerWidth;
+      });
+      assert.equal(result,true,"Offline controls use the visible dictionary names and fit the viewport");
+    }
     async function saved() {
       return page.locator(".offline-edition").evaluateAll(rows => rows.filter(r=>r.querySelector("small").textContent.includes("Ready offline")).map(r=>r.dataset.id).sort());
     }
@@ -242,6 +252,8 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await evict(lost[2]);
     await settings();
     assert.match(await row("wiki").innerText(),/Incomplete/);
+    assert.equal(await button("wiki","download").innerText(),"Repair");
+    await checkActions();
     assert.ok(!(await saved()).includes("wiki"));
     await launch(false); await settings();
     const repairStart=control.requests.length;
@@ -314,6 +326,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
       document.querySelector(".offline-progress").hidden,editionCount,{timeout:240000});
     assert.deepEqual(await saved(),Object.keys(manifest.editions).sort());
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
+    await checkActions();
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
     await launch(true);

@@ -12,8 +12,9 @@
   let generation = 0;
   let suggestGeneration = 0;
 
-  function cologne(code, name, description, title, lang) {
-    return {name, code, description, lang, license:"by-nc-sa/3.0",
+  function cologne(code, name, year, description, title, lang) {
+    return {name, year, code, description, lang, license:"by-nc-sa/3.0",
+      readerName:year ? name+" ("+year+")" : name,
       credit:"Cologne Digital Sanskrit Dictionaries · University of Cologne",
       url:"https://www.sanskrit-lexicon.uni-koeln.de/scans/"+code+"Scan/2020/web/index.php",
       notice:title+" Digital edition © 2014 The Sanskrit Library and Thomas Malten. Vulcanus indexes the Cologne XML and transliterates the Sanskrit text.",
@@ -21,20 +22,20 @@
   }
 
   const newEditions = {
-    mw: cologne("MW","Monier-Williams (1899)","Sanskrit–English dictionary","Monier Monier-Williams, A Sanskrit-English Dictionary (1899)."),
-    ap90: cologne("AP90","Apte (1890)","Practical Sanskrit–English dictionary","Vaman Shivram Apte, The Practical Sanskrit-English Dictionary (1890)."),
-    md: cologne("MD","Macdonell (1893)","Sanskrit–English dictionary","Arthur Anthony Macdonell, A Sanskrit-English Dictionary (1893)."),
-    bop: cologne("BOP","Bopp (1847)","Sanskrit–Latin dictionary","Franz Bopp, Glossarium Sanscritum (1847). Definitions in Latin.","la"),
-    gra: cologne("GRA","Grassmann (1873)","Sanskrit–German dictionary of the Rig-Veda","Hermann Grassmann, Wörterbuch zum Rig-Veda (1873). Definitions in German. The 2023 XML edition includes the corrections and additions.","de"),
-    ae: cologne("AE","Apte, The Student’s English-Sanskrit Dictionary","English–Sanskrit student dictionary","Vaman Shivram Apte, The Student’s English-Sanskrit Dictionary."),
-    mwe: cologne("MWE","Monier-Williams (1851)","English–Sanskrit dictionary","Monier Monier-Williams, A Dictionary, English and Sanskrit (1851)."),
+    mw: cologne("MW","Monier-Williams",1899,"Sanskrit–English dictionary","Monier Monier-Williams, A Sanskrit-English Dictionary (1899)."),
+    ap90: cologne("AP90","Apte",1890,"Practical Sanskrit–English dictionary","Vaman Shivram Apte, The Practical Sanskrit-English Dictionary (1890)."),
+    md: cologne("MD","Macdonell",1893,"Sanskrit–English dictionary","Arthur Anthony Macdonell, A Sanskrit-English Dictionary (1893)."),
+    bop: cologne("BOP","Bopp",1847,"Sanskrit–Latin dictionary","Franz Bopp, Glossarium Sanscritum (1847). Definitions in Latin.","la"),
+    gra: cologne("GRA","Grassmann",1873,"Sanskrit–German dictionary of the Rig-Veda","Hermann Grassmann, Wörterbuch zum Rig-Veda (1873). Definitions in German. The 2023 XML edition includes the corrections and additions.","de"),
+    ae: cologne("AE","Apte, The Student’s English-Sanskrit Dictionary",null,"English–Sanskrit student dictionary","Vaman Shivram Apte, The Student’s English-Sanskrit Dictionary."),
+    mwe: cologne("MWE","Monier-Williams",1851,"English–Sanskrit dictionary","Monier Monier-Williams, A Dictionary, English and Sanskrit (1851)."),
     elem: {name:"Lewis’s Elementary Latin Dictionary", code:"EL", description:"Latin–English school dictionary",
       credit:"Charlton T. Lewis · Perseus Digital Library", url:"https://github.com/PerseusDL/lexica",
       notice:"Charlton T. Lewis’s An Elementary Latin Dictionary (1890), digitized by the Perseus Project at Tufts University through a gift in the name of Carol F. Ross. Vulcanus indexes the TEI edition and renders its entries in HTML.",
       notes:"sources/lewis-elementary/README.upstream.md", perseus:true},
-    gaff: {name:"Gaffiot 2016", code:"Gaf.", description:"Latin definitions in French",
+    gaff: {name:"Gaffiot", year:2016, code:"Gaf.", description:"Latin definitions in French",
       credit:"Félix Gaffiot · Gérard Gréco, Mark De Wilde, Bernard Maréchal and Katsuhiko Ôkubo",
-      url:"http://gerardgreco.free.fr/spip.php?article47", license:"by-nc-nd/4.0", language:"French",
+      url:"http://gerardgreco.free.fr/spip.php?article47", license:"by-nc-nd/4.0", lang:"fr",
       notice:"The 2016 edition of Félix Gaffiot’s Dictionnaire latin–français, edited by Gérard Gréco, Mark De Wilde, Bernard Maréchal and Katsuhiko Ôkubo. The reader displays the French text from the digital-gaffiot JSON transcription of the May 2016 release. © Gérard Gréco 2015–2016. The edition notes give the May 2, 2016 source date and the editors’ full reuse terms.",
       notes:"sources/gaffiot/README.upstream.md"},
     middle: {name:"Middle Liddell", code:"ML", description:"Intermediate Greek–English lexicon",
@@ -49,9 +50,9 @@
       credit:"© United Bible Societies 2023 · Scripture references from SIL", url:"https://github.com/ubsicap/ubs-open-license/tree/a15a96cfaa4ca18a6c0339016645ba1e534db3c8/dictionaries/greek",
       notice:"UBS Dictionary of the Greek New Testament, English edition 1.1, © United Bible Societies 2023. Derived from the Semantic Dictionary of Biblical Greek and the Greek–English Lexicon of the New Testament Based on Semantic Domains by J. P. Louw and Eugene A. Nida. SIL contributed the Scripture references. Vulcanus renders the published glosses, definitions, references and semantic domains as HTML.",
       notes:"sources/ubs/README.upstream.md"},
-    bailly: {name:"Bailly 2020", code:"Bail.", description:"Ancient Greek definitions in French",
+    bailly: {name:"Bailly", year:2020, code:"Bail.", description:"Ancient Greek definitions in French",
       credit:"Anatole Bailly · Gérard Gréco, André Charbonnet, Mark De Wilde and Bernard Maréchal",
-      url:"https://chaerephon.e-monsite.com/pages/litterature/grec-ancien/bailly2020.html", license:"by-nc-nd/4.0", language:"French",
+      url:"https://chaerephon.e-monsite.com/pages/litterature/grec-ancien/bailly2020.html", license:"by-nc-nd/4.0", lang:"fr",
       notice:"Anatole Bailly’s Dictionnaire grec–français, Bailly 2020 Hugo Chávez edition. The reader displays André Charbonnet’s StarDict 4.8 articles from the February 28, 2023 source text of the reference edition edited by Gérard Gréco, André Charbonnet, Mark De Wilde and Bernard Maréchal. © Gérard Gréco 2018–2026. The edition and its full reuse notice are linked below.",
       notes:"sources/bailly/LICENSE.txt", referenceURL:"http://gerardgreco.free.fr/spip.php?article52"},
     wiki: {name:"Ancient Greek Wikimedia glossary", code:"WM", description:"English to Greek for modern concepts",
@@ -69,8 +70,12 @@
     sh:"https://github.com/zfletch/smith-hall-transcription",
     lsj:"https://github.com/helmadik/LSJLogeion", aut:"https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml",
     wood:"https://github.com/jtauber/woodhouse"};
+  const settingsNames = {...names,lsj:"Liddell–Scott–Jones (LSJ)"};
+  const definitionLanguages = new Intl.DisplayNames("en",{type:"language"});
   for (const [id, edition] of Object.entries(newEditions)) {
-    names[id] = edition.name;
+    const title = edition.year ? edition.name+" "+edition.year : edition.name;
+    names[id] = edition.readerName || title;
+    settingsNames[id] = edition.lang ? title+" ("+definitionLanguages.of(edition.lang)+")" : title;
     credits[id] = edition.credit;
     sources[id] = edition.url;
   }
@@ -221,7 +226,7 @@
       if (e.perseus) references.push('<a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a>');
       references.push('<a href="' + esc(e.notes) + '">' + esc(e.notesLabel || "Edition notes") + '</a>');
       fontLicenses.insertAdjacentHTML("beforebegin",'<article class="notice"><div><span class="source-code">' +
-        esc(e.code) + '</span></div><div><h2>' + esc(e.name) + '</h2><p>' + esc(e.notice) +
+        esc(e.code) + '</span></div><div><h2>' + esc(names[info]) + '</h2><p>' + esc(e.notice) +
         '</p><p class="references">' + references.join(" ") + '</p></div></article>');
     }
   }
@@ -286,7 +291,7 @@
     const embeddedHead = catalog.lang === "sa" || catalog.lang === "en-sa" ||
       ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source);
     const heading = embeddedHead ? "" : '<h3>' + esc(body.head) + '</h3>';
-    const articleLang = newEditions[source]?.lang || (newEditions[source]?.language === "French" ? "fr" : "");
+    const articleLang = newEditions[source]?.lang;
     const shared = body.sharedUrl ? ' · Shared article for <a href="' + esc(body.sharedUrl) + '">' + esc(body.sharedHead) + '</a>' : "";
     const license = source === "si" ? "by-nc-nd" : "by-sa";
     const licenseLink = newEditions[source] ? editionLicense(source) : source === "sh" ? '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 (editorial work)</a>' :
@@ -639,16 +644,41 @@
     content.replaceChildren(template);
   }
 
+  // The two lists share the same edition labels, order and group layout.
+  // Enabling a dictionary and saving it offline remain independent choices.
+  function renderDictionaryGroups(list, makeRow) {
+    const groups = document.createDocumentFragment();
+    for (const [lang,ids] of Object.entries(directions)) {
+      const group = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = languageNames[lang];
+      group.append(legend);
+      for (const id of ids) {
+        const row = makeRow(id,settingsNames[id]);
+        if (!row) continue;
+        row.dataset.id = id;
+        row.classList.add("dictionary-row");
+        group.append(row);
+      }
+      if (group.childElementCount > 1) groups.append(group);
+    }
+    list.replaceChildren(groups);
+  }
+
   function settings() {
-    q(".dictionary-groups").innerHTML = Object.entries(directions).map(([lang,ids]) =>
-      '<fieldset><legend>' + languageNames[lang] + '</legend>' +
-      ids.map(id => '<label><input type="checkbox" data-dictionary value="' + id + '"> ' +
-        esc(id === "lsj" ? "Liddell–Scott–Jones (LSJ)" : names[id] + (newEditions[id]?.language ? " (" + newEditions[id].language + ")" : "")) + '</label>').join("") + '</fieldset>'
-    ).join("");
+    renderDictionaryGroups(q(".dictionary-groups"), (id,name) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = id;
+      box.dataset.dictionary = "";
+      label.append(box,name);
+      return label;
+    });
     syncChoices();
     showStorageStatus();
     VulcanusInstall.showControls();
-    VulcanusOffline.mount(q("#offline-editions"),names,directions,languageNames);
+    VulcanusOffline.mount(q("#offline-editions"),renderDictionaryGroups);
   }
 
   const lastLookupKey = "vulcanus.lookup.v1";

@@ -105,7 +105,7 @@
   }
 
   function action(op,id,label,name) {
-    const button = element("button",label,"offline-action");
+    const button = element("button",label,"settings-action");
     button.type = "button"; button.dataset.action = op; button.dataset.edition = id;
     if (name) button.setAttribute("aria-label",label+" "+name);
     return button;
@@ -132,7 +132,7 @@
       if (state.sizes) estimate = Promise.resolve(state.sizes);
       const totals = await sizes();
       if (view !== display || revision !== view.revision || !view.section.isConnected) return;
-      const {section,names,directions,languageNames} = view;
+      const {section,renderDictionaryGroups} = view;
       const focusId = section.contains(document.activeElement) ? document.activeElement.dataset.edition : null;
       const all = Object.keys(totals.editions);
       const allSize = totals.all ?? totals.shared + Object.values(totals.editions).reduce((n,v) => n+v,0);
@@ -143,24 +143,19 @@
       allButton.dataset.complete = String(complete);
       controls.replaceChildren(shared,allButton);
       if (state.partial && !state.progress) controls.append(action("discard","partial","Discard partial download"));
-      const groups = [];
-      for (const [lang,ids] of Object.entries(directions)) {
-        const group = element("div",null,"offline-group");
-        group.append(element("h3",languageNames[lang]));
-        for (const id of ids.filter(id => Object.hasOwn(totals.editions,id))) {
-          const ready = state.ready.includes(id), selected = state.selected.includes(id);
-          const row = element("div",null,"offline-edition"); row.dataset.id = id;
-          const text = element("div");
-          text.append(element("span",names[id]),element("small",size(totals.editions[id]) +
-            (ready ? " · Ready offline" : selected ? " · Incomplete" : "")));
-          row.append(text);
-          if (!ready) row.append(action("download",id,selected ? "Repair" : "Download",names[id]));
-          if (selected) row.append(action("remove",id,"Remove",names[id]));
-          group.append(row);
-        }
-        groups.push(group);
-      }
-      section.querySelector(".offline-list").replaceChildren(...groups);
+      renderDictionaryGroups(section.querySelector(".offline-list"), (id,name) => {
+        if (!Object.hasOwn(totals.editions,id)) return;
+        const ready = state.ready.includes(id), selected = state.selected.includes(id);
+        const row = element("div",null,"offline-edition");
+        const text = element("div");
+        text.append(element("span",name),element("small",size(totals.editions[id]) +
+          (ready ? " · Ready offline" : selected ? " · Incomplete" : "")));
+        const actions = element("div",null,"edition-actions");
+        if (!ready) actions.append(action("download",id,selected ? "Repair" : "Download",name));
+        if (selected) actions.append(action("remove",id,"Remove",name));
+        row.append(text,actions);
+        return row;
+      });
       if (state.progress) progress = state.progress;
       let persistent = false;
       try { persistent = await navigator.storage?.persisted?.(); } catch { /* Storage policy varies by browser. */ }
@@ -173,8 +168,8 @@
     }
   }
 
-  function mount(section,names,directions,languageNames) {
-    display = {section,names,directions,languageNames,revision:0};
+  function mount(section,renderDictionaryGroups) {
+    display = {section,renderDictionaryGroups,revision:0};
     if (!available) {
       section.querySelector(".offline-status").textContent = "Open the HTTPS site in a browser with offline storage to download dictionaries.";
       return;

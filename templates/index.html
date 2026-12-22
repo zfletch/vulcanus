@@ -130,12 +130,14 @@
     <section aria-labelledby="dictionary-title">
       <h2 id="dictionary-title">Dictionaries</h2>
       <p>Choose the dictionaries to include in lookups and suggestions. Your choices are saved in this browser.</p>
-      <div class="dictionary-groups"></div>
+      <div class="dictionary-groups settings-grid"></div>
       <fieldset class="sanskrit-script">
         <legend>Sanskrit script</legend>
-        <label><input type="radio" name="sanskrit-script" value="deva"> Devanagari</label>
-        <label><input type="radio" name="sanskrit-script" value="iast"> IAST</label>
-        <label><input type="radio" name="sanskrit-script" value="both"> Both</label>
+        <div class="script-choices">
+          <label><input type="radio" name="sanskrit-script" value="deva"> Devanagari</label>
+          <label><input type="radio" name="sanskrit-script" value="iast"> IAST</label>
+          <label><input type="radio" name="sanskrit-script" value="both"> Both</label>
+        </div>
       </fieldset>
       <p class="storage-status" role="status"></p>
     </section>
@@ -144,14 +146,14 @@
       <div class="offline-controls"></div>
       <p class="offline-status" role="status"></p>
       <progress class="offline-progress" aria-label="Download progress" hidden></progress>
-      <div class="offline-list"></div>
+      <div class="offline-list settings-grid"></div>
     </section>
     <section aria-labelledby="home-screen-title">
-      <h2 id="home-screen-title">Home Screen</h2>
+      <h2 id="home-screen-title">Home screen</h2>
       <div id="install-help">
         <p><strong>iPhone or iPad</strong> · In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown, then tap Add.</p>
         <p><strong>Android</strong> · Open Chrome’s menu and choose Add to Home screen or Install and create shortcut.</p>
-        <button type="button" class="submit" id="install-button" hidden>Install Vulcanus</button>
+        <button type="button" class="settings-action" id="install-button" hidden>Install Vulcanus</button>
       </div>
       <p>When connected, Vulcanus picks up updates as you reopen it or move to your next lookup.</p>
     </section>
