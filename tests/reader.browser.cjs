@@ -859,11 +859,14 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.getByRole("button",{name:"Entries",exact:true}).click();await matches.click();
           assert.ok(Math.abs(await rail.evaluate(el=>el.scrollTop)-pos)<2);
           // Scroll the actual virtual viewport until the generator reports its known final size.
+          // Independent count of visible hits for “that”, grouped by navigation key
+          // and excluding exact heads, in the three enabled editions in source order.
+          const expectedRows = 1836 + 1912 + 5; // Riddle & Arnold, Smith & Hall, Silva
           await reader.waitForFunction(expected=>{
             const list=document.querySelector("#rail-scroll");list.scrollTop=list.scrollHeight;
             return !!list.querySelector('[aria-posinset="'+expected+'"][aria-setsize="'+expected+'"]');
-          },3448,{timeout:120000,polling:"raf"});
-          assert.equal(await count(),3448);assert.ok(await rail.getByRole("option").count()<65);
+          },expectedRows,{timeout:120000,polling:"raf"});
+          assert.equal(await count(),expectedRows);assert.ok(await rail.getByRole("option").count()<65);
           assert.equal(await reader.locator("#match-status").isVisible(),false);
           await rail.focus();await rail.press("Home");
           const hit=rail.getByRole("option").first(),url=new URL(await hit.getAttribute("href"),app);
@@ -1164,7 +1167,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           const articles = await reader.locator(".article:has(.article-body.sh)").evaluateAll(cards => cards.map(card => ({
             head:card.querySelector(".entry-identifier").innerText,
             id:card.querySelector(".article-source").textContent.match(/\bsh1871-[\w-]+/)[0],
-            facsimile:card.querySelector(".article-source a").href
+            facsimile:card.querySelector(".source-link").href
           })));
           receipt.searches[term] = {url:reader.url(), status:response.status(), articles};
         }
@@ -1172,15 +1175,24 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await search("grant");
         assert.equal(await bodies.count(),2);
         const verb = bodies.filter({hasText:"To bestow"});
-        const headings = verb.locator('.level-2, .level-3:has(i:text-is("by nature"))');
-        assert.deepEqual((await headings.locator(".sense-label").allTextContents()).slice(0,2),["I.","6."]);
+        const headings = verb.locator('.level-2:has(i:text-is("by nature")) > .sense-label, .level-3:has(i:text-is("by nature")) > .sense-label');
+        assert.deepEqual((await headings.allTextContents()).slice(0,2),["I.","6."]);
         const byNature = verb.locator("i").filter({hasText:/^by nature$/});
         assert.ok(await byNature.isVisible());
         receipt.release = await reader.locator(buildMeta).getAttribute("content");
-        receipt.searches.grant.verb = {sectionAndSense:(await headings.locator(".sense-label").allTextContents()).slice(0,2),
+        receipt.searches.grant.verb = {sectionAndSense:(await headings.allTextContents()).slice(0,2),
           phrase:await byNature.innerText(), style:await byNature.evaluate(el => getComputedStyle(el).fontStyle)};
         assert.equal(receipt.searches.grant.verb.style,"italic");
-        assert.ok(await bodies.filter({hasText:"(subs.)"}).isVisible());
+        const noun = bodies.filter({hasText:"(subs.)"});
+        assert.ok(await noun.isVisible());
+        assert.deepEqual(receipt.searches.grant.articles.map(a=>a.head),["grant (v.)","grant (subs.)"]);
+        assert.ok(receipt.searches.grant.articles.every(a=>a.facsimile.endsWith("/page/n368/mode/1up")));
+        await noun.getByRole("link",{name:"TO GRANT",exact:true}).tap();await ready(reader);
+        assert.equal(new URL(reader.url()).searchParams.get("entry"),"sh:id-sh1871-013314");
+        assert.equal(await bodies.count(),1);
+        assert.ok(await byNature.isVisible());
+        await reader.goBack();await ready(reader);
+        assert.equal(await bodies.count(),2);
 
         await query.fill("six");
         await reader.locator("#headwords").getByRole("option",{name:"six",exact:true}).waitFor();
@@ -1200,7 +1212,14 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         const good = reference.getByRole("link",{name:"GOOD",exact:true});
         await good.click();
         await ready(reader);
-        assert.equal(new URL(reader.url()).searchParams.get("q"),"good");
+        assert.equal(new URL(reader.url()).searchParams.get("q"),"good (adj.)");
+        assert.equal(new URL(reader.url()).searchParams.get("entry"),"sh:id-sh1871-013204");
+        assert.equal(await bodies.count(),1);
+        await reader.goBack();await ready(reader);
+        await reference.getByRole("link",{name:"supr.",exact:true}).tap();await ready(reader);
+        assert.equal(new URL(reader.url()).searchParams.get("entry"),"sh:id-sh1871-001610-d001");
+        assert.equal(await bodies.count(),1);
+        assert.ok(await definition.isVisible());
 
         await query.fill("throw back");
         await reader.locator("#headwords").getByRole("option",{name:"throw back",exact:true}).click();
@@ -1208,6 +1227,10 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.equal(await bodies.count(),1);
         assert.equal(await reader.locator(".entry-identifier").innerText(),"throw back");
         assert.match(await bodies.innerText(),/rejĭcio[\s\S]*supinum caput/);
+
+        await reader.locator(".article .category a").tap();await ready(reader);
+        assert.equal(new URL(reader.url()).searchParams.get("entry"),"sh:id-sh1871-027341");
+        assert.equal(await reader.locator(".entry-identifier").innerText(),"throw (v.)");
 
         await search("yield");
         assert.ok((await bodies.innerText()).includes("părio, pĕpĕri, partum, 3"));
@@ -1230,19 +1253,10 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
               return {left,right,top,bottom};
             };
             const brace = heads.nextElementSibling;
-            let start = brace.nextSibling;
-            while (start && !start.textContent.trim()) start = start.nextSibling;
-            const range = document.createRange();
-            if (start.nodeType === Node.TEXT_NODE) {
-              const offset = start.textContent.search(/\S/);
-              range.setStart(start,offset);
-              range.setEnd(start,offset + 1);
-            } else {
-              range.selectNodeContents(start);
-            }
+            const definition = heads.parentElement.nextElementSibling;
             return {lines:heads.innerText.trim().split(/\s*\n\s*/), glyph:brace.textContent.trim(),
               headings:[...heads.querySelectorAll("b")].map(bounds), brace:bounds(brace),
-              definitionLeft:range.getClientRects()[0].left};
+              definition:bounds(definition)};
           });
           assert.deepEqual(layout.lines,printedLines,term);
           assert.equal(layout.glyph,"}",term);
@@ -1251,7 +1265,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.ok(layout.brace.left >= Math.max(first.right,second.right) - 1,term);
           const middle = (layout.brace.top + layout.brace.bottom) / 2;
           assert.ok(middle > (first.top + first.bottom) / 2 && middle < (second.top + second.bottom) / 2,term);
-          assert.ok(layout.definitionLeft >= layout.brace.right - 1,term);
+          assert.ok(layout.definition.top >= second.bottom - 1,term);
           receipt.searches[term].printedBrace = layout;
           if (receiptDir && term === "stone-quarry") {
             const imageName = name.toLowerCase() + "-stone-quarry.png";
@@ -1283,6 +1297,45 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await fs.writeFile(path.join(receiptDir,name.toLowerCase()+".json"),JSON.stringify(receipt,null,2)+"\n");
         }
       } finally { await reader.close(); }
+    });
+
+    await t.test("Smith & Hall credits, proper names, corrections and direct links",async () => {
+      for (const mobile of [true,false]) {
+        const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:800},colorScheme:"light"});
+        const sh = reader.locator(".article:has(.article-body.sh)");
+        async function open(q,entry) {
+          await reader.goto(app+"?"+new URLSearchParams({lang:"en",q,...(entry && {entry})}));
+          await ready(reader);
+        }
+        try {
+          await reader.goto(app+"?view=sources");
+          const notice = reader.locator(".notice").filter({has:reader.getByRole("heading",{name:"Smith & Hall",exact:true})});
+          assert.match(await notice.innerText(),/8,451 entries in the Index of Proper Names/);
+          assert.equal(await notice.getByText("Smith–Hall Transcription project").getAttribute("href"),
+            "https://github.com/zfletch/smith-hall-transcription");
+          assert.equal(await notice.getByText("CC BY 4.0",{exact:true}).getAttribute("href"),"https://creativecommons.org/licenses/by/4.0/");
+          await open("Aaron");
+          assert.equal(await sh.count(),1);
+          assert.equal(await sh.locator(".category").textContent(),"Index of Proper Names · p. 709");
+          assert.match(await sh.locator(".source-link").getAttribute("href"),/page\/n986\/mode\/1up$/);
+          assert.equal(await sh.locator(".article-source a").first().getAttribute("href"),"https://github.com/zfletch/smith-hall-transcription");
+          assert.match(await sh.locator(".article-source").innerText(),/CC BY 4.0 .*sh1871-proper-709-e003/);
+          await open("Alasan");
+          assert.equal(await sh.locator(".index-pair i").count(),2);
+          assert.equal(await sh.locator(".index-brace").textContent(),"}");
+          await open("Zwickau");
+          assert.equal(await sh.locator(".category").textContent(),"Index of Proper Names · p. 754");
+          const summary=sh.locator(".sh-editorial-apparatus summary");
+          if (mobile) await summary.tap(); else await summary.press("Enter");
+          assert.match(await sh.locator("details[open]").innerText(),/Cyguca → Cygnea/);
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          await open("grant","sh:id-sh1871-013315");
+          assert.equal(await sh.locator(".entry-identifier").textContent(),"grant (subs.)");
+          await reader.reload();await ready(reader);
+          assert.equal(await sh.locator(".entry-identifier").textContent(),"grant (subs.)");
+        } finally {await reader.close();}
+      }
     });
 
     await t.test("settings filter indexes, suggestions, articles and sidebar links",async () => {

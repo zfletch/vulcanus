@@ -90,15 +90,31 @@ test("standalone headwords open together and embedded senses remain individually
 });
 
 test("Smith & Hall preserves homographs and lookup aliases", () => {
-  assert.equal(sh.records.length,28867);
-  assert.equal(sh.byKey.size,26882);
-  for (const head of ["cabal","doubt","grant","good-for-nothing"]) {
-    assert.deepEqual(exact(sh,head).map(row => row.head.toLowerCase()),[head,head],head);
+  assert.equal(sh.records.length,37316);
+  assert.equal(sh.byKey.size,43429);
+  assert.deepEqual(exact(sh,"cabal").map(r=>r.head),["cabal (subs.)","cabal (v.)"]);
+  for (const head of ["doubt","grant"]) {
+    assert.deepEqual(exact(sh,head).map(row=>row.head),[head+" (v.)",head+" (subs.)"]);
+    assert.deepEqual(exact(sh,head+" (v.)"),[exact(sh,head)[0]]);
   }
+  assert.deepEqual(exact(sh,"good-for-nothing").map(r=>r.head),["good-for-nothing","good-for-nothing"]);
+  assert.deepEqual(exact(sh,"to grant"),exact(sh,"grant (v.)"));
   assert.equal(exact(sh,"captainship")[0].head,"captaincy");
   assert.equal(exact(sh,"abandoning")[0].head,"abandonment");
   assert.deepEqual(exact(sh,"THROW BACK").map(row => row.head),["throw back"]);
   assert.ok(exact(sh,"earthquake").length);
+});
+
+test("Smith & Hall indexes proper names and resolves source record IDs", () => {
+  const names = sh.records.filter(r=>r.properName);
+  assert.equal(names.length,8451);
+  assert.equal(names[0].head,"Aaron");
+  assert.equal(suggestions([sh],"aaron")[0],"Aaron");
+  assert.deepEqual(exact(sh,"Alasan"),exact(sh,"Alazon, the"));
+  assert.deepEqual(exact(sh,"zwickau").map(r=>r.ref),["sh:id-sh1871-proper-754-e257"]);
+  const noun = selection([sh],"en","grant",null,"sh:id-sh1871-013315");
+  assert.deepEqual(noun.entries,exact(sh,"grant (subs.)"));
+  assert.ok(selection([ra],"en","grant",null,"sh:id-sh1871-013314").unavailable);
 });
 
 test("Smith & Hall searches both PULL UP entries and the printed alternative headings", () => {
@@ -130,7 +146,10 @@ test("Roman sense numbers belong under the printed English heads", () => {
   assert.ok(suggestions([sh],"iv").includes("ivy"));
   for (const head of ["ivy","mix"]) assert.deepEqual(exact(sh,head.toUpperCase()).map(row => row.head),[head]);
   for (const [head,count] of [["butcher",2],["butt",2],["case",3]]) {
-    assert.deepEqual(exact(sh,head).map(row => row.head.toLowerCase()),Array(count).fill(head),head);
+    const articles = exact(sh,head);
+    assert.equal(articles.length,count,head);
+    assert.equal(new Set(articles.map(r=>r.ref)).size,count);
+    assert.ok(articles.every(r=>r.aliases.includes(head)));
   }
 });
 

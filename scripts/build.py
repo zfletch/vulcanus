@@ -9,7 +9,6 @@ import re
 import csv
 import tempfile
 import xml.etree.ElementTree as ET
-from zipfile import ZipFile
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -23,6 +22,7 @@ from offline_data import MIGRATION_MODELS
 import reader_release
 import sanskrit
 import search_data
+import smith_hall
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
@@ -232,29 +232,6 @@ def silva():
                 }
 
 
-def smith_hall():
-    package = SOURCES / "smith-hall/vulcanus-staging.zip"
-    expected = "958bf9480fb5c13ed77fb8c547e48d276b5fbeb89d0b997551913c087ab43075"
-    if hashlib.sha256(package.read_bytes()).hexdigest() != expected:
-        raise ValueError("Smith & Hall reader package checksum mismatch")
-    with ZipFile(package) as archive:
-        def asset(name):
-            script = archive.read(f"app/data/sh/{name}.js").decode("utf-8")
-            return json.loads(script.removeprefix("document.currentScript.lexiconData=")[:-2])
-
-        index = asset("index")
-        ordinal = 0
-        for block in index["blocks"]:
-            for article in asset(block):
-                row = index["rows"][ordinal]
-                if row[0] != article["head"]:
-                    raise ValueError(f"Smith & Hall headword mismatch at {ordinal}")
-                ordinal += 1
-                yield row, article
-        if ordinal != len(index["rows"]):
-            raise ValueError("Incomplete Smith & Hall reader package")
-
-
 def build(source, rows):
     index, articles, blocks, embedded = [], [], [], []
     proper_start = None
@@ -312,7 +289,9 @@ def main():
                                    *sanskrit.DICTIONARIES, "heritage"]:
         if source == "ls": build(source, lewis_short())
         elif source == "ra": build(source, riddle_arnold())
-        elif source == "sh": build(source, smith_hall())
+        elif source == "sh":
+            verify("smith-hall", "Smith-Hall-1871.zip")
+            build(source, smith_hall.records(SOURCES / "smith-hall"))
         elif source == "si": build(source, silva())
         elif source == "models":
             for key, file in MODELS.items():

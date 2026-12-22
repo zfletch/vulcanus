@@ -15,7 +15,8 @@ A source alternate with a distinct key can be selected from suggestions or the a
 | Gaffiot, Bailly | Gaffiot’s lexical field and corresponding printed heading. Bailly’s StarDict index heading with its superscript homonym number separated. |
 | Cunliffe, UBS | Cunliffe’s headword, key, alternate-key list and published key-to-record index. UBS’s lemma and AlternateLemmas, including complete forms separated by the source’s vertical bar. |
 | Riddle & Arnold, Woodhouse | The transcribed record heading, including standalone proper-name records. |
-| Smith & Hall, Silva | Smith & Hall’s pinned edition headings and aliases. Silva’s published index titles and article headwords. Records sharing a page URL retain their individual identities. |
+| Smith & Hall | The [pinned transcription](../sources/smith-hall/SOURCES.txt) supplies `headword` and `aliases` for articles, subentries and proper names. An explicit `target_id` links to one record. Ambiguous references open an exact search for `lookup_target`. References without a destination remain in print. |
+| Silva | Published index titles and article headwords. Records sharing a page URL retain their individual identities. |
 | Ancient Greek Wikimedia glossary | The transcribed head field, literal alternatives enumerated in a heading, printed parenthesized acronyms, element symbols, and explicitly labeled table cells. A spaced parenthetical qualifier retains the complete label as an alternate. An inline optional ending such as *Atom(e)* stays literal. The five mixed-script headings retain their printed Greek initial. |
 
 A cross-reference in article prose stays in that article. A cross-reference with its own dictionary head is independently searchable. The text search also finds printed variants that have no encoded headword relationship.

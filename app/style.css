@@ -211,8 +211,12 @@ summary { color: var(--muted); cursor: pointer; }
 .silva .silva-citations li, .silva .sense-citations li { border-left: 2px solid var(--rule); padding-left: .65rem; }
 .silva h2, .silva h4, .silva h5 { margin: 1.25rem 0 0; font: 600 .86rem var(--sans); }
 .silva h2 + ul, .silva h4 + ul { padding-left: 1.25rem; font-size: .93rem; }
+.sh .index-pair { display: inline-block; vertical-align: middle; }
+.sh .index-heads { display: inline-block; line-height: 1.22; vertical-align: middle; }
+.sh .index-brace { font-size: 2.05em; line-height: 0; vertical-align: middle; }
 .sh-editorial-apparatus { margin-top: 1.2rem; padding-top: .8rem; border-top: 1px solid var(--rule); font: .92rem/1.5 var(--sans); }
 .sh-editorial-apparatus ul { margin: .4rem 0; padding-left: 1.3rem; }
+.sh-editorial-apparatus li + li { margin-top: .65rem; }
 .wood p + p { margin-top: .38rem; }
 .miss,.loading { padding-block: 1rem; color: var(--muted); }
 
