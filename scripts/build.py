@@ -262,8 +262,6 @@ def build(source, rows):
     if proper_start is not None:
         catalog["properStart"] = proper_start
     search_data.augment(source, DATA / source, catalog)
-    if source == "sh":
-        catalog["legacyOrdinals"] = smith_hall.numbered_links(SOURCES / "smith-hall", catalog["refs"])
     if embedded:
         catalog["subrefs"] = [catalog["refs"][parent]+":s-"+key for (parent,_,_),key in zip(embedded,subkeys)]
     dump_asset(source + "/index", catalog)

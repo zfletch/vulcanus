@@ -53,6 +53,4 @@ Results follow enabled edition order, then record order. Loading starts on openi
 
 ## Article links and updates
 
-Smith & Hall's previous numbered links are resolved through the [ordered native ID list](../sources/smith-hall/legacy-ids.txt.gz) from its verified staging package. Five former records now occur within other articles. Their retired IDs report unavailability. No old position is interpreted against the new book order.
-
 New links use the edition’s native ID or a content fingerprint where it has no ID. Structured subentries also identify the source sense. Ambiguous duplicate IDs are disambiguated with article content. Older numbered links are accepted only for verified ordered article blocks, including both verified Wikimedia heading versions. A disabled source, missing saved edition, unknown ID, or a changed article without a stable source ID reports unavailability. Lookup never selects a replacement article in another edition. Offline releases verify the index, complete article and text-search inventories, parser data and reader shell before activation. The published worker can obtain the same release through its original inventory URL, including its three previously saved native models. New installations read a separate inventory and omit those 5,674,393 compatibility bytes.

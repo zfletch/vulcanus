@@ -23,7 +23,3 @@ by headword and aliases, adapts the HTML to the reader, links references
 and parents, and displays the emendations in a disclosure. Facsimile links
 use the record’s opening PDF page. Index and dictionary pagination overlap.
 The project reports AI-assisted proofreading without a complete human review.
-
-The legacy-ids.txt.gz file preserves only the native IDs in the order used
-by earlier Vulcanus numbered links. It was extracted from vulcanus-staging.zip
-(SHA-256 958bf9480fb5c13ed77fb8c547e48d276b5fbeb89d0b997551913c087ab43075).

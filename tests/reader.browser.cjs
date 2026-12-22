@@ -1299,7 +1299,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       } finally { await reader.close(); }
     });
 
-    await t.test("Smith & Hall credits, proper names, corrections and earlier direct links",async () => {
+    await t.test("Smith & Hall credits, proper names, corrections and direct links",async () => {
       for (const mobile of [true,false]) {
         const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
           {viewport:{width:1200,height:800},colorScheme:"light"});
@@ -1330,13 +1330,10 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           if (mobile) await summary.tap(); else await summary.press("Enter");
           assert.match(await sh.locator("details[open]").innerText(),/Cyguca → Cygnea/);
           assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-          await open("grant","sh-11367");
+          await open("grant","sh:id-sh1871-013315");
           assert.equal(await sh.locator(".entry-identifier").textContent(),"grant (subs.)");
           await reader.reload();await ready(reader);
           assert.equal(await sh.locator(".entry-identifier").textContent(),"grant (subs.)");
-          await open("ambiguous","sh-6218");
-          assert.equal(await reader.locator(".miss").textContent(),"Article unavailable.");
-          assert.equal(await reader.locator(".article").count(),0);
         } finally {await reader.close();}
       }
     });

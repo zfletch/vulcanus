@@ -1,7 +1,5 @@
 """Adapt the pinned Smith–Hall portable edition, retaining its identities and typography."""
 from collections import Counter, defaultdict
-import gzip
-import hashlib
 import html
 import json
 import re
@@ -11,16 +9,6 @@ from zipfile import ZipFile
 
 ROLES = {"article", "subentry", "proper_name"}
 SCAN = "https://archive.org/details/copiouscriticale00smit/page/n{}/mode/1up"
-
-
-def numbered_links(directory, refs):
-    # The old release accepted sh-N links. Never reinterpret an old position
-    # in a different edition. Retired IDs have no destination.
-    prior = gzip.decompress((directory / "legacy-ids.txt.gz").read_bytes())
-    if hashlib.sha256(prior).hexdigest() != "bf64578961d7c4fb4719165e9ccb944c637f4e3beea76c9a35327c02e9e9e63d":
-        raise ValueError("Unexpected Smith & Hall legacy order")
-    positions = {ref: i for i, ref in enumerate(refs)}
-    return [positions.get("id-" + key) for key in prior.decode().splitlines()]
 
 
 def reading(value):

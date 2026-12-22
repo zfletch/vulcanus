@@ -105,25 +105,15 @@ test("Smith & Hall preserves homographs and lookup aliases", () => {
   assert.ok(exact(sh,"earthquake").length);
 });
 
-test("Smith & Hall indexes proper names and every earlier numbered link by native identity", () => {
+test("Smith & Hall indexes proper names and resolves source record IDs", () => {
   const names = sh.records.filter(r=>r.properName);
   assert.equal(names.length,8451);
   assert.equal(names[0].head,"Aaron");
   assert.equal(suggestions([sh],"aaron")[0],"Aaron");
   assert.deepEqual(exact(sh,"Alasan"),exact(sh,"Alazon, the"));
   assert.deepEqual(exact(sh,"zwickau").map(r=>r.ref),["sh:id-sh1871-proper-754-e257"]);
-  const compressed = fs.readFileSync(path.join(__dirname,"../sources/smith-hall/legacy-ids.txt.gz"));
-  const old = require("node:zlib").gunzipSync(compressed).toString().split("\n");
-  assert.equal(old.length,28867);
-  const unavailable = [];
-  for (const [i,id] of old.entries()) {
-    const prior = selection([sh],"en","old",null,"sh-"+i);
-    const current = selection([sh],"en","old",null,"sh:id-"+id);
-    assert.equal(prior.article,current.article,id);
-    if (prior.unavailable) unavailable.push(id);
-  }
-  assert.deepEqual(unavailable.sort(),["sh1871-003440","sh1871-003493","sh1871-018350","sh1871-019819","sh1871-020437"]);
-  for (const ref of ["sh-28867","sh-01","sh:id-not-a-link-7"]) assert.ok(selection([sh],"en","grant",null,ref).unavailable);
+  const noun = selection([sh],"en","grant",null,"sh:id-sh1871-013315");
+  assert.deepEqual(noun.entries,exact(sh,"grant (subs.)"));
   assert.ok(selection([ra],"en","grant",null,"sh:id-sh1871-013314").unavailable);
 });
 
