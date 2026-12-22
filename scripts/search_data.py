@@ -69,10 +69,10 @@ def fingerprint(value):
 def augment(source, directory, catalog):
     # Legacy ordinals are accepted only for the published order, including the original article bytes.
     order = hashlib.sha256("\n".join(catalog["blocks"]).encode()).hexdigest()
-    catalog["legacy"] = order in json.loads((ROOT / "scripts/legacy-article-orders.json").read_text())[source]
+    catalog["legacy"] = order in json.loads((ROOT / "scripts/legacy-article-orders.json").read_text()).get(source, [])
     version = hashlib.sha256(order.encode())
     version.update(json.dumps(catalog["subentries"], ensure_ascii=False).encode())
-    for name in ("scripts/search_data.py","scripts/build-text.cjs","app/text-search.js","app/orthography.js"):
+    for name in ("scripts/search_data.py","scripts/build-text.cjs","app/text-search.js","app/orthography.js","app/sanskrit.js","app/lookup.js"):
         version.update((ROOT / name).read_bytes())
     cache = directory / "build-search.json"
     if cache.exists():

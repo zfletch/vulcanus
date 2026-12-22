@@ -2,7 +2,7 @@
   "id": "../",
   "name": "Vulcanus",
   "short_name": "Vulcanus",
-  "description": "Greek and Latin dictionaries with morphological analysis.",
+  "description": "Greek, Latin and Sanskrit dictionaries with morphological analysis.",
   "lang": "en",
   "start_url": "../",
   "scope": "../",

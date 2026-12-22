@@ -21,6 +21,7 @@ import tei_editions
 import greek_data
 from offline_data import MIGRATION_MODELS
 import reader_release
+import sanskrit
 import search_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -302,7 +303,13 @@ def main():
                "wiki": ("wikimedia-greek", modern_editions.wikimedia),
                "gaff": ("gaffiot", french_data.gaffiot), "bailly": ("bailly", french_data.bailly)}
     pins = json.loads((SOURCES / "dictionary-inputs.json").read_text())
-    for source in args.sources or ["ls", "ra", "sh", "si", "models", *greek_editions, "morpheus", *editions]:
+    def verify(dirname, filename):
+        path = SOURCES / dirname / filename
+        if hashlib.sha256(path.read_bytes()).hexdigest() != pins[dirname][filename]["sha256"]:
+            raise ValueError(f"Source checksum mismatch for {dirname}/{filename}")
+
+    for source in args.sources or ["ls", "ra", "sh", "si", "models", *greek_editions, "morpheus", *editions,
+                                   *sanskrit.DICTIONARIES, "heritage"]:
         if source == "ls": build(source, lewis_short())
         elif source == "ra": build(source, riddle_arnold())
         elif source == "sh": build(source, smith_hall())
@@ -323,10 +330,16 @@ def main():
         elif source in editions:
             dirname, records = editions[source]
             directory = SOURCES / dirname
-            for name, pin in pins[dirname].items():
-                if hashlib.sha256((directory / name).read_bytes()).hexdigest() != pin["sha256"]:
-                    raise ValueError(f"Source checksum mismatch for {dirname}/{name}")
+            for name in pins[dirname]:
+                verify(dirname, name)
             build(source, records(directory))
+        elif source in sanskrit.DICTIONARIES:
+            verify("cologne", source + "xml.zip")
+            build(source, sanskrit.dictionary(SOURCES / "cologne", source))
+        elif source == "heritage":
+            for name in pins["heritage"]:
+                verify("heritage", name)
+            sanskrit.heritage(SOURCES / "heritage", dump_asset)
         elif source == "morpheus":
             for name, value in greek_data.morpheus_assets(SOURCES / "morpheus"):
                 dump_asset("morpheus/" + name, value)

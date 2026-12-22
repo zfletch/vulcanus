@@ -1,0 +1,9 @@
+# Sanskrit Heritage morphology
+
+Sanskrit Morphology, © Gérard Huet 1994–2026, [Sanskrit Heritage](https://sanskrit.inria.fr/xml.html). This copy of the [form bank](https://sanskrit.inria.fr/DATA/XML/SL_morph.xml.gz) is dated 6 November 2026. The original [compressed XML](SL_morph.xml.gz), [DTD](SL_morph_dtd.txt) and [Lesser General Public License for Linguistic Resources](LGPLLR.pdf) accompany the resource. The derived form index is distributed under the same LGPLLR. This license applies to the linguistic data separately from the application code.
+
+Vulcanus converts SLP1 to IAST, expands grammatical tags, groups identical stem and part-of-speech readings, and partitions the results into compressed ranges. The source contains 1,292,028 form records and 131 preverb records. The XML uses the additional tag `fut2` for the periphrastic future. “Sanskrit Heritage output” retains the SLP1 form, stem and underlying grammatical tags. The number following # distinguishes Heritage stems and does not select a dictionary homonym.
+
+Heritage encodes underlying final s and r. Alongside the source form the index accepts the [ordinary spelling at a pause](https://www.learnsanskrit.org/guide/sandhi/visarga-sandhi/) with final ḥ. For example, रामः and rāmaḥ find the original rAmas readings. This is a surface spelling rule only. A selected analysis looks up exactly its recorded stem. An inflected word may have several analyses, and a stem (particularly a participle) may have no independent dictionary entry. This is single-form analysis without sentence segmentation or general sandhi splitting.
+
+Rebuild the index with `python3 scripts/build.py heritage` using the pinned inputs in `sources/dictionary-inputs.json`. To adapt a local copy, update the input and its SHA-256 there, then rebuild using the same command.

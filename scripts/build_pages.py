@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from offline_data import MIGRATION_MODELS, MODEL_NAMES, public_sources
+from offline_data import MIGRATION_MODELS, MODEL_NAMES, heritage_files, public_sources
 import reader_release
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +54,10 @@ def stage(output):
     stems = json.dumps(upstream_stems(), separators=(",", ":"))
     (output / "app/data/morpheus/stems.js").write_text(ASSET_PREFIX + stems + ";\n")
 
+    if (ROOT / "app/data/heritage/forms.js").is_file():
+        for file in heritage_files(ROOT / "app/data"):
+            copy(file.relative_to(ROOT))
+        copy("sources/heritage/SL_morph.xml.gz")
     for notice in public_sources(ROOT):
         copy(notice.relative_to(ROOT))
     return reader_release.stamp(output, html)

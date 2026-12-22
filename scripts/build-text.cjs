@@ -3,8 +3,7 @@ const fs = require("node:fs"), path = require("node:path"), readline = require("
 const {createHash} = require("node:crypto"), {gzipSync} = require("node:zlib");
 const {key} = require("../app/orthography"), {shard,shardCount} = require("../app/text-search");
 const [source,directory] = process.argv.slice(2);
-const lang = ["ls","elem","gaff"].includes(source) ? "la" :
-  ["lsj","middle","aut","cun","ubs","bailly"].includes(source) ? "grc" : "en";
+const lang = require("../app/lookup").language(source);
 function save(value) {
   const data = gzipSync(JSON.stringify(value),{level:6});
   const name = "text-"+createHash("sha256").update(data).digest("hex").slice(0,20);

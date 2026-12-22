@@ -9,10 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" sizes="180x180" href="app/icons/180.png">
-  <title>Vulcanus · Greek and Latin lexicon</title>
+  <title>Vulcanus · Greek, Latin and Sanskrit lexicon</title>
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <script src="app/theme.js"></script>
   <link rel="stylesheet" href="app/style.css">
+  <script defer src="app/sanskrit.js"></script>
   <script defer src="app/orthography.js"></script>
   <script defer src="scripts/sfst.js"></script>
   <script defer src="scripts/morphology.js"></script>
@@ -73,6 +74,8 @@
           <label><input type="radio" name="lang" value="en"><span>To Latin</span></label>
           <label><input type="radio" name="lang" value="grc"><span>From Greek</span></label>
           <label><input type="radio" name="lang" value="en-grc"><span>To Greek</span></label>
+          <label><input type="radio" name="lang" value="sa"><span>From Sanskrit</span></label>
+          <label><input type="radio" name="lang" value="en-sa"><span>To Sanskrit</span></label>
         </fieldset>
         <div class="search-row">
           <div class="search-box"><span class="search-symbol" aria-hidden="true"></span>
@@ -121,7 +124,7 @@
     </section>
   </template>
   <template id="about-page" data-title="About Vulcanus">
-    <p>Vulcanus is an application that provides a searchable set of lexica and morphological analyses for ancient Greek and Latin. It is free and open source software released under the MIT license. The source is available at <a href="https://www.github.com/zfletch/vulcanus">https://www.github.com/zfletch/vulcanus</a>.</p>
+    <p>Vulcanus is an application that provides a searchable set of lexica and morphological analyses for ancient Greek, Latin and Sanskrit. It is free and open source software released under the MIT license. The source is available at <a href="https://www.github.com/zfletch/vulcanus">https://www.github.com/zfletch/vulcanus</a>.</p>
   </template>
   <template id="settings-page" data-title="Settings">
     <section aria-labelledby="dictionary-title">
@@ -187,7 +190,12 @@
       <h2>Woodhouse</h2><p>S. C. Woodhouse’s <i>English–Greek Dictionary: A Vocabulary of the Attic Language</i> (1910). James Tauber’s Greek Learner Texts edition supplies the main dictionary and proper names, including vowel lengths, usage notes, and citations.</p>
       <p class="references"><a href="https://github.com/jtauber/woodhouse">Greek Learner Texts edition</a><a href="sources/woodhouse/README.md">Digitization notes</a><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
     </div></article>
-    <p class="references" id="font-licenses"><a href="app/fonts/tinos-3b4482a9/OFL.txt">Tinos font license</a><a href="app/fonts/arimo-4a6255f2/OFL.txt">Arimo font license</a></p>
+    <article class="notice"><div><span class="source-code">SH</span></div><div>
+      <h2>Sanskrit Heritage</h2>
+      <p>Classical Sanskrit morphology © Gérard Huet 1994–2026. Vulcanus indexes the inflected forms and morphemes from Sanskrit Heritage 3.85 under the Lesser General Public License for Linguistic Resources.</p>
+      <p class="references"><a href="https://sanskrit.inria.fr/xml.html">Source edition</a><a href="sources/heritage/LGPLLR.pdf">LGPLLR</a><a href="sources/heritage/SL_morph.xml.gz">Morphology XML</a><a href="sources/heritage/NOTICE.md">Edition notes</a></p>
+    </div></article>
+    <p class="references" id="font-licenses"><a href="app/fonts/tinos-3b4482a9/OFL.txt">Tinos font license</a><a href="app/fonts/arimo-4a6255f2/OFL.txt">Arimo font license</a><a href="app/fonts/noto-serif-devanagari-bab9ee27/OFL.txt">Noto Serif Devanagari font license</a></p>
   </template>
 </body>
 </html>
