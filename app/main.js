@@ -12,7 +12,20 @@
   let generation = 0;
   let suggestGeneration = 0;
 
+  function cologne(code, name, description, title) {
+    return {name, code, description, license:"by-nc-sa/3.0",
+      credit:"Cologne Digital Sanskrit Dictionaries · University of Cologne",
+      url:"https://www.sanskrit-lexicon.uni-koeln.de/scans/"+code+"Scan/2020/web/index.php",
+      notice:title+" Digital edition © 2014 The Sanskrit Library and Thomas Malten. Vulcanus indexes the Cologne XML and transliterates the Sanskrit text.",
+      notes:"sources/cologne/NOTICE.md"};
+  }
+
   const newEditions = {
+    mw: cologne("MW","Monier-Williams (1899)","Sanskrit–English dictionary","Monier Monier-Williams, A Sanskrit-English Dictionary (1899)."),
+    ap90: cologne("AP90","Apte (1890)","Practical Sanskrit–English dictionary","Vaman Shivram Apte, The Practical Sanskrit-English Dictionary (1890)."),
+    md: cologne("MD","Macdonell (1893)","Sanskrit–English dictionary","Arthur Anthony Macdonell, A Sanskrit-English Dictionary (1893)."),
+    ae: cologne("AE","Apte, The Student’s English-Sanskrit Dictionary","English–Sanskrit student dictionary","Vaman Shivram Apte, The Student’s English-Sanskrit Dictionary."),
+    mwe: cologne("MWE","Monier-Williams (1851)","English–Sanskrit dictionary","Monier Monier-Williams, A Dictionary, English and Sanskrit (1851)."),
     elem: {name:"Lewis’s Elementary Latin Dictionary", code:"EL", description:"Latin–English school dictionary",
       credit:"Charlton T. Lewis · Perseus Digital Library", url:"https://github.com/PerseusDL/lexica",
       notice:"Charlton T. Lewis’s An Elementary Latin Dictionary (1890), digitized by the Perseus Project at Tufts University through a gift in the name of Carol F. Ross. Vulcanus indexes the TEI edition and renders its entries in HTML.",
@@ -44,7 +57,7 @@
       notice:"Erudite Greek terms for modern concepts is a community glossary for writing about contemporary subjects in Ancient Greek. Its entries include modern coinages and Katharevousa vocabulary. This searchable snapshot of revision 6719350 preserves the published translations, language columns and usage notes.",
       notes:"https://incubator.wikimedia.org/w/index.php?curid=58560&action=history", notesLabel:"Contributors and revision history"}
   };
-  const defaultOff = new Set(["gaff","bailly"]);
+  const defaultOff = new Set(["gaff","bailly","md"]);
   const names = {ls:"Lewis & Short", ra:"Riddle & Arnold", sh:"Smith & Hall", si:"Morgan–Owens Silva", lsj:"LSJ", aut:"Autenrieth", wood:"Woodhouse"};
   const credits = {ls:"Perseus Digital Library · Chicago edition", ra:"Digitized by Fergus Walsh",
     sh:"Distributed Proofreaders · Nikita Murzintcev · Vulcanus working edition",
@@ -59,8 +72,9 @@
     credits[id] = edition.credit;
     sources[id] = edition.url;
   }
-  const directions = {la:["ls","elem","gaff"], en:["ra","sh","si"], grc:["lsj","middle","aut","cun","ubs","bailly"], "en-grc":["wood","wiki"]};
-  const languageNames = {la:"From Latin", en:"To Latin", grc:"From Greek", "en-grc":"To Greek"};
+  const directions = {la:["ls","elem","gaff"], en:["ra","sh","si"], grc:["lsj","middle","aut","cun","ubs","bailly"], "en-grc":["wood","wiki"],
+    sa:["mw","ap90","md"], "en-sa":["ae","mwe"]};
+  const languageNames = {la:"From Latin", en:"To Latin", grc:"From Greek", "en-grc":"To Greek", sa:"From Sanskrit", "en-sa":"To Sanskrit"};
   const preferencePrefix = "vulcanus.dictionary.v1.";
   let sessionOnly = false;
   let disabled = readPreferences();
@@ -83,7 +97,8 @@
     try { return await Promise.all(ids.map(edition)); }
     catch (error) { if (saved) return cached(); throw error; }
   }
-  const placeholders = {la:"Latin headword or inflected form", en:"Word or phrase to translate", grc:"Greek word or Beta Code", "en-grc":"Word or phrase to translate"};
+  const placeholders = {la:"Latin headword or inflected form", en:"Word or phrase to translate", grc:"Greek word or Beta Code", "en-grc":"Word or phrase to translate",
+    sa:"Sanskrit in Devanagari or IAST", "en-sa":"Word or phrase to translate"};
   const titles = {V:"verb",N:"noun",ADJ:"adjective",ADV:"adverb",INTJ:"interjection",CONJ:"conjunction",NUM:"numeral",PRO:"pronoun",PREP:"preposition",PN:"proper name",PART:"particle"};
   const tags = {pres:"present",imperf:"imperfect",perf:"perfect",pqperf:"pluperfect",future:"future",futureI:"future",futureII:"future perfect",ind:"indicative",subj:"subjunctive",imp:"imperative",inf:"infinitive",part:"participle",gerund:"gerund",gerundivum:"gerundive",supinI:"first supine",supinII:"second supine",active:"active",passive:"passive",deponens:"deponent",sg:"singular",pl:"plural",masc:"masculine",fem:"feminine",neut:"neuter",nom:"nominative",gen:"genitive",dat:"dative",acc:"accusative",abl:"ablative",voc:"vocative",loc:"locative",1:"1st person",2:"2nd person",3:"3rd person",positive:"positive",comparative:"comparative",superlative:"superlative",card:"cardinal",ord:"ordinal",dist:"distributive",mult:"multiplicative",dig:"digits",dem:"demonstrative",indef:"indefinite",pers:"personal",poss:"possessive",quest:"interrogative",refl:"reflexive",rel:"relative",adj:"adjectival",alt:"alternate form",CAP:"capitalized",Cap:"capitalized",UC:"uppercase",i2j:"j spelling"};
   const number = n => new Intl.NumberFormat("en").format(n);
@@ -137,7 +152,7 @@
 
   function edition(source) {
     if (!indexes.has(source)) {
-      indexes.set(source,load(source + "/index").then(data => LexiconLookup.indexEdition(source,data))
+      indexes.set(source,scriptData(source + "/index").then(data => LexiconLookup.indexEdition(source,data))
         .catch(error => { indexes.delete(source); throw error; }));
     }
     return indexes.get(source);
@@ -206,6 +221,24 @@
     }
   }
 
+  // Only transliterate the publisher's Sanskrit spans, leaving English prose
+  // and the source transcription (including editorial markup) intact.
+  function bilingualGlosses(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    for (const span of template.content.querySelectorAll('span[lang="sa"]')) {
+      const deva = VulcanusSanskrit.devanagari(VulcanusSanskrit.key(span.textContent));
+      if (!VulcanusSanskrit.isDevanagari(deva)) continue;
+      const parallel = document.createElement("span");
+      parallel.lang = "sa-Deva";
+      parallel.textContent = deva+" ";
+      span.before(parallel);
+      span.prepend("(");
+      span.append(")");
+    }
+    return template.innerHTML;
+  }
+
   function card(entry, body, catalog, term) {
     const source = entry.source;
     const external = esc(body.url || sources[source]);
@@ -242,7 +275,8 @@
       }
       bodyHTML = template.innerHTML;
     }
-    const heading = ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source) ? "" : '<h3>' + esc(body.head) + '</h3>';
+    if (catalog.lang === "en-sa") bodyHTML = bilingualGlosses(bodyHTML);
+    const heading = ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun","mw","ap90","md","ae","mwe"].includes(source) ? "" : '<h3>' + esc(body.head) + '</h3>';
     const shared = body.sharedUrl ? ' · Shared article for <a href="' + esc(body.sharedUrl) + '">' + esc(body.sharedHead) + '</a>' : "";
     const license = source === "si" ? "by-nc-nd" : "by-sa";
     const licenseLink = newEditions[source] ? editionLicense(source) : source === "sh" ? '<a href="sources/smith-hall/RIGHTS.md">Public domain and CC0</a>' :
@@ -335,6 +369,19 @@
     return {name:"Morpheus",groups:[...groups.values()],raw};
   }
 
+  async function sanskritForms(term) {
+    const word = LexiconLookup.lookupKey("sa",term);
+    const analysis = await VulcanusSanskrit.analyze(word,load,VulcanusTextSearch.unpack);
+    const groups = analysis.groups.map(group=>{
+      const lemma = VulcanusSanskrit.display(group.lemma,term);
+      return {...group,lemma,citation:lemma};
+    });
+    const raw = analysis.raw ? '<details class="raw"><summary>Sanskrit Heritage output</summary><pre>'+esc(analysis.raw)+'</pre></details>' : "";
+    return {name:"Sanskrit Heritage",groups,raw};
+  }
+
+  const analyzers = {la:["LatMor",latinForms],grc:["Morpheus",greekForms],sa:["Sanskrit Heritage",sanskritForms]};
+
   function headURL(lang,term,head,entry) {
     const params = new URLSearchParams({lang,q:term});
     if (head && head !== term) params.set("head",head);
@@ -347,9 +394,9 @@
   }
 
   async function lookupResult(lang,term,params,savedOnly) {
-    const analysis = lang === "la" ? latinForms(term) : lang === "grc" ? greekForms(term) : null;
-    const [catalogs,forms] = await Promise.all([catalogsFor(lang,savedOnly),analysis?.catch(error=>({
-      name:lang==="la" ? "LatMor" : "Morpheus",groups:[],raw:"",error:error.message
+    const [name,analyze] = analyzers[lang] || [];
+    const [catalogs,forms] = await Promise.all([catalogsFor(lang,savedOnly),analyze?.(term).catch(error=>({
+      name,groups:[],raw:"",error:error.message
     }))]);
     const legacy = params.get("analysis");
     const old = forms?.groups.find(g=>g.native.includes(legacy));
@@ -362,7 +409,12 @@
     const queryHead = LexiconLookup.queryWord(lang,term);
     const back = article || unavailable || (params.has("head") && active !== queryHead) || key !== LexiconLookup.lookupKey(lang,term) ?
       '<a class="query-return" data-local href="'+esc(href(lang,term))+'">'+esc("Back to "+term)+'</a>' : "";
-    const titleHTML = '<header class="read-title"><h1 lang="'+(lang.startsWith("en") ? "en" : lang)+'">'+esc(active)+'</h1>'+back+'</header>';
+    let parallel = "";
+    if (lang === "sa" && (entries.length || forms.groups.length)) {
+      const other = VulcanusSanskrit.isDevanagari(active) ? key : VulcanusSanskrit.devanagari(key);
+      if (other !== active) parallel = '<span lang="sa">'+esc(other)+'</span>';
+    }
+    const titleHTML = '<header class="read-title"><h1 lang="'+(lang.startsWith("en") ? "en" : lang)+'">'+esc(active)+'</h1>'+parallel+back+'</header>';
     const formsHTML = forms ? formList(forms,result,term,lang) : relatedList(catalogs,term,lang);
     return {catalogs,lang,term,active,entries,unavailable,requestedId:article?.id,selectedHead:params.get("head"),formsHTML,
       reading:'<div class="reading">'+titleHTML+'<section class="dictionary-entries"><h2>Dictionary entries</h2>'+body+'</section></div>'};
@@ -520,7 +572,7 @@
       const selectedKey = result.selectedHead && LexiconLookup.navigationKey(lang,result.selectedHead);
       const page = textPage;
       wordList = VulcanusHeadwords.mount(railScroll,browserPanel,page,{
-        linkTo,label:"Matches",scrollTop:page.scrollTop,size:()=>page.state === "done" ? page.rows.length : -1,
+        query:term,linkTo,label:"Matches",scrollTop:page.scrollTop,size:()=>page.state === "done" ? page.rows.length : -1,
         selected:head=>Boolean(selectedKey) && LexiconLookup.navigationKey(lang,head) === selectedKey
       });
       updateTextList(textPage);
@@ -528,7 +580,7 @@
     } else {
       if (browseIndex?.lang !== lang || !sameCatalogs(browseIndex.catalogs,catalogs)) browseIndex = VulcanusHeadwords.alphabet(catalogs,lang);
       const start = VulcanusHeadwords.anchor(browseIndex,result.active || term,requestedId);
-      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,{start,linkTo,label:"Entries"});
+      wordList = VulcanusHeadwords.mount(railScroll,browserPanel,browseIndex,{start,query:term,linkTo,label:"Entries"});
       if (start < 0) browserPanel.innerHTML = '<p class="rail-message">No dictionaries selected.</p>';
     }
     if (focusList) railScroll.focus({preventScroll:true});

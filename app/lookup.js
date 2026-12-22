@@ -2,9 +2,14 @@
   "use strict";
   const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
   const Greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
+  const Sanskrit = typeof module === "object" && module.exports ? require("./sanskrit") : globalThis.VulcanusSanskrit;
   const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly"].includes(id);
   const latinEdition = id => ["ls","elem","gaff"].includes(id);
-  const language = id => greekEdition(id) ? "grc" : latinEdition(id) ? "la" : "en";
+  const language = id => {
+    if (["mw","ap90","md"].includes(id)) return "sa";
+    if (["ae","mwe"].includes(id)) return "en-sa";
+    return greekEdition(id) ? "grc" : latinEdition(id) ? "la" : "en";
+  };
   const latinKey = word => ortho.key("la",word);
   const englishKey = word => ortho.key("en",word);
   const spellingKey = englishKey;
@@ -72,7 +77,7 @@
     for (const [normalized, records] of edition.byKey) {
       if (key === normalized) continue;
       const isPrefix = normalized.startsWith(key);
-      if (!isPrefix && (latinEdition(edition.source) || greekEdition(edition.source) || !normalized.includes(" " + key))) continue;
+      if (!isPrefix && (!edition.lang.startsWith("en") || !normalized.includes(" " + key))) continue;
       for (const record of records) {
         for (const head of namesFor(edition,record)) {
           if (edition.keyOf(head) !== normalized) continue;
@@ -130,9 +135,36 @@
     return lang === "grc" ? navigationHead(lang,queryWord(lang,word)) : ortho.key(lang,word);
   }
 
+  // The relaxed spelling is for discovery only. Each suggestion submits a
+  // real indexed headword, preserving vowel length and consonant distinctions.
+  function sanskritSuggestions(catalogs, term, limit) {
+    const key = ortho.headwordKey("sa",term);
+    if (!key) return [];
+    const folded = ortho.unmarked(key);
+    const exact = new Set(), variants = new Set(), prefix = new Set(), nearby = new Set();
+    for (const catalog of catalogs) {
+      if (catalog.byKey.has(key)) exact.add(key);
+      // Two flat arrays keep the discovery index small on phones. Scan
+      // the full list for exact variants even once the prefix list is full.
+      if (!catalog.folded) {
+        const heads = [...catalog.byKey.keys()];
+        catalog.folded = {heads,bare:heads.map(ortho.unmarked)};
+      }
+      const {heads,bare} = catalog.folded;
+      for (let i=0; i<heads.length; i++) {
+        if (bare[i] === folded) variants.add(heads[i]);
+        else if (prefix.size < limit && heads[i].startsWith(key)) prefix.add(heads[i]);
+        else if (nearby.size < limit && bare[i].startsWith(folded)) nearby.add(heads[i]);
+      }
+    }
+    const choices = new Set([...exact,...variants,...prefix,...nearby]);
+    return [...choices].slice(0,limit).map(word=>Sanskrit.display(word,term));
+  }
+
   function suggestions(catalogs, term, limit = 12) {
     if (!catalogs.length || !term.trim() || limit < 1) return [];
     const {lang} = catalogs[0], typed = queryWord(lang,term.trim());
+    if (lang === "sa") return sanskritSuggestions(catalogs,typed,limit);
     const key = ortho.key(lang,typed), labels = new Map();
     function add(row) {
       const displayed = navigationHead(lang,suggestionLabel(row));
@@ -162,7 +194,7 @@
     return [...labels.values()].slice(0,limit);
   }
 
-  const api = {indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,navigationHead,navigationKey,lookupKey,queryWord,latinKey,englishKey};
+  const api = {language,indexEdition,exact,selection,related,namesFor,suggestions,suggestionLabel,navigationHead,navigationKey,lookupKey,queryWord,latinKey,englishKey};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.LexiconLookup = api;
 })();

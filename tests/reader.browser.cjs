@@ -64,6 +64,105 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
     const lookup = page.locator("#nav-lookup");
     const box = label => page.getByRole("checkbox",{name:label,exact:true});
 
+    await t.test("Sanskrit directions, scripts, morphology and saved dictionary choices",async () => {
+      for (const mobile of [true,false]) {
+        const fresh = await browser.newContext(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const reader = await fresh.newPage();
+        const search = reader.getByRole("combobox");
+        const choose = async label => {
+          const element = reader.locator(".directions").getByText(label,{exact:true});
+          if (mobile) await element.tap(); else await element.click();
+          await ready(reader);
+        };
+        const submit = async word => {
+          await search.fill(word);
+          await search.press("Enter");
+          await ready(reader);
+        };
+        const ids = ()=>reader.locator(".article").evaluateAll(items=>items.map(item=>item.id));
+        const fits = ()=>reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+          [...document.querySelectorAll(".directions span")].every(el=>el.getBoundingClientRect().right<=innerWidth));
+        const loads = [];
+        reader.on("request",req=>loads.push(new URL(req.url()).pathname));
+        try {
+          await reader.goto(app);
+          await ready(reader);
+          assert.ok(!loads.some(url=>/data\/(heritage|mw|md|ap90)\//.test(url)));
+          await choose("From Sanskrit");
+          await search.fill("krsna");
+          await reader.locator("#headwords").getByRole("option",{name:"kṛṣṇa",exact:true}).click();
+          await ready(reader);
+          assert.equal(await reader.locator(".article-body.mw").count(),3);
+          assert.equal(await reader.locator(".article-body.ap90").count(),1);
+          assert.equal(await reader.locator(".read-title > span").textContent(),"कृष्ण");
+          assert.ok(!loads.some(url=>url.includes("/md/")));
+          const expected = await ids();
+          await submit("कृष्ण");
+          assert.deepEqual(await ids(),expected);
+          assert.equal(await reader.locator(".read-title > span").textContent(),"kṛṣṇa");
+          assert.ok(await fits());
+          if (mobile) {
+            assert.equal(await reader.locator("#rail-disclosure").getAttribute("aria-expanded"),"false");
+            const lines = await reader.locator(".directions span").evaluateAll(items=>items.map(item=>{
+              const range = document.createRange();
+              range.selectNodeContents(item);
+              return range.getClientRects().length;
+            }));
+            assert.deepEqual(lines,[1,1,1,1,1,1]);
+          }
+          await expandAnalyses(reader);
+          await reader.getByRole("button",{name:"Entries",exact:true}).click();
+          assert.equal(await reader.locator('#rail-scroll [aria-selected="true"]').textContent(),"कृष्ण");
+          await reader.getByRole("button",{name:"Morphology",exact:true}).click();
+          await submit("गच्छति");
+          assert.deepEqual(await ids(),[]);
+          const verb=reader.locator(".form-choice").filter({hasText:"गम्"});
+          assert.ok(await verb.isVisible());
+          if (mobile) await verb.tap(); else await verb.press("Enter");
+          await ready(reader);
+          assert.equal(await search.inputValue(),"गच्छति");
+          assert.equal(await reader.locator(".read-title h1").textContent(),"गम्");
+          assert.equal(await reader.locator(".article-body.mw").count(),2);
+          assert.equal(await reader.locator(".article-body.ap90").count(),1);
+          assert.ok(await fits());
+          await reader.goBack(); await ready(reader);
+          assert.deepEqual(await ids(),[]);
+          await reader.goForward(); await ready(reader);
+          await reader.reload(); await ready(reader);
+          assert.equal(await reader.locator(".read-title h1").textContent(),"गम्");
+          await reader.locator("#nav-settings").click();
+          const mac = reader.getByRole("checkbox",{name:"Macdonell (1893)"});
+          assert.equal(await mac.isChecked(),false);
+          await mac.check();await reader.reload();
+          assert.ok(await mac.isChecked());
+          await reader.locator("#nav-lookup").click();
+          await ready(reader);
+          assert.equal(await reader.locator(".article-body.md").count(),1);
+          await reader.locator(".query-return").click();await ready(reader);
+          assert.equal(await reader.locator(".read-title h1").textContent(),"गच्छति");
+          await choose("To Sanskrit");
+          await submit("river");
+          for (const id of ["ae","mwe"]) assert.match(await reader.locator(".article-body."+id).innerText(),/नदी.*nadī/s);
+          assert.ok(await fits());
+          await expandAnalyses(reader);
+          assert.equal(await reader.getByRole("button",{name:"Related",exact:true}).getAttribute("aria-pressed"),"true");
+          await submit("सरित्");
+          await reader.getByRole("button",{name:"Matches",exact:true}).click();
+          await reader.locator("#rail-scroll [role=option]").first().click();
+          await ready(reader);
+          assert.ok((await ids()).length);
+          await choose("From Sanskrit");
+          await submit("river");
+          await reader.getByRole("button",{name:"Matches",exact:true}).click();
+          await reader.locator("#rail-scroll [role=option]").first().click();
+          await ready(reader);
+          assert.ok((await ids()).length);
+          assert.ok(await fits());
+        } finally {await fresh.close();}
+      }
+    });
+
     await t.test("the home word, reference pages and theme follow direct links and browser history",async () => {
       const fresh = await browser.newContext({...devices[device],colorScheme:"dark"});
       try {
@@ -90,7 +189,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.getByRole("heading",{name:"About Vulcanus"}).waitFor();
         const about = reader.locator(".about .page-sections > p");
         assert.equal(await about.count(),1);
-        assert.equal(await about.textContent(),"Vulcanus is an application that provides a searchable set of lexica and morphological analyses for ancient Greek and Latin. It is free and open source software released under the MIT license. The source is available at https://www.github.com/zfletch/vulcanus.");
+        assert.equal(await about.textContent(),"Vulcanus is an application that provides a searchable set of lexica and morphological analyses for ancient Greek, Latin and Sanskrit. It is free and open source software released under the MIT license. The source is available at https://www.github.com/zfletch/vulcanus.");
         assert.equal(await about.locator("a").getAttribute("href"),"https://www.github.com/zfletch/vulcanus");
         const template = () => reader.locator(".reference-page").evaluate(el => {
           const box = tag => { const r = el.querySelector(tag).getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; };
@@ -106,7 +205,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.reload();
         await reader.getByRole("heading",{name:"About Vulcanus"}).waitFor();
         await reader.getByRole("link",{name:"Settings",exact:true}).click();
-        assert.equal(await reader.getByRole("checkbox").count(),14);
+        assert.equal(await reader.getByRole("checkbox").count(),19);
         await reader.locator("#nav-lookup").click();
         await ready(reader);
         assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
@@ -994,12 +1093,12 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       try {
         await reader.goto(app + "?view=settings");
         assert.deepEqual(await reader.locator(".dictionary-groups legend").allTextContents(),
-          ["From Latin","To Latin","From Greek","To Greek"]);
-        assert.equal(await reader.locator("input[data-dictionary]:checked").count(),12);
-        for (const id of ["elem","middle","cun","ubs","wiki"]) assert.ok(await dictionary(id).isChecked(),id);
-        for (const id of ["gaff","bailly"]) assert.equal(await dictionary(id).isChecked(),false,id);
+          ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]);
+        assert.equal(await reader.locator("input[data-dictionary]:checked").count(),16);
+        for (const id of ["elem","middle","cun","ubs","wiki","mw","ap90","ae","mwe"]) assert.ok(await dictionary(id).isChecked(),id);
+        for (const id of ["gaff","bailly","md"]) assert.equal(await dictionary(id).isChecked(),false,id);
         await search("la","motus");
-        for (const label of ["From Latin","To Latin","From Greek","To Greek"]) {
+        for (const label of ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]) {
           assert.equal(await reader.getByRole("radio",{name:label,exact:true}).count(),1);
         }
         assert.equal(await reader.locator(".article-body.elem").count(),2);
@@ -1202,7 +1301,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       assert.equal(new Set(grantLabels).size,2);
       await page.goto(app + "?lang=la&q=motus");
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),14);
+      assert.equal(await page.getByRole("checkbox").count(),19);
       await box("Lewis & Short").uncheck();
       await box("Lewis’s Elementary Latin Dictionary").uncheck();
       await box("Riddle & Arnold").uncheck();
@@ -1332,7 +1431,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       await expandAnalyses(page);await page.getByRole("button",{name:"Matches",exact:true}).click();
       await page.getByRole("listbox",{name:"Matches"}).getByRole("option").first().waitFor();
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),14);
+      assert.equal(await page.getByRole("checkbox").count(),19);
       assert.equal(requests.some(url => url.includes("release.json") || /^https?:/.test(url)),false);
       assert.deepEqual(errors,[]);
     });

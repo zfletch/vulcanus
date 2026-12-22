@@ -70,7 +70,8 @@
       const manifest = await res.json();
       if (manifest.schema !== 1 || manifest.release !== release) throw new Error("Reload to see the current download sizes.");
       const sum = rows => rows.reduce((n,row) => n+row[1],0);
-      return {shared:sum(manifest.shared),editions:Object.fromEntries(Object.entries(manifest.editions).map(([id,rows]) => [id,sum(rows)]))};
+      const unique = new Map([...manifest.shared,...Object.values(manifest.editions).flat()].map(row=>[row[2],row]));
+      return {all:sum([...unique.values()]),shared:sum(manifest.shared),editions:Object.fromEntries(Object.entries(manifest.editions).map(([id,rows]) => [id,sum(rows)]))};
     })().catch(error => { estimate = undefined; throw error; });
     return estimate;
   }
@@ -134,7 +135,7 @@
       const {section,names,directions,languageNames} = view;
       const focusId = section.contains(document.activeElement) ? document.activeElement.dataset.edition : null;
       const all = Object.keys(totals.editions);
-      const allSize = totals.shared + Object.values(totals.editions).reduce((n,v) => n+v,0);
+      const allSize = totals.all ?? totals.shared + Object.values(totals.editions).reduce((n,v) => n+v,0);
       const controls = section.querySelector(".offline-controls");
       const shared = element("span","Shared reader and morphology · "+size(totals.shared));
       const complete = all.every(id => state.ready.includes(id));

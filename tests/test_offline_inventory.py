@@ -17,13 +17,18 @@ class OfflineInventoryTests(unittest.TestCase):
     def test_each_edition_covers_its_index_and_every_referenced_block(self):
         editions = self.manifest["editions"]
         self.assertEqual(set(editions), {"ls", "elem", "gaff", "ra", "sh", "si", "lsj", "middle",
-                                        "aut", "cun", "ubs", "bailly", "wood", "wiki"})
+                                        "aut", "cun", "ubs", "bailly", "wood", "wiki",
+                                        "mw", "ap90", "md", "ae", "mwe"})
         for edition, rows in editions.items():
             with self.subTest(edition=edition):
                 index = ROOT / "app/data" / edition / "index.js"
                 catalog = offline_data.script_data(index)
                 blocks = catalog["blocks"] + catalog["search"]["files"]
                 expected = {index, *(index.parent / (name + ".js") for name in blocks)}
+                if edition in ("mw", "ap90", "md"):
+                    forms = ROOT / "app/data/heritage/forms.js"
+                    expected.add(forms)
+                    expected.update(forms.parent / (name + ".js") for name in offline_data.script_data(forms)["blocks"])
                 if edition == "aut":
                     expected.add(ROOT / offline_data.FACSIMILE)
                 self.assertEqual({ROOT / row[0] for row in rows}, expected)
@@ -46,10 +51,12 @@ class OfflineInventoryTests(unittest.TestCase):
         paths = {name for name, _, _ in shared}
         self.assertTrue({"index.html", "app/offline.js", "app/manifest.webmanifest", "offline-worker.js",
                          "app/data/morpheus/engine.js", "app/data/morpheus/stems.js",
-                         "sources/smith-hall/RIGHTS.md"} <= paths)
+                         "sources/smith-hall/RIGHTS.md", "app/sanskrit.js", "sources/heritage/LGPLLR.pdf",
+                         "sources/cologne/NOTICE.md", "sources/heritage/NOTICE.md"} <= paths)
+        self.assertFalse(any("/data/heritage/" in name for name in paths))
         self.assertTrue(all("app/data/models/" + n + ".js" in paths for n in offline_data.MODEL_NAMES))
         fonts = list((ROOT / "app/fonts").rglob("*.woff2"))
-        self.assertEqual(len(fonts), 6)
+        self.assertEqual(len(fonts), 7)
         for font in fonts:
             self.assertIn(font.relative_to(ROOT).as_posix(), paths)
             self.assertIn((font.parent / "OFL.txt").relative_to(ROOT).as_posix(), paths)

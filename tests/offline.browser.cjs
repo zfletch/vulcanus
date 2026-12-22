@@ -87,8 +87,8 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null,"Saving dictionaries is opt-in");
     assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())),false);
     assert.equal(await row("wiki").count(),1);
-    assert.equal(await page.locator("#offline-editions button").count(),15);
-    assert.equal(await page.getByRole("checkbox").count(),14);
+    assert.equal(await page.locator("#offline-editions button").count(),20);
+    assert.equal(await page.getByRole("checkbox").count(),19);
     assert.match(await page.locator(".offline-controls").innerText(),/MB/);
     control.fail = manifest.editions.wiki[4][0];
     await button("wiki","download").click();
@@ -220,7 +220,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.ok(await page.locator(".sources").isVisible());
     const fontLicenses = await page.locator("#font-licenses a").evaluateAll(links =>
       Promise.all(links.map(async link => (await (await fetch(link.href)).text()).includes("SIL OPEN FONT LICENSE"))));
-    assert.deepEqual(fontLicenses,[true,true]);
+    assert.deepEqual(fontLicenses,[true,true,true]);
     const localRights = await page.evaluate(async()=>{const r=await fetch("sources/smith-hall/RIGHTS.md");return [r.ok,(await r.text()).includes("CC0")];});
     assert.deepEqual(localRights,[true,true]);
     const license = await page.evaluate(async()=>{const r=await fetch("LICENSE");return r.ok && (await r.text()).includes("Copyright (c) 2026 Zachary Fletcher");});
@@ -304,13 +304,37 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await page.locator('.offline-controls button[data-edition="*"]').click();
     await page.waitForFunction(()=>{const p=document.querySelector(".offline-progress");return p&&!p.hidden&&p.value>0&&p.value<p.max;},null,{timeout:90000});
     if (engine === chromium) await capture("Vulcanus-offline-progress.png");
-    await page.waitForFunction(()=>document.querySelectorAll('.offline-edition button[data-action="remove"]').length===14 &&
+    await page.waitForFunction(()=>document.querySelectorAll('.offline-edition button[data-action="remove"]').length===19 &&
       document.querySelector(".offline-progress").hidden,null,{timeout:240000});
     assert.deepEqual(await saved(),Object.keys(manifest.editions).sort());
     const usage=await page.evaluate(async()=>{const {usage,quota}=await navigator.storage.estimate();return {usage,quota};});
     t.diagnostic(name+" browser storage after Download all "+JSON.stringify(usage));
     assert.equal(await page.locator('input[data-dictionary][value="bailly"]').isChecked(),false);
-    await launch(true); await lookup("grc","μῆνιν","lsj","μῆνις");
+    await launch(true);
+    assert.ok((await lookup("sa","वृक्षस्य")).fromServiceWorker());
+    assert.equal(await page.locator(".article").count(),0);
+    await page.locator(".form-choice").filter({hasText:"वृक्ष"}).first().tap();
+    await ready(page);
+    assert.equal(await page.locator(".article-body.mw").count(),1);
+    assert.equal(await page.locator(".article-body.md").count(),0);
+    await openRail();
+    await page.getByRole("button",{name:"Entries",exact:true}).tap();
+    assert.equal(await page.locator('#rail-scroll [aria-selected="true"]').textContent(),"वृक्ष");
+    await lookup("sa","kṛṣṇa","ap90");
+    await lookup("en-sa","river","ae");
+    assert.match(await page.locator(".article-body.mwe").innerText(),/नदी.*nadī/s);
+    await settings();
+    await page.locator('input[data-dictionary][value="md"]').check();
+    await lookup("sa","धर्म","md");
+    await settings();
+    await button("mw","remove").click();
+    await button("mw","remove").waitFor({state:"detached"});
+    await lookup("sa","गच्छति");
+    await page.locator(".form-choice").filter({hasText:"गम्"}).first().tap();
+    await ready(page);
+    assert.ok(await page.locator(".article-body.ap90").count());
+    assert.equal(await page.locator(".article-body.mw").count(),0);
+    await lookup("grc","μῆνιν","lsj","μῆνις");
     for (const query of ["δενέμωρ","δενέμωρ·","δενέμωρ·"]) {
       assert.ok((await lookup("grc",query,"lsj")).fromServiceWorker());
       assert.equal(await page.locator(".reading h1").textContent(),"δενέμωρ");
@@ -338,7 +362,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     await button("ubs","remove").waitFor({state:"detached"});
     await lookup("grc","λόγος","lsj"); assert.equal(await page.locator(".article-body.ubs").count(),0);
     await settings();
-    for (const id of Object.keys(manifest.editions).filter(id=>id!=="ubs")) {
+    for (const id of Object.keys(manifest.editions).filter(id=>id!=="ubs" && id!=="mw")) {
       await button(id,"remove").click();
       await button(id,"remove").waitFor({state:"detached"});
     }

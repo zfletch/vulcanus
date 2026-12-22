@@ -140,5 +140,41 @@
       "sha256": "07ead450b0ee486059155fcb1d670095e409f016f032f17301ba8da4d66ded69",
       "originalSha256": "3a953f67f26f32604e9bc687cec7bcd15e3c357bde378a8594977455dd742948"
     }
+  },
+  "cologne": {
+    "mwxml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/downloads/mwxml.zip",
+      "sha256": "9267bf8e110a86122e385020337454c879e48c5612ef32986c39de0346fa934d"
+    },
+    "mdxml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/MDScan/2020/downloads/mdxml.zip",
+      "sha256": "94d54936ce01969148e474367d9a7238b938ac78ce4c7304b3f4952ee55bac6f"
+    },
+    "ap90xml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/AP90Scan/2020/downloads/ap90xml.zip",
+      "sha256": "08b9756c009b4a638727c4767279034036463829d420a3bc56826ae84e4bf26f"
+    },
+    "aexml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/AEScan/2020/downloads/aexml.zip",
+      "sha256": "8400f1c79440602b1b9959961edbabf99c15c867a8faacead476bae367fa4dea"
+    },
+    "mwexml.zip": {
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/MWEScan/2020/downloads/mwexml.zip",
+      "sha256": "ccceff095407e6a58342e0e0c4ad1b93c40ded0089e69401cf1d2e3f26c94ae0"
+    }
+  },
+  "heritage": {
+    "SL_morph.xml.gz": {
+      "url": "https://sanskrit.inria.fr/DATA/XML/SL_morph.xml.gz",
+      "sha256": "e84dc1167d56d1b2980de26576f85286472fa9313e74142015e7745f7eb572e2"
+    },
+    "SL_morph_dtd.txt": {
+      "url": "https://sanskrit.inria.fr/DATA/XML/SL_morph_dtd.txt",
+      "sha256": "19f55621fa9c41af3d12e936c7824d23029e451840a9a0844d0f196adc7ee105"
+    },
+    "LGPLLR.pdf": {
+      "url": "https://sanskrit.inria.fr/DATA/XML/LGPLLR.pdf",
+      "sha256": "3e8bec0f1043a6382601342362c0e7d0fef86114510bf5806f7629ee04338996"
+    }
   }
 }

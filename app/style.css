@@ -46,12 +46,19 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Noto Serif Devanagari";
+  src: url("fonts/noto-serif-devanagari-bab9ee27/NotoSerifDevanagari.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF;
+}
 :root {
   color-scheme: light;
   --paper: #FAFAF8; --surface: #FFFFFF; --rail: #F1F1EE; --ink: #28272B;
   --muted: #5C5B60; --rule: #D7D6D2; --wine: #843C43; --selection: #F3E8E8; --button-ink: #FFFFFF;
-  --serif: "Tinos", serif;
-  --sans: "Arimo", sans-serif;
+  --serif: "Tinos", "Noto Serif Devanagari", serif;
+  --sans: "Arimo", "Noto Serif Devanagari", sans-serif;
   --mast: 4rem; --side-width: clamp(14.5rem,24.5vw,20rem);
   --gutter: clamp(1.5rem,3vw,3rem);
 }
@@ -94,6 +101,7 @@ a:hover { text-decoration: underline; }
 #workspace { display: grid; grid-template-columns: var(--side-width) minmax(0,1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "rail search" "rail reading" "rail version"; min-height: calc(100vh - var(--mast)); min-height: calc(100dvh - var(--mast)); }
 .build-version { grid-area: version; margin-top: auto; padding: .5rem var(--gutter) .75rem; color: var(--muted); text-align: right; font-size: .75rem; }
 .search-panel { grid-area: search; min-width: 0; width: 100%; max-width: 72rem; padding: .85rem var(--gutter) 0; }
+#search { container-type: inline-size; }
 .directions { display: flex; align-items: stretch; gap: clamp(.4rem,1.8vw,2rem); margin: 0 0 .75rem; padding: 0; min-width: 0; border: 0; border-bottom: 1px solid var(--rule); }
 .directions label { position: relative; display: flex; cursor: pointer; }
 .directions input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
@@ -160,6 +168,8 @@ summary { color: var(--muted); cursor: pointer; }
 .read-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; padding: 1rem 0 1.35rem; overflow-wrap: anywhere; }
 .read-title h1 { font: bold clamp(1.85rem,3vw,2.5rem)/1.22 var(--serif); }
 .read-title > span { color: var(--muted); }
+.read-title > span[lang="sa"] { font: 1.32rem/1.5 var(--serif); overflow-wrap: anywhere; }
+.article-body [lang="sa-Deva"] { line-height: 1.8; }
 .read-title small { margin-left: auto; color: var(--muted); font-size: .81rem; }
 .article { border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
 .article header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; padding-block: .35rem; }
@@ -272,6 +282,10 @@ body:not([data-page="lookup"]) #content { max-width: 60rem; margin-inline: auto;
   .article-body { font-size: 1.05rem; }
   .article-source { font-size: .73rem; }
   .dictionary-groups { grid-template-columns: 1fr; }
+}
+@container (max-width: 43rem) {
+  .directions { display: grid; grid-auto-flow: column; grid-template: repeat(2,auto) / repeat(2,minmax(0,1fr)) minmax(0,1.18fr); gap: 0 .15rem; }
+  .directions span { width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width:375px) {
   :root { --gutter: .75rem; }

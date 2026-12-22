@@ -1,6 +1,6 @@
 # Vulcanus
 
-Vulcanus is a collection of lexica and morphological parsers for Latin and ancient Greek bundled together with dictionaries from modern languages *to* Latin and ancient Greek. It is inspired by [Logeion](https://logeion.uchicago.edu/), [LSJ.gr](https://lsj.gr) and similar projects. The code is free and open source and the data sources are all available under terms that allow reuse. When/if more editions become available, they will be added. If there is an edition you think should be included, please create a GitHub Issue.
+Vulcanus is a collection of lexica and morphological parsers for Latin, ancient Greek and Sanskrit, with dictionaries for both directions. It is inspired by [Logeion](https://logeion.uchicago.edu/), [LSJ.gr](https://lsj.gr) and similar projects. The code is free and open source and the data sources are all available under terms that allow reuse. When/if more editions become available, they will be added. If there is an edition you think should be included, please create a GitHub Issue.
 
 ## Offline use
 
@@ -26,6 +26,18 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Gaffiot 2016 | Latin to French dictionary | [Digital Gaffiot JSON](https://github.com/Gaffiot/digital-gaffiot-json) | CC BY-NC-ND 4.0 |
 | Bailly 2020 | Ancient Greek to French dictionary | [Gérard Gréco’s StarDict edition](http://gerardgreco.free.fr/spip.php?article52) | CC BY-NC-ND 4.0 |
 | Morpheus | Ancient Greek morphological parser | [libmorpheus](https://github.com/defense-humanites/libmorpheus/tree/v0.6.0) and [Alpheios Greek stems](https://github.com/alpheios-project/morpheus/tree/4632415fe93c85e9fdca47a0c5a13f31385f0023/dist/stemlib/Greek) | AGPL-3.0-or-later, MPL-2.0, MIT (WASM); [stem data terms](sources/morpheus/NOTICE.md) |
+| Monier-Williams (1899) | Sanskrit to English dictionary | [Cologne MW](https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/downloads/mwxml.zip) | CC BY-NC-SA 3.0 |
+| Apte (1890) | Sanskrit to English dictionary | [Cologne AP90](https://www.sanskrit-lexicon.uni-koeln.de/scans/AP90Scan/2020/downloads/ap90xml.zip) | CC BY-NC-SA 3.0 |
+| Macdonell (1893) | Sanskrit to English dictionary | [Cologne MD](https://www.sanskrit-lexicon.uni-koeln.de/scans/MDScan/2020/downloads/mdxml.zip) | CC BY-NC-SA 3.0 |
+| Apte, The Student’s English-Sanskrit Dictionary | English to Sanskrit dictionary | [Cologne AE](https://www.sanskrit-lexicon.uni-koeln.de/scans/AEScan/2020/downloads/aexml.zip) | CC BY-NC-SA 3.0 |
+| Monier-Williams (1851) | English to Sanskrit dictionary | [Cologne MWE](https://www.sanskrit-lexicon.uni-koeln.de/scans/MWEScan/2020/downloads/mwexml.zip) | CC BY-NC-SA 3.0 |
+| Sanskrit Heritage | Classical Sanskrit morphology | [Gérard Huet](sources/heritage/NOTICE.md) | LGPLLR |
+
+## Sanskrit
+
+Search in Devanagari or IAST. For example, `कृष्ण` and `kṛṣṇa` open the same entries. Suggestions also help find spellings from unmarked input. Exact search distinguishes `bala` from `bāla`. Macdonell (1893) is available in Settings and starts disabled.
+
+[Cologne edition notes](sources/cologne/NOTICE.md) explain the headword and transcription rules. [Sanskrit Heritage](sources/heritage/NOTICE.md) analyzes individual forms independently of the dictionaries. Downloading any From Sanskrit dictionary includes the same form bank, stored once.
 
 ## Building
 

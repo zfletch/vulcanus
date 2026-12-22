@@ -2,6 +2,7 @@
   "use strict";
   const lookup = typeof module === "object" && module.exports ? require("./lookup") : globalThis.LexiconLookup;
   const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
+  const Sanskrit = typeof module === "object" && module.exports ? require("./sanskrit") : globalThis.VulcanusSanskrit;
   const lengths = word => (word.normalize("NFD").match(/[\u0304\u0306]/gu) || []).length;
   const entries = (catalogs,lang,word) => lookup.selection(catalogs,lang,word).entries;
 
@@ -30,12 +31,14 @@
     const locale = lang === "grc" ? "el" : lang === "la" ? "la" : "en";
     const base = new Intl.Collator(locale,{sensitivity:"base"}).compare;
     const variant = new Intl.Collator(locale,{sensitivity:"variant"}).compare;
-    const compare = (a,b) => base(a.key,b.key) || variant(a.word,b.word) ||
+    const compare = (a,b) => lang === "sa" ? (a.order < b.order ? -1 : a.order > b.order ? 1 : 0) :
+      base(a.key,b.key) || variant(a.word,b.word) ||
       (a.word < b.word ? -1 : a.word > b.word ? 1 : 0);
     const words = new Map();
     for (const catalog of catalogs) {
       for (const entry of catalog.byId.values()) collectHeadwords(words,catalog,entry,lang);
     }
+    if (lang === "sa") for (const row of words.values()) row.order = Sanskrit.sortKey(row.key);
     const rows = [...words.values()].sort(compare);
     return {rows,compare,catalogs,lang};
   }
@@ -46,6 +49,7 @@
     const selected = requestedId && catalogs.map(c=>c.byId.get(requestedId)).find(Boolean);
     const head = selected ? lookup.suggestionLabel(selected) : lookup.queryWord(lang,term);
     const target = {key:lookup.lookupKey(lang,head),word:lookup.navigationKey(lang,head)};
+    if (lang === "sa") target.order = Sanskrit.sortKey(target.key);
     let lo = 0, hi = rows.length;
     while (lo < hi) {
       const mid = Math.floor((lo + hi) / 2);
@@ -56,7 +60,7 @@
     return Math.min(lo,rows.length-1);
   }
 
-  function mount(viewport, panel, {rows,lang}, {start = -1, linkTo, label, selected, scrollTop, size = () => rows.length}) {
+  function mount(viewport, panel, {rows,lang}, {start = -1, linkTo, label, selected, scrollTop, query, size = () => rows.length}) {
     viewport.setAttribute("role","listbox");
     viewport.setAttribute("aria-label",label);
     const space = document.createElement("div");
@@ -81,7 +85,8 @@
       const fragment = document.createDocumentFragment();
       for (let i = from; i < to; i++) {
         const link = document.createElement("a");
-        const head = lookup.navigationHead(lang,rows[i].head);
+        const spelling = lookup.navigationHead(lang,rows[i].head);
+        const head = lang === "sa" ? Sanskrit.display(spelling,query) : spelling;
         link.href = linkTo(head);
         link.dataset.local = "";
         link.tabIndex = -1;

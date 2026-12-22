@@ -99,6 +99,8 @@ async function notify(message) {
   for (const client of windows) if (client.url.startsWith(scope)) client.postMessage({offline:true,...message});
 }
 
+const sanskritEditions = ["mw","ap90","md"];
+
 function validate(manifest, release) {
   if (manifest.schema !== 1 || manifest.release !== release || !releaseID.test(release))
     throw new Error("The new edition list is not available yet.");
@@ -108,6 +110,7 @@ function validate(manifest, release) {
     ...((manifest.lookupFormat === 2) ? ["ascii","quantity","citations"] : ["ascii","generator","macronizer","quantity","surface"])
       .map(x => "app/data/models/" + x + ".js")];
   if (manifest.lookupFormat === 2) required.push("app/text-search.js","app/orthography.js");
+  if (sanskritEditions.some(id=>manifest.editions[id])) required.push("app/sanskrit.js");
   if (required.some(path => !manifest.shared.some(row => row[0] === path))) throw new Error("Incomplete reader files.");
   for (const [path,size,hash] of rows.values()) {
     if (!new URL(path,scope).href.startsWith(scope) || !/^[a-zA-Z0-9._/-]+$/.test(path) || path.split("/").includes("..") ||
@@ -161,6 +164,16 @@ async function checkEdition(manifest, id) {
   if (manifest.lookupFormat === 2 && (!search?.filters?.length || !search.chunks?.length ||
       [...search.filters,...search.chunks.map(chunk=>chunk[1])].some(file=>!names.has(prefix+file+".js"))))
     throw new Error("The download is missing article text search files.");
+  if (sanskritEditions.includes(id)) {
+    const forms = rows.find(row => row[0] === "app/data/heritage/forms.js");
+    const data = forms && await read("assets",forms[2]);
+    const script = data && new TextDecoder().decode(data);
+    if (!script?.startsWith(marker)) throw new Error("Missing Sanskrit Heritage index.");
+    const bank = JSON.parse(script.slice(marker.length).replace(/;\s*$/,""));
+    if (!bank.blocks.length || bank.starts.length !== bank.blocks.length ||
+        bank.blocks.some(block=>!names.has("app/data/heritage/"+block+".js")))
+      throw new Error("The download is missing Sanskrit Heritage forms.");
+  }
 }
 
 function snapshotFor(saved, version) {
@@ -325,7 +338,8 @@ async function respond(event,url,path) {
   if (!row) return path.startsWith("app/data/") ? new Response(null,{status:404}) : fetch(event.request);
   // Only serve committed data. A verified file staged by an interrupted download is not a saved dictionary.
   const group = path === "sources/autenrieth/homericdictiona00aute.pdf" ? "aut" : /^app\/data\/([^/]+)\//.exec(path)?.[1];
-  const selected = !Object.hasOwn(snapshot.manifest.editions,group) || snapshot.selected.includes(group);
+  const selected = group === "heritage" ? snapshot.selected.some(id=>sanskritEditions.includes(id)) :
+    !Object.hasOwn(snapshot.manifest.editions,group) || snapshot.selected.includes(group);
   const stored = selected && await read("assets",row[2]);
   if (stored && stored.byteLength === row[1]) return serveBlob(new Blob([stored]),path,event.request.headers.get("Range"));
   if (path === virtualStems) return new Response(null,{status:404});

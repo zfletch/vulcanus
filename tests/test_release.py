@@ -1,4 +1,5 @@
 """Check the shipped reader data against the publisher files and exercise its HTTP handler."""
+from collections import Counter
 import functools
 import hashlib
 from contextlib import contextmanager
@@ -55,7 +56,8 @@ def articles(code):
 class ReleaseTests(unittest.TestCase):
     def test_added_dictionaries_have_complete_content_addressed_blocks(self):
         counts = {"bailly": 110646, "gaff": 72163, "middle": 36490, "elem": 17582,
-                  "cun": 9852, "ubs": 5507, "wiki": 1430}
+                  "cun": 9852, "ubs": 5507, "wiki": 1430,
+                  "mw": 204321, "ap90": 34882, "md": 20749, "ae": 11359, "mwe": 32378}
         for code, count in counts.items():
             with self.subTest(code=code):
                 index = asset(code + "/index")
@@ -70,6 +72,23 @@ class ReleaseTests(unittest.TestCase):
                     self.assertTrue(all(r["head"] and r["html"] for r in rows))
                     at += len(rows)
                 self.assertEqual(at, count)
+
+    def test_cologne_preserves_printed_page_references_and_source_ids(self):
+        index = asset("mw/index")
+        ordinal = index["refs"].index("id-100518")
+        block, offset = divmod(ordinal, index["size"])
+        entry = asset("mw/" + index["blocks"][block])[offset]
+        self.assertEqual((entry["head"], entry["originalId"]), ("dharma", "100518"))
+        self.assertEqual(" ".join(VisibleText.extract(entry["html"]).split()), "dharma See p. 510, col. 3.")
+        with ZipFile(ROOT / "sources/cologne/mwxml.zip") as archive:
+            xml = archive.read("xml/mw.xml")
+        references = re.findall(rb"<pcol>([^<]+)</pcol>", xml)
+        self.assertEqual(len(references), 1565)
+        found = Counter()
+        for row in articles("mw"):
+            if "col." in row["html"]:
+                found.update(re.findall(r"(?:p\. )?\d+, col\. \d+", VisibleText.extract(row["html"])))
+        self.assertFalse(Counter(ref.decode() for ref in references) - found)
 
     def test_cunliffe_printed_text_and_facsimiles(self):
         with ZipFile(ROOT / "sources/cunliffe/open-greek.zip") as package:
@@ -268,7 +287,9 @@ class ReleaseTests(unittest.TestCase):
             def log_message(self, *args):
                 pass
         handler = functools.partial(QuietHandler, directory=str(ROOT))
-        for path, status, phrase in [("/",200,b"Vulcanus"),("/?lang=la&q=malo",200,b"Latin lexicon"),
+        for path, status, phrase in [("/",200,b"Vulcanus"),("/?lang=la&q=malo",200,b"Latin and Sanskrit lexicon"),
+                                      ("/?lang=sa&q=gam",200,b"From Sanskrit"),
+                                      ("/app/data/heritage/forms.js",200,b"lexiconData"),
                                       ("/app/data/ls/index.js",200,b"lexiconData"),
                                       ("/scripts/morphology.js",200,b"LatinMorphology"),
                                       ("/sources/latmor/README",200,b"LatMor"),
