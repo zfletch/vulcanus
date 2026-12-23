@@ -205,7 +205,10 @@ summary { color: var(--muted); cursor: pointer; }
 :is(.silva, .wikt) ol, .silva ul { margin: .4rem 0; }
 :is(.silva, .wikt) ol > li { padding-left: .25rem; margin: .55rem 0; }
 :is(.silva, .wikt) ol > li::marker { color: var(--wine); }
-.wikt .etym { margin-block: .6rem; }
+.wikt details :is(p, ul) { margin-block: .3rem .6rem; }
+.wikt details ul { padding-inline-start: 1.1em; }
+.wikt details ul ul { margin-block: .1rem; }
+.wikt details li { overflow-wrap: anywhere; }
 .wikt summary { min-height: 44px; padding-block: .65rem; font: 600 .86rem/1.5 var(--sans); color: var(--wine); }
 .wikt .paradigm { overflow-x: auto; margin-block: .3rem .8rem; }
 .wikt table { width: 100%; border-collapse: collapse; overflow-wrap: normal; font-size: .95em; }

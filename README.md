@@ -38,7 +38,7 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 
 ## Latin Wiktionary
 
-Enable **Wiktionary** under **From Latin** in Settings. It starts disabled. Entries include available etymologies and expandable inflection tables. Purely inflectional entries are filtered out. LatMor still analyzes inflected words. The same edition is available under **Offline dictionaries**. See the [edition notes](sources/wiktionary/NOTICE.md) for the source snapshot, selection criteria and rebuild instructions.
+Enable **Wiktionary** under **From Latin** in Settings. It starts disabled. Definitions stay visible. Open the sections available for each entry to see pronunciation, etymology, declension or conjugation, and other details. Matches searches the heading and definitions. Purely inflectional entries are filtered out. LatMor still analyzes inflected words. The same edition is available under **Offline dictionaries**. See the [edition notes](sources/wiktionary/NOTICE.md) for the source snapshot, selection criteria and rebuild instructions.
 
 ## Sanskrit
 

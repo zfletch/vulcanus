@@ -3,6 +3,7 @@ from collections import Counter
 import csv
 import gzip
 import json
+import re
 from pathlib import Path
 import sys
 import unittest
@@ -28,13 +29,20 @@ class WiktionaryTests(unittest.TestCase):
                 cls.totals["trees"] += bool(item.get("tree"))
                 cls.totals["inflected"] += bool(item["tables"])
                 cls.totals["tables"] += sum(t.count("<table>") for t in item["tables"])
+                cls.totals["ipa"] += bool(item["ipa"])
+                cls.totals["alternatives"] += bool(item.get("alternatives"))
+                if item["tables"]:
+                    cls.totals[item["table_section"]] += 1
                 cls.kept.update(item["ids"])
                 if item["title"] in {"amo", "rosa", "memini", "loquor", "ego", "sum", "bonus", "properantia",
-                                     "coeliger", "radium", "abstractivus", "Memphis", "amare", "melior"}:
+                                     "coeliger", "radium", "abstractivus", "Memphis", "amare", "melior",
+                                     "canis", "Canis", "-ier", "Reconstruction:Latin/superanus"}:
                     cls.examples[item["title"], item["pos"]] = wiktionary.article(item)[1]
 
     def test_selection_and_table_coverage(self):
-        self.assertEqual(self.totals, dict(senses=87573, etymologies=48312, trees=15087, inflected=54682, tables=54770))
+        self.assertEqual(self.totals, dict(senses=87573, etymologies=48312, trees=15087, inflected=54682,
+                                           tables=54770, ipa=39910, alternatives=7602, Declension=48234,
+                                           Conjugation=6447, Inflection=1))
         with open(edition.SOURCE / "decisions.tsv", encoding="utf-8") as stream:
             decisions = list(csv.DictReader(stream, delimiter="\t"))
         self.assertEqual(Counter(row["action"] for row in decisions), dict(keep=141, omit=30))
@@ -64,11 +72,13 @@ class WiktionaryTests(unittest.TestCase):
             ("ego", "pron"): ["<th>genitive singular</th><td>meī</td>"],
         }.items():
             html = self.examples[key]["html"]
-            self.assertIn("<summary>Inflection</summary>", html)
+            label = "Conjugation" if key[1] == "verb" else "Declension"
+            self.assertIn(f"<summary>{label}</summary>", html)
             for feature in features:
                 self.assertIn(feature, html)
         visible = search_data.visible("wikt", self.examples["amo", "verb"])
-        self.assertIn("Proto-Italic", visible)
+        self.assertIn("Proto-Italic", self.examples["amo", "verb"]["html"])
+        self.assertNotIn("Proto-Italic", visible)
         self.assertNotIn("amābāmus", visible)
 
     def test_etymologies_and_explicit_source_corrections(self):
@@ -76,12 +86,56 @@ class WiktionaryTests(unittest.TestCase):
         self.assertIn("Inherited from Old Latin duonus", bonus)
         self.assertIn("Etymology tree", bonus)
         self.assertIn("*dewh₂- <sup>der.?</sup>", bonus)
-        self.assertIn("From abstractus + -īvus.", search_data.visible("wikt", self.examples["abstractivus", "adj"]))
+        adj = self.examples["abstractivus", "adj"]
+        self.assertIn("From abstractus + -īvus.", adj["html"])
+        self.assertNotIn("From abstractus + -īvus.", search_data.visible("wikt", adj))
         self.assertNotIn("plural of", self.examples["properantia", "noun"]["html"])
         self.assertIn("caeliger", self.examples["coeliger", "adj"]["html"])
         for example in self.examples.values():
             self.assertNotRegex(example["html"], r"\[\[|\{\{|<script|<iframe")
             self.assertTrue(example["url"].endswith("#Latin"))
+
+    def test_sections_follow_the_record_and_never_change_search_text(self):
+        dog = self.examples["canis", "noun"]
+        self.assertEqual(re.findall(r"<summary>(.*?)</summary>", dog["html"]), [
+            "Alternative forms", "Pronunciation", "Etymology", "Declension",
+            "Synonyms", "Derived terms", "Descendants"])
+        self.assertIn("Classical Latin [ˈka.nɪs]", dog["html"])
+        self.assertIn("modern Italianate Ecclesiastical [ˈkaː.nis]", dog["html"])
+        self.assertIn("6. canīcula", dog["html"])
+        self.assertIn("Sardinian<ul><li>Campidanese", dog["html"])
+        visible = search_data.visible("wikt", dog)
+        self.assertIn("a dog, a hound", visible)
+        for text in ["Alternative forms", "canēs", "Proto-Indo-European", "Classical Latin",
+                     "canīcula", "canārius", "Sardinian"]:
+            self.assertIn(text, dog["html"])
+            self.assertNotIn(text, visible)
+        self.assertEqual(re.findall(r"<summary>(.*?)</summary>", self.examples["Canis", "name"]["html"]),
+                         ["Pronunciation", "Declension"])
+        self.assertNotIn("<details", self.examples["-ier", "suffix"]["html"])
+        self.assertIn("<summary>Declension", self.examples["amo", "noun"]["html"])
+        self.assertIn("<summary>Inflection", self.examples["Reconstruction:Latin/superanus", "adj"]["html"])
+        for article in self.examples.values():
+            self.assertNotIn("<details open", article["html"])
+            self.assertEqual(article["html"].count("<details>"), article["html"].count("</details>"))
+            self.assertNotIn("</summary></details>", article["html"])
+
+    def test_section_sources_and_escaping(self):
+        source = {"forms": [{"form": "foo", "tags": ["alternative", "Old-Latin"]},
+                            {"form": "bar", "source": "conjugation", "tags": ["alternative"]}],
+                  "inflection_templates": [{"name": "la-ndecl"}],
+                  "synonyms": [{"word": "<script>", "_dis1": "0 100"}],
+                  "descendants": [{"lang": "Empty"}, {"lang": "A", "word": "<b>"}]}
+        record = edition.sections(source, [{}, {"synonyms": [{"word": "two"}]}], ["table"])
+        self.assertEqual(record["alternatives"], ["foo (Old Latin)"])
+        self.assertEqual(record["table_section"], "Declension")
+        self.assertEqual(record["relations"]["Synonyms"], [[0, ["<script>"]], [2, ["two"]]])
+        self.assertEqual(record["descendants"], [["A", "<b>", []]])
+        markup = "".join(wiktionary.sections(dict(record, tables=[], ipa=[("", "<img>")], etymology="")))
+        self.assertNotRegex(markup, r"<script>|<img>|<b>")
+        self.assertIn("&lt;script&gt;", markup)
+        self.assertEqual(wiktionary.term_list(["via negativa ([[New Latin]])"]), "via negativa (New Latin)")
+        self.assertEqual(edition.table_section({"forms": source["forms"]}), "Conjugation")
 
     def test_wiki_markup_does_not_become_active_content(self):
         table = tables.render('{| class="bad"\n|-\n! case\n| colspan="2" onclick="bad()" | '

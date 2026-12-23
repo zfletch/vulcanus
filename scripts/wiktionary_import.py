@@ -147,6 +147,78 @@ def display_head(d):
     return d["word"]
 
 
+# The named template produced the actual table. Wiktextract's surrounding
+# heading occasionally says "conjugation" for a noun or vice versa.
+TABLE_SECTIONS = {
+    "la-ndecl": "Declension", "la-adecl": "Declension", "la-decl-gerund": "Declension",
+    "la-vul-decl-3rd": "Declension", "la-conj": "Conjugation", "PItR-conj": "Conjugation",
+    "la-vul-conj-1st": "Conjugation", "la-vul-conj-3rd": "Conjugation",
+    "la-vul-conj-4th": "Conjugation", "la-vul-conj-4th-esco": "Conjugation",
+}
+
+RELATIONS = {
+    "synonyms": "Synonyms", "antonyms": "Antonyms", "hypernyms": "Hypernyms",
+    "hyponyms": "Hyponyms", "coordinate_terms": "Coordinate terms",
+    "holonyms": "Holonyms", "meronyms": "Meronyms", "abbreviations": "Abbreviations",
+    "derived": "Derived terms", "related": "Related terms", "proverbs": "Proverbs",
+}
+
+
+def table_section(record):
+    kinds = {TABLE_SECTIONS[t["name"]] for t in record.get("inflection_templates", [])}
+    if not kinds:
+        # Tables assembled from tagged cells have no template call.
+        kinds = {f["source"].capitalize() for f in record["forms"] if f.get("source")}
+    if len(kinds) != 1 or not kinds <= {"Conjugation", "Declension", "Inflection"}:
+        raise ValueError("Review table labels for " + record["word"])
+    return kinds.pop()
+
+
+def annotated_term(term):
+    # Keep the supplied spelling, qualifiers and gloss. _dis1 scores are
+    # not explicit sense links and must never assign a term to a definition.
+    word = term.get("form") or term.get("word", "")
+    notes = [tag.replace("-", " ") for tag in term.get("tags", []) if tag != "alternative"]
+    notes.extend(term.get("raw_tags", []))
+    for key in ("alt", "roman", "sense", "translation", "english", "extra"):
+        if term.get(key) and term[key] not in notes:
+            notes.append(term[key])
+    return word + (" (" + ", ".join(notes) + ")" if notes else "")
+
+
+def descendants(rows):
+    result = []
+    for row in rows:
+        children = descendants(row.get("descendants", []))
+        if row.get("word") or children:
+            result.append([row["lang"], annotated_term(row), children])
+    return result
+
+
+def sections(record, senses, paradigms):
+    result = {}
+    alternatives = [annotated_term(f) for f in record.get("forms", [])
+                    if "alternative" in f.get("tags", []) and not f.get("source")]
+    if alternatives:
+        result["alternatives"] = alternatives
+    if paradigms:
+        result["table_section"] = table_section(record)
+    groups = {}
+    for field, label in RELATIONS.items():
+        # Zero denotes an article-level list. Number other lists in the
+        # same order as the retained definitions, never the discarded senses.
+        for number, part in enumerate([record, *senses]):
+            if part.get(field):
+                terms = [annotated_term(term) for term in part[field]]
+                groups.setdefault(label, []).append([number, terms])
+    if groups:
+        result["relations"] = groups
+    tree = descendants(record.get("descendants", []))
+    if tree:
+        result["descendants"] = tree
+    return result
+
+
 def project(d, senses, expanded, stats):
     title = d.get('original_title', d['word'])
     headings = [h['expansion'] for h in d.get('head_templates', []) if h.get('expansion')]
@@ -165,7 +237,7 @@ def project(d, senses, expanded, stats):
     return dict(head=display_head(d), title=title, pos=pos, heading=headings, ipa=ipa,
                 etymology=etymology, links=d.get('etymology_links', []), number=d.get("etymology_number"),
                 glosses=[s.get('raw_glosses') or s['glosses'] for s in senses],
-                ids=[s['id'] for s in senses], tables=paradigms)
+                ids=[s['id'] for s in senses], tables=paradigms, **sections(d, senses, paradigms))
 
 
 def separate_tree(d, entry):

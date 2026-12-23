@@ -64,7 +64,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
     const lookup = page.locator("#nav-lookup");
     const box = label => page.getByRole("checkbox",{name:label,exact:true});
 
-    await t.test("Latin Wiktionary is opt-in and tables stay inside the article",async () => {
+    await t.test("Latin Wiktionary has independent closed sections and tables stay inside the article",async () => {
       for (const mobile of [true,false]) {
         const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
           {viewport:{width:1200,height:820},colorScheme:"light"});
@@ -89,13 +89,19 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.equal(await articles.count(),2);
           assert.deepEqual(await others(),original);
           const verb = articles.filter({hasText:"to love"});
+          const toggle=async summary=>mobile ? summary.tap() : summary.press("Enter");
+          assert.equal(await articles.locator("details[open]").count(),0);
+          assert.equal(await verb.locator(".etym").isVisible(),false);
+          assert.ok(await verb.locator("ol").isVisible());
+          await toggle(verb.getByText("Etymology",{exact:true}));
           assert.match(await verb.locator(".etym").innerText(),/Proto-Italic/);
           const source = reader.locator(".article:has(.wikt)").first();
           assert.equal(await source.locator(".source-link").getAttribute("href"),"https://en.wiktionary.org/wiki/amo#Latin");
           assert.match(await source.locator(".article-source").innerText(),/Wiktionary contributors · CC BY-SA 4.0/);
-          const summary = verb.locator("summary"), grid = verb.locator(".paradigm");
+          const summary = verb.getByText("Conjugation",{exact:true}), grid = verb.locator(".paradigm");
           assert.ok(!await grid.isVisible());
-          if (mobile) await summary.tap(); else await summary.press("Enter");
+          await toggle(summary);
+          assert.equal(await verb.locator("details[open]").count(),2);
           assert.match(await grid.innerText(),/amābāmus/);
           assert.equal(await grid.locator("caption").innerText(),"Conjugation of amō (first conjugation)");
           assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -106,6 +112,34 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.ok(await grid.isVisible());
           await summary.click();
           assert.ok(!await grid.isVisible());
+          await reader.goto(app+"?lang=la&q=canis");
+          await ready(reader);
+          const dog=articles.filter({hasText:"a dog, a hound"});
+          assert.equal(await articles.locator("details[open]").count(),0);
+          assert.deepEqual(await dog.locator("summary").allTextContents(),[
+            "Alternative forms","Pronunciation","Etymology","Declension","Synonyms","Derived terms","Descendants"]);
+          assert.deepEqual(await articles.filter({hasText:"a river in Arabia"}).locator("summary").allTextContents(),
+            ["Pronunciation","Declension"]);
+          for (const [label,sample] of [["Alternative forms","canēs"],["Pronunciation","[ˈka.nɪs]"],
+            ["Etymology","Proto-Indo-European"],["Declension","canibus"],["Synonyms","lātrātor"],
+            ["Derived terms","canārius"],["Descendants","Sardinian"]]) {
+            const control=dog.getByText(label,{exact:true});
+            assert.ok((await control.boundingBox()).height>=44);
+            await toggle(control);
+            assert.ok((await dog.innerText()).includes(sample),label);
+            assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            await toggle(control);
+            assert.equal(await dog.locator("details[open]").count(),0);
+          }
+          await reader.goto(app+"?lang=la&q=bonus");
+          await ready(reader);
+          const adjective=reader.locator(".article").filter({has:reader.locator("header .category",{hasText:"Adjective"})}).locator(".article-body.wikt");
+          assert.equal(await adjective.locator("details[open]").count(),0);
+          await toggle(adjective.getByText("Etymology",{exact:true}));
+          assert.match(await adjective.innerText(),/Etymology tree/);
+          assert.match(await adjective.innerText(),/Inherited from Old Latin duonus/);
+          assert.equal(await articles.locator("details[open]").count(),1);
+          assert.equal(await adjective.locator("details details").count(),0);
           await reader.goto(app+"?lang=la&q=amabamus");
           await ready(reader);
           assert.equal(await articles.count(),0);

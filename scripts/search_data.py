@@ -18,15 +18,16 @@ WITH_HEADING = {"ra","si","ubs","wiki","wood"}
 
 
 class VisibleText(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, omit_details=False):
         super().__init__(convert_charrefs=True)
+        self.omit_details = omit_details
         self.parts = []
         self.stack = [("", True, False)]
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         _, shown, closed = self.stack[-1]
-        hidden = (tag in {"script", "style", "template", "head", "noscript"} or "hidden" in attrs
+        hidden = ((self.omit_details and tag == "details") or tag in {"script", "style", "template", "head", "noscript"} or "hidden" in attrs
                   or attrs.get("aria-hidden") == "true" or "sr-only" in (attrs.get("class") or "").split()
                   or re.search(r"(?:display:\s*none|visibility:\s*hidden)", attrs.get("style") or "", re.I))
         shown = shown and not hidden and (not closed or tag == "summary")
@@ -52,7 +53,8 @@ class VisibleText(HTMLParser):
 def visible(source, article):
     if source == "ra":
         return article["head"] + " " + article["text"].replace("||"," ||")
-    parser = VisibleText()
+    # Wiktionary section labels are controls, not definition text.
+    parser = VisibleText(omit_details=source == "wikt")
     if source in WITH_HEADING:
         parser.parts.extend((article["head"], " "))
     parser.feed(article["html"])
