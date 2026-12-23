@@ -14,7 +14,6 @@
 
   function cologne(code, name, year, description, title, lang) {
     return {name, year, code, description, lang, license:"by-nc-sa/3.0",
-      readerName:year ? name+" ("+year+")" : name,
       credit:"Cologne Digital Sanskrit Dictionaries · University of Cologne",
       url:"https://www.sanskrit-lexicon.uni-koeln.de/scans/"+code+"Scan/2020/web/index.php",
       notice:title+" Digital edition © 2014 The Sanskrit Library and Thomas Malten. Vulcanus indexes the Cologne XML and transliterates the Sanskrit text.",
@@ -70,12 +69,17 @@
     sh:"https://github.com/zfletch/smith-hall-transcription",
     lsj:"https://github.com/helmadik/LSJLogeion", aut:"https://github.com/gregorycrane/Homerica/blob/d71ed43cc912d3e053cbb0dd6341f798ea058378/autenrieth.xml",
     wood:"https://github.com/jtauber/woodhouse"};
-  const settingsNames = {...names,lsj:"Liddell–Scott–Jones (LSJ)"};
   const definitionLanguages = new Intl.DisplayNames("en",{type:"language"});
+
+  function dictionaryName(id, {includeLanguage = false} = {}) {
+    const {year,lang} = newEditions[id] || {};
+    const name = id === "lsj" ? "Liddell–Scott–Jones ("+names[id]+")" : names[id];
+    const title = year ? name+" "+year : name;
+    return includeLanguage && lang ? title+" ("+definitionLanguages.of(lang)+")" : title;
+  }
+
   for (const [id, edition] of Object.entries(newEditions)) {
-    const title = edition.year ? edition.name+" "+edition.year : edition.name;
-    names[id] = edition.readerName || title;
-    settingsNames[id] = edition.lang ? title+" ("+definitionLanguages.of(edition.lang)+")" : title;
+    names[id] = edition.name;
     credits[id] = edition.credit;
     sources[id] = edition.url;
   }
@@ -196,11 +200,16 @@
     return card(entry,await articleData(entry,catalog),catalog,term);
   }
 
-  function smithHallLabel(body, catalog, term) {
+  function pageLabel(locator) {
+    if (locator == null || locator === "") return "";
+    // Drop XML number padding only. Keep the edition's printed column or supplement suffix.
+    return "p. " + esc(String(locator).replace(/^0+(?=\d)/,""));
+  }
+
+  function smithHallDivision(body, catalog, term) {
     const parent = body.parentId && catalog.byRef.get("sh:id-" + body.parentId);
-    const division = parent ? "Under " + headLink("en",term,parent.head,parent.ref) :
+    return parent ? "Under " + headLink("en",term,parent.head,parent.ref) :
       body.role === "subentry" ? "Subentry" : body.role === "proper_name" ? "Index of Proper Names" : "";
-    return [division,"p. " + esc(body.sourcePage)].filter(Boolean).join(" · ");
   }
 
   function displayHomonym(entry, catalog) {
@@ -219,15 +228,19 @@
 
   function editionNotices() {
     const fontLicenses = q("#font-licenses");
-    for (const info of Object.values(directions).flat().filter(id => newEditions[id])) {
-      const e = newEditions[info];
-      const references = ['<a href="' + esc(e.url) + '">Source edition</a>',editionLicense(info)];
+    for (const id of Object.values(directions).flat()) {
+      const e = newEditions[id];
+      if (!e) continue;
+      const references = ['<a href="' + esc(e.url) + '">Source edition</a>',editionLicense(id)];
       if (e.referenceURL) references.push('<a href="' + esc(e.referenceURL) + '">Editors’ reference edition</a>');
       if (e.perseus) references.push('<a href="https://www.perseus.tufts.edu/">Perseus Digital Library</a>');
       references.push('<a href="' + esc(e.notes) + '">' + esc(e.notesLabel || "Edition notes") + '</a>');
       fontLicenses.insertAdjacentHTML("beforebegin",'<article class="notice"><div><span class="source-code">' +
-        esc(e.code) + '</span></div><div><h2>' + esc(names[info]) + '</h2><p>' + esc(e.notice) +
+        esc(e.code) + '</span></div><div><h2 data-dictionary-name="' + id + '"></h2><p>' + esc(e.notice) +
         '</p><p class="references">' + references.join(" ") + '</p></div></article>');
+    }
+    for (const heading of content.querySelectorAll("[data-dictionary-name]")) {
+      heading.textContent = dictionaryName(heading.dataset.dictionaryName);
     }
   }
 
@@ -254,14 +267,16 @@
 
   function card(entry, body, catalog, term) {
     const source = entry.source;
+    const title = dictionaryName(source);
     const external = esc(body.url || sources[source]);
     const homonymLabel = entry.homonym ? '<span class="sr-only">Homonym </span>' + esc(entry.homonym) : "";
     const parent = entry.sense === undefined ? null : catalog.records[entry.ordinal];
-    const label = source === "ls" ? (parent ? "Under " + headLink("la",term,body.head,parent.ref) : homonymLabel)
-      : source === "sh" ? smithHallLabel(body,catalog,term)
+    const descriptor = parent ? "Under " + headLink("la",term,body.head,parent.ref)
+      : source === "sh" ? smithHallDivision(body,catalog,term)
       : source === "si" ? (body.sharedUrl ? "Silva 3.1 · Published index" : "Silva 3.1")
-      : body.division ? esc(body.division) : [homonymLabel, esc(body.section),
-        body.page ? "p. " + esc(body.page) : ""].filter(Boolean).join(" · ");
+      : body.division ? esc(body.division) : homonymLabel;
+    const label = [descriptor, esc(body.section), pageLabel(body.page ?? body.sourcePage ?? entry.page)]
+      .filter(Boolean).join(" · ");
     let bodyHTML = body.html;
     if (source === "ra") {
       // Walsh's printed delimiter remains visible in its original position.
@@ -302,13 +317,13 @@
     const recordId = source === "sh" ? ' · ' + esc(body.originalId) : "";
     const panel = "entry-content-" + esc(entry.id);
     const homonym = displayHomonym(entry,catalog);
-    const buttonName = esc([entry.head,homonym].filter(Boolean).join(" ") + ", " + names[source]);
+    const buttonName = esc([entry.head,homonym].filter(Boolean).join(" ") + ", " + title);
     return '<article class="article" id="article-' + esc(entry.id) + '"><header><h2><button type="button" class="entry-toggle" aria-label="' +
-      buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(names[source]) + '</button></h2>' +
+      buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(title) + '</button></h2>' +
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
       '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
       (source === "si" ? "silva" : source) + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
-      '</div><div class="article-source"><a href="' + creditURL + '">' + credits[source] + '</a> · ' +
+      '</div><div class="article-source"><a href="' + creditURL + '">' + esc(credits[source]) + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }
 
@@ -654,7 +669,7 @@
       legend.textContent = languageNames[lang];
       group.append(legend);
       for (const id of ids) {
-        const row = makeRow(id,settingsNames[id]);
+        const row = makeRow(id,dictionaryName(id,{includeLanguage:true}));
         if (!row) continue;
         row.dataset.id = id;
         row.classList.add("dictionary-row");

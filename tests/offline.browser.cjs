@@ -368,6 +368,9 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.ok((await lookup("sa","अग्नि","bop")).fromServiceWorker());
     assert.match(await page.locator(".article-body.bop").innerText(),/^agni.*deus ignis/);
     assert.equal(await page.locator(".article-body.mw span").first().textContent(),"agní");
+    const mw = page.locator(".article:has(.article-body.mw)").first();
+    assert.equal(await mw.locator(".entry-toggle").innerText(),"Monier-Williams 1899");
+    assert.ok((await mw.locator(".category").innerText()).endsWith("p. 5,1"));
     assert.equal(await page.locator(".article-body.gra").count(),3);
     await lookup("sa","kṛṣṇá","gra");
     assert.equal(await page.locator(".article-body.gra").count(),3);
@@ -394,6 +397,7 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     for (const query of ["δενέμωρ","δενέμωρ·","δενέμωρ·"]) {
       assert.ok((await lookup("grc",query,"lsj")).fromServiceWorker());
       assert.equal(await page.locator(".reading h1").textContent(),"δενέμωρ");
+      assert.equal(await page.locator(".article .category").innerText(),"p. 378");
       assert.deepEqual(await page.locator(".article").evaluateAll(nodes=>nodes.map(n=>n.id)),["article-lsj-24279"]);
     }
     await openRail();
