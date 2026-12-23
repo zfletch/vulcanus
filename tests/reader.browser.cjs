@@ -298,7 +298,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.match(await articles("gra").last().innerText(),/304,5/);
           assert.doesNotMatch(await articles("gra").first().innerText(),/[{}]/);
           assert.deepEqual(await reader.locator(".article:has(.article-body.gra) .category").allTextContents(),
-            ["p. 0008","Correction · p. 1741-a","Addition · p. 1749"]);
+            ["p. 8","Correction · p. 1741-a","Addition · p. 1749"]);
           assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
           await find("agní");
           assert.deepEqual(await ids(),both);
@@ -325,8 +325,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await find("agni");
           assert.deepEqual(await ids(),baseline);
           await reader.locator("#nav-sources").click();
-          for (const [name,code,title] of [["Bopp (1847)","BOP","Glossarium Sanscritum"],
-            ["Grassmann (1873)","GRA","Wörterbuch zum Rig-Veda"]]) {
+          for (const [name,code,title] of [["Bopp 1847","BOP","Glossarium Sanscritum"],
+            ["Grassmann 1873","GRA","Wörterbuch zum Rig-Veda"]]) {
             const notice=reader.locator(".notice").filter({has:reader.getByRole("heading",{name,exact:true})});
             assert.ok((await notice.innerText()).includes(title));
             assert.equal(await notice.getByText("Source edition").getAttribute("href"),
@@ -1559,6 +1559,74 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           }
           assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth <= innerWidth &&
             [...document.querySelectorAll(".settings label,.settings button:not([hidden])")].every(el=>el.getBoundingClientRect().height>=44)));
+        } finally { await reader.close(); }
+      }
+    });
+
+    await t.test("every dictionary shares its title across lists, Sources and lookup headers",async () => {
+      for (const mobile of [true,false]) {
+        const reader=await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1180,height:840},colorScheme:"light"});
+        try {
+          await reader.goto(host.url+"?view=settings");
+          const inputs=reader.locator("input[data-dictionary]");
+          const labels=await inputs.evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>[el.value,el.labels[0].textContent])));
+          for (const box of await inputs.all()) await box.check();
+          await reader.locator("#nav-sources").click();
+          const titles=await reader.locator(".notice h2[data-dictionary-name]").evaluateAll(nodes=>
+            Object.fromEntries(nodes.map(el=>[el.dataset.dictionaryName,el.textContent])));
+          const languages={gaff:"French",bailly:"French",gra:"German",bop:"Latin"};
+          for (const [id,label] of Object.entries(labels)) {
+            assert.ok(titles[id],id);
+            assert.doesNotMatch(titles[id],/\(\d{4}\)/);
+            assert.equal(label,titles[id]+(languages[id] ? " ("+languages[id]+")" : ""),id);
+          }
+          const seen=new Set();
+          const search=async(lang,q)=>{
+            await reader.goto(host.url+"?"+new URLSearchParams({lang,q}));
+            await ready(reader);
+            const rows=await reader.locator(".article").evaluateAll(articles=>articles.map(article=>{
+              const button=article.querySelector(".entry-toggle");
+              return [article.id.split("-")[1],button.textContent,button.getAttribute("aria-label")];
+            }));
+            for (const [id,title,label] of rows) {
+              assert.equal(title,titles[id],id);
+              assert.ok(label.endsWith(", "+title),label);
+              seen.add(id);
+            }
+            assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),q);
+          };
+          const citation=code=>reader.locator(".article:has(.article-body."+code+") header .category").first().innerText();
+          await search("la","amo");
+          for (const code of ["ls","elem","gaff"]) assert.doesNotMatch(await citation(code),/p\. /);
+          await search("en","grant");
+          assert.match(await citation("sh"),/p\. \d+$/);
+          await search("en","computer");
+          await search("grc","μῆνις");
+          for (const [code,number] of [["lsj",1128],["aut",191],["cun",269]]) {
+            assert.ok((await citation(code)).endsWith("p. "+number),code);
+          }
+          await search("grc","λόγος");
+          assert.doesNotMatch(await citation("lsj"),/p\. /,"the next printed page marker is missing");
+          await search("en-grc","fire");
+          await search("sa","agni");
+          for (const [code,locator] of [["mw","5,1"],["md","3-1"],["bop","2-b"],["gra","8"]]) {
+            assert.ok((await citation(code)).endsWith("p. "+locator),code);
+          }
+          const toggle=reader.locator(".article:has(.article-body.mw) .entry-toggle").first();
+          for (const expanded of ["false","true"]) {
+            if (mobile) await toggle.tap(); else await toggle.press("Enter");
+            assert.equal(await toggle.getAttribute("aria-expanded"),expanded);
+            assert.equal(await toggle.innerText(),"Monier-Williams 1899");
+            assert.ok((await citation("mw")).endsWith("p. 5,1"));
+          }
+          await search("sa","agniḥ");
+          assert.ok((await citation("ap90")).endsWith("p. 10-c"));
+          await search("en-sa","fire");
+          assert.ok((await citation("mwe")).endsWith("p. 271-b"));
+          await search("en-sa","ruffian");
+          assert.equal(await citation("ae"),"","empty Cologne pc");
+          assert.deepEqual(seen,new Set(Object.keys(labels)));
         } finally { await reader.close(); }
       }
     });

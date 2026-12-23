@@ -1,5 +1,6 @@
 """Build the Greek reader assets from the pinned editions and Morpheus binaries."""
 import base64
+from collections import Counter
 import gzip
 import hashlib
 import html
@@ -81,6 +82,34 @@ def lsj(directory):
             aliases = list(dict.fromkeys(x for x in (canonical, spelling) if x and x != label))
             yield [label, aliases, homonym], {"head": label, "html": xml_article(ent),
                                               "originalId": ent.get("orig_id"), "key": ent.attrib["key"]}
+
+
+def lsj_page_ranges(directory, count):
+    """Half-open article ranges for unambiguous printed LSJ pages."""
+    markers = []
+    ordinal = 0
+    for path in sorted(directory.glob("greatscott*.xml")):
+        for node in ET.parse(path).iter():
+            if node.tag == "pb" and node.get("n", "").isdecimal():
+                markers.append((ordinal, int(node.attrib["n"])))
+            elif node.tag == "div2" and "key" in node.attrib:
+                ordinal += 1
+    if ordinal != count:
+        raise ValueError("LSJ pagination and article counts disagree")
+
+    # A break starts a page. A missing break can put entries from two
+    # pages in one interval. Omit the whole interval and any repeated page.
+    occurrences = Counter(page for _, page in markers)
+    for i, (start, page) in enumerate(markers):
+        if occurrences[page] != 1:
+            continue
+        end = count
+        if i + 1 < len(markers):
+            end, following = markers[i + 1]
+            if following != page + 1:
+                continue
+        if start < end:
+            yield [start, end, page]
 
 
 def facsimile_pages(directory):
