@@ -12,6 +12,27 @@ function catalog(code) {
 }
 const ls = catalog("ls"), ra = catalog("ra"), sh = catalog("sh"), si = catalog("si");
 
+test("Latin Wiktionary keeps lexical homographs and excludes form-only records", () => {
+  const w = catalog("wikt");
+  assert.equal(w.lang,"la");
+  assert.equal(w.byRef.size,59821);
+  assert.deepEqual(exact(w,"AMO").map(r=>r.head),["amō","amō"]);
+  assert.deepEqual(exact(w,"malum").map(r=>r.head),["malum","malum","mālum"]);
+  assert.deepEqual(exact(w,"ciuis"),exact(w,"cīvis"));
+  assert.deepEqual(exact(w,"*fagina").map(r=>r.head),["*fāgīna"]);
+  assert.deepEqual(exact(w,"fagina").map(r=>r.head),["fāgīna"]);
+  assert.equal(exact(w,"amans").length,2);
+  for (const word of ["amamus","amābāmus","rosae","malis","fortior","cattorum"]) {
+    assert.deepEqual(exact(w,word),[]);
+    assert.ok(!suggestions([w],word).includes(word));
+  }
+  const all = selection([ls,w],"la","amo");
+  assert.deepEqual(all.entries,[...exact(ls,"amo"),...exact(w,"amo")]);
+  const ref = exact(w,"amo")[1].ref;
+  assert.deepEqual(selection([ls,w],"la","amo",null,ref).entries,[exact(w,"amo")[1]]);
+  assert.ok(selection([ls],"la","amo",null,ref).unavailable);
+});
+
 test("the new editions match printed variants, Greek accents, Latin homonyms and glossary aliases", () => {
   const elem = catalog("elem"), gaff = catalog("gaff"), bailly = catalog("bailly"), wiki = catalog("wiki");
   for (const source of [elem,gaff]) assert.deepEqual(exact(source,"motus").map(r=>r.homonym),["1","2"]);

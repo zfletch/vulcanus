@@ -201,10 +201,18 @@ summary { color: var(--muted); cursor: pointer; }
 .article-body .quote { font-style: italic; }
 .article-body .orth { font-weight: 600; }
 .article-body .ra-sense + .ra-sense { margin-top: .6rem; }
-.silva ol { padding-left: 1.5rem; }
-.silva ol, .silva ul { margin: .4rem 0; }
-.silva ol > li { padding-left: .25rem; margin: .55rem 0; }
-.silva ol > li::marker { color: var(--wine); }
+:is(.silva, .wikt) ol { padding-left: 1.5rem; }
+:is(.silva, .wikt) ol, .silva ul { margin: .4rem 0; }
+:is(.silva, .wikt) ol > li { padding-left: .25rem; margin: .55rem 0; }
+:is(.silva, .wikt) ol > li::marker { color: var(--wine); }
+.wikt .etym { margin-block: .6rem; }
+.wikt summary { min-height: 44px; padding-block: .65rem; font: 600 .86rem/1.5 var(--sans); color: var(--wine); }
+.wikt .paradigm { overflow-x: auto; margin-block: .3rem .8rem; }
+.wikt table { width: 100%; border-collapse: collapse; overflow-wrap: normal; font-size: .95em; }
+.wikt caption { text-align: left; padding-bottom: .45rem; }
+.wikt :is(th, td) { padding: .28rem .48rem; border: 1px solid var(--rule); text-align: center; }
+.wikt th { font: 500 .81rem/1.45 var(--sans); background: var(--rail); }
+.wikt .table-notes { font-size: .92em; }
 .silva blockquote { margin: .2rem 0; }
 .silva .silva-citations-label, .silva [data-toggle="collapse"], .silva a[role="button"], .silva .sense-header a { display: none; }
 .silva .silva-citations, .silva .sense-citations { font-size: .94em; list-style: none; padding: 0; }

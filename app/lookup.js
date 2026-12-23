@@ -4,7 +4,7 @@
   const Greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
   const Sanskrit = typeof module === "object" && module.exports ? require("./sanskrit") : globalThis.VulcanusSanskrit;
   const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly"].includes(id);
-  const latinEdition = id => ["ls","elem","gaff"].includes(id);
+  const latinEdition = id => ["ls","elem","gaff","wikt"].includes(id);
   const language = id => {
     if (Sanskrit.fromDictionaries.includes(id)) return "sa";
     if (Sanskrit.toDictionaries.includes(id)) return "en-sa";

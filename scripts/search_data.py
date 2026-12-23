@@ -1,5 +1,7 @@
 """Project the visible, published article body for the substring search index."""
+import base64
 from collections import Counter
+import gzip
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -59,7 +61,8 @@ def visible(source, article):
 
 
 def asset(path):
-    return json.loads(path.read_text().removeprefix("document.currentScript.lexiconData=").removesuffix(";\n"))
+    payload = json.loads(path.read_text().removeprefix("document.currentScript.lexiconData=").removesuffix(";\n"))
+    return json.loads(gzip.decompress(base64.b64decode(payload))) if isinstance(payload, str) else payload
 
 
 def fingerprint(value):

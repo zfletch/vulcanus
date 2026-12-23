@@ -64,6 +64,65 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
     const lookup = page.locator("#nav-lookup");
     const box = label => page.getByRole("checkbox",{name:label,exact:true});
 
+    await t.test("Latin Wiktionary is opt-in and tables stay inside the article",async () => {
+      for (const mobile of [true,false]) {
+        const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const files = [];
+        reader.on("request",req=>{ if (req.url().includes("/data/wikt/")) files.push(req.url()); });
+        const articles = reader.locator(".article-body.wikt");
+        const box = reader.getByRole("checkbox",{name:"Wiktionary",exact:true});
+        const configure = async on => {
+          await reader.locator("#nav-settings").click();
+          assert.equal(await box.isChecked(),!on);
+          if (mobile) await box.tap(); else await box.press("Space");
+          await reader.locator("#nav-lookup").click();
+          await ready(reader);
+        };
+        try {
+          await reader.goto(app+"?lang=la&q=amo");
+          await ready(reader);
+          assert.deepEqual(files,[]);
+          const others = () => reader.locator(".article:not(:has(.wikt))").evaluateAll(rows=>rows.map(r=>r.id));
+          const original = await others();
+          await configure(true);
+          assert.equal(await articles.count(),2);
+          assert.deepEqual(await others(),original);
+          const verb = articles.filter({hasText:"to love"});
+          assert.match(await verb.locator(".etym").innerText(),/Proto-Italic/);
+          const source = reader.locator(".article:has(.wikt)").first();
+          assert.equal(await source.locator(".source-link").getAttribute("href"),"https://en.wiktionary.org/wiki/amo#Latin");
+          assert.match(await source.locator(".article-source").innerText(),/Wiktionary contributors · CC BY-SA 4.0/);
+          const summary = verb.locator("summary"), grid = verb.locator(".paradigm");
+          assert.ok(!await grid.isVisible());
+          if (mobile) await summary.tap(); else await summary.press("Enter");
+          assert.match(await grid.innerText(),/amābāmus/);
+          assert.equal(await grid.locator("caption").innerText(),"Conjugation of amō (first conjugation)");
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          if (mobile) assert.ok(await grid.evaluate(el=>{el.scrollLeft=200;return el.scrollLeft>0;}));
+          await source.locator(".entry-toggle").click();
+          assert.ok(!await grid.isVisible());
+          await source.locator(".entry-toggle").click();
+          assert.ok(await grid.isVisible());
+          await summary.click();
+          assert.ok(!await grid.isVisible());
+          await reader.goto(app+"?lang=la&q=amabamus");
+          await ready(reader);
+          assert.equal(await articles.count(),0);
+          await expandAnalyses(reader);
+          await reader.locator(".form-choice").first().click();
+          await ready(reader);
+          assert.equal(await articles.count(),2);
+          await reader.reload();
+          await ready(reader);
+          assert.match(await verb.innerText(),/amō/);
+          await configure(false);
+          assert.equal(await articles.count(),0);
+          assert.deepEqual(await others(),original);
+        } finally { await reader.close(); }
+      }
+    });
+
     await t.test("Sanskrit directions, scripts, morphology and saved dictionary choices",async () => {
       for (const mobile of [true,false]) {
         const fresh = await browser.newContext(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
@@ -380,7 +439,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.reload();
         await reader.getByRole("heading",{name:"About Vulcanus"}).waitFor();
         await reader.getByRole("link",{name:"Settings",exact:true}).click();
-        assert.equal(await reader.getByRole("checkbox").count(),21);
+        assert.equal(await reader.getByRole("checkbox").count(),22);
         await reader.locator("#nav-lookup").click();
         await ready(reader);
         assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
@@ -1274,7 +1333,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]);
         assert.equal(await reader.locator("input[data-dictionary]:checked").count(),16);
         for (const id of ["elem","middle","cun","ubs","wiki","mw","ap90","ae","mwe"]) assert.ok(await dictionary(id).isChecked(),id);
-        for (const id of ["gaff","bailly","md","bop","gra"]) assert.equal(await dictionary(id).isChecked(),false,id);
+        for (const id of ["gaff","wikt","bailly","md","bop","gra"]) assert.equal(await dictionary(id).isChecked(),false,id);
         await search("la","motus");
         for (const label of ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]) {
           assert.equal(await reader.getByRole("radio",{name:label,exact:true}).count(),1);
@@ -1293,7 +1352,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.match(await reader.locator(".article-body.wiki").innerText(),/Ὑπολογιστικὴ μηχανή/);
         await search("en-grc","integration");
         assert.match(await reader.getByText("Atticist Greek",{exact:true}).evaluate(dt => dt.nextElementSibling.textContent),/Ὁλοκλήρωσις/);
-        assert.ok(!paths.some(p => /\/(bailly|gaff)\//.test(p)),"opt-in indexes should load only after enabling them");
+        assert.ok(!paths.some(p => /\/(bailly|gaff|wikt)\//.test(p)),"opt-in indexes should load only after enabling them");
 
         await reader.goto(app + "?view=settings");
         await dictionary("ls").uncheck();
@@ -1540,9 +1599,9 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.deepEqual(lists[0],lists[1]);
           assert.equal(new Set(lists[0].map(group=>group.x)).size,mobile ? 1 : 2);
           const labels = Object.fromEntries(lists[0].flatMap(group=>group.rows));
-          assert.equal(Object.keys(labels).length,21);
+          assert.equal(Object.keys(labels).length,22);
           for (const [id,name] of Object.entries({
-            gaff:"Gaffiot 2016 (French)",bailly:"Bailly 2020 (French)",lsj:"Liddell–Scott–Jones (LSJ)",
+            gaff:"Gaffiot 2016 (French)",wikt:"Wiktionary",bailly:"Bailly 2020 (French)",lsj:"Liddell–Scott–Jones (LSJ)",
             mw:"Monier-Williams 1899",ap90:"Apte 1890",md:"Macdonell 1893",mwe:"Monier-Williams 1851",
             bop:"Bopp 1847 (Latin)",gra:"Grassmann 1873 (German)"
           })) assert.equal(labels[id],name);
@@ -1550,7 +1609,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
             assert.equal(await reader.getByRole("checkbox",{name,exact:true}).getAttribute("value"),id);
             assert.equal(await reader.getByRole("button",{name:"Download "+name,exact:true}).getAttribute("data-edition"),id);
           }
-          for (const id of ["gaff","bailly","bop","gra"]) {
+          for (const id of ["gaff","wikt","bailly","bop","gra"]) {
             const box = reader.getByRole("checkbox",{name:labels[id],exact:true});
             assert.equal(await box.isChecked(),false);
             if (mobile) await box.tap(); else await box.press("Space");
@@ -1579,7 +1638,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       assert.equal(new Set(grantLabels).size,2);
       await page.goto(app + "?lang=la&q=motus");
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),21);
+      assert.equal(await page.getByRole("checkbox").count(),22);
       await box("Lewis & Short").uncheck();
       await box("Lewis’s Elementary Latin Dictionary").uncheck();
       await box("Riddle & Arnold").uncheck();
@@ -1709,7 +1768,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       await expandAnalyses(page);await page.getByRole("button",{name:"Matches",exact:true}).click();
       await page.getByRole("listbox",{name:"Matches"}).getByRole("option").first().waitFor();
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),21);
+      assert.equal(await page.getByRole("checkbox").count(),22);
       assert.equal(requests.some(url => url.includes("release.json") || /^https?:/.test(url)),false);
       assert.deepEqual(errors,[]);
     });

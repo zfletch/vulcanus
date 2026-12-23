@@ -1,4 +1,9 @@
 {
+  "wiktionary": {
+    "latin-20261001.jsonl.gz": {
+      "sha256": "2eac2b2847881982310fe407bd0572327eabab5047262b56e02fc957022f8725"
+    }
+  },
   "smith-hall": {
     "Smith-Hall-1871.zip": {
       "url": "https://raw.githubusercontent.com/zfletch/smith-hall-transcription/e4e6bda964ff77bdb4b3fbe687fff41f7c630843/edition/Smith-Hall-1871.zip",

@@ -23,6 +23,7 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Cunliffe | Homeric Greek to English dictionary | [Open Greek](https://github.com/open-greek/lexicon-cunliffe) | CC BY-SA 4.0 |
 | UBS Dictionary | New Testament Greek to English dictionary | [United Bible Societies](https://github.com/ubsicap/ubs-open-license#ubs-dictionary-of-the-greek-new-testament) | CC BY-SA 4.0 |
 | Ancient Greek Wikimedia glossary | English to Ancient Greek glossary | [Wikimedia Incubator](https://incubator.wikimedia.org/w/index.php?oldid=6719350) | CC BY-SA 4.0 |
+| Wiktionary | Latin to English dictionary | [English Wiktionary via Kaikki.org](sources/wiktionary/NOTICE.md) | CC BY-SA 4.0 |
 | Gaffiot 2016 | Latin to French dictionary | [Digital Gaffiot JSON](https://github.com/Gaffiot/digital-gaffiot-json) | CC BY-NC-ND 4.0 |
 | Bailly 2020 | Ancient Greek to French dictionary | [Gérard Gréco’s StarDict edition](http://gerardgreco.free.fr/spip.php?article52) | CC BY-NC-ND 4.0 |
 | Morpheus | Ancient Greek morphological parser | [libmorpheus](https://github.com/defense-humanites/libmorpheus/tree/v0.6.0) and [Alpheios Greek stems](https://github.com/alpheios-project/morpheus/tree/4632415fe93c85e9fdca47a0c5a13f31385f0023/dist/stemlib/Greek) | AGPL-3.0-or-later, MPL-2.0, MIT (WASM); [stem data terms](sources/morpheus/NOTICE.md) |
@@ -34,6 +35,10 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Apte, The Student’s English-Sanskrit Dictionary | English to Sanskrit dictionary | [Cologne AE](https://www.sanskrit-lexicon.uni-koeln.de/scans/AEScan/2020/downloads/aexml.zip) | CC BY-NC-SA 3.0 |
 | Monier-Williams (1851) | English to Sanskrit dictionary | [Cologne MWE](https://www.sanskrit-lexicon.uni-koeln.de/scans/MWEScan/2020/downloads/mwexml.zip) | CC BY-NC-SA 3.0 |
 | Sanskrit Heritage | Classical Sanskrit morphology | [Gérard Huet](sources/heritage/NOTICE.md) | LGPLLR |
+
+## Latin Wiktionary
+
+Enable **Wiktionary** under **From Latin** in Settings. It starts disabled. Entries include available etymologies and expandable inflection tables. Purely inflectional entries are filtered out. LatMor still analyzes inflected words. The same edition is available under **Offline dictionaries**. See the [edition notes](sources/wiktionary/NOTICE.md) for the source snapshot, selection criteria and rebuild instructions.
 
 ## Sanskrit
 
