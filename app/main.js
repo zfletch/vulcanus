@@ -301,6 +301,7 @@
     }
     if (catalog.lang === "sa" || catalog.lang === "en-sa") bodyHTML = sanskritPassages(bodyHTML);
     const isWiktionary = newEditions[source]?.wiktionary;
+    const familyClass = isWiktionary && source !== "wikt" ? "wikt " : "";
     const embeddedHead = isWiktionary || catalog.lang === "sa" || catalog.lang === "en-sa" ||
       ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source);
     const heading = embeddedHead ? "" : '<h3>' + esc(body.head) + '</h3>';
@@ -319,8 +320,8 @@
     return '<article class="article" id="article-' + esc(entry.id) + '"><header><h2><button type="button" class="entry-toggle" aria-label="' +
       buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(names[source]) + '</button></h2>' +
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
-      '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
-      (source === "si" ? "silva" : source) + (isWiktionary && source !== "wikt" ? " wikt" : "") + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
+      '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' + familyClass +
+      (source === "si" ? "silva" : source) + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
       '</div><div class="article-source"><a href="' + creditURL + '">' + credits[source] + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }
