@@ -135,7 +135,6 @@
   const tags = {pres:"present",imperf:"imperfect",perf:"perfect",pqperf:"pluperfect",future:"future",futureI:"future",futureII:"future perfect",ind:"indicative",subj:"subjunctive",imp:"imperative",inf:"infinitive",part:"participle",gerund:"gerund",gerundivum:"gerundive",supinI:"first supine",supinII:"second supine",active:"active",passive:"passive",deponens:"deponent",sg:"singular",pl:"plural",masc:"masculine",fem:"feminine",neut:"neuter",nom:"nominative",gen:"genitive",dat:"dative",acc:"accusative",abl:"ablative",voc:"vocative",loc:"locative",1:"1st person",2:"2nd person",3:"3rd person",positive:"positive",comparative:"comparative",superlative:"superlative",card:"cardinal",ord:"ordinal",dist:"distributive",mult:"multiplicative",dig:"digits",dem:"demonstrative",indef:"indefinite",pers:"personal",poss:"possessive",quest:"interrogative",refl:"reflexive",rel:"relative",adj:"adjectival",alt:"alternate form",CAP:"capitalized",Cap:"capitalized",UC:"uppercase",i2j:"j spelling"};
   const number = n => new Intl.NumberFormat("en").format(n);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
-  const cleanLabel = (entry, homonym = entry.homonym) => esc(entry.head) + (homonym ? ' <small>' + esc(homonym) + '</small>' : "");
   const href = (lang, query, entry) => "?" + new URLSearchParams(Object.assign({lang, q:query}, entry ? {entry} : {})).toString();
   const link = (lang, term, label = esc(term), id) => '<a data-local href="' + esc(href(lang,term,id)) + '">' + label + '</a>';
 
@@ -258,10 +257,14 @@
 
   // Only structured source spans change scripts. Where Wiktionary supplies
   // both scripts, keep its exact pair, including the printed pitch accents.
-  function sanskritPassages(html) {
-    if (sanskritScript === "iast" || !html.includes('lang="sa"')) return html;
+  function sanskritPassages(html, head) {
+    if (!html.includes('lang="sa"') || (sanskritScript === "iast" && !html.includes("data-deva="))) return {html,head};
     const template = document.createElement("template");
     template.innerHTML = html;
+    // Use the same marked lemma for the expanded article and its disclosure.
+    // An unpaired title stays in the original script.
+    const lemma = template.content.querySelector(".lemma > span[data-deva]")?.parentElement;
+    if (sanskritScript === "iast") return {html,head:lemma?.textContent ?? head};
     for (const span of template.content.querySelectorAll('span[lang="sa"]')) {
       if (span.childElementCount) continue;
       const deva = span.dataset.deva || VulcanusSanskrit.articleDevanagari(span.textContent);
@@ -274,7 +277,7 @@
         span.after(")");
       } else span.replaceWith(rendered);
     }
-    return template.innerHTML;
+    return {html:template.innerHTML,head:lemma?.textContent ?? head};
   }
 
   // Group the rendered tables after script selection. This keeps the
@@ -308,8 +311,8 @@
             }
           } else title.remove();
           if (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i])) summary.append(" (" + (i+1) + ")");
-          grid.querySelector("table").setAttribute("aria-labelledby",summary.id);
         } else summary.textContent = "Table " + (i+1);
+        grid.querySelector("table").setAttribute("aria-labelledby",summary.id);
         grid.before(details);
         details.append(summary,grid);
         while (details.nextElementSibling?.matches(".table-notes")) details.append(details.nextElementSibling);
@@ -321,13 +324,14 @@
     const source = entry.source;
     const title = dictionaryName(source);
     const external = esc(body.url || sources[source]);
-    const homonymLabel = entry.homonym ? '<span class="sr-only">Homonym </span>' + esc(entry.homonym) : "";
     const parent = entry.sense === undefined ? null : catalog.records[entry.ordinal];
     const descriptor = parent ? "Under " + headLink("la",term,body.head,parent.ref)
       : source === "sh" ? smithHallDivision(body,catalog,term)
       : source === "si" ? (body.sharedUrl ? "Silva 3.1 · Published index" : "Silva 3.1")
-      : body.division ? esc(body.division) : homonymLabel;
-    const label = [descriptor, esc(body.section), pageLabel(body.page ?? body.sourcePage ?? entry.page)]
+      : esc(body.division);
+    const showHomonym = !descriptor && entry.homonym;
+    const category = showHomonym ? '<span class="sr-only">Homonym </span>' + esc(entry.homonym) : descriptor;
+    const label = [category, esc(body.section), pageLabel(body.page ?? body.sourcePage ?? entry.page)]
       .filter(Boolean).join(" · ");
     let bodyHTML = body.html;
     if (source === "ra") {
@@ -354,7 +358,10 @@
       }
       bodyHTML = template.innerHTML;
     }
-    if (catalog.lang === "sa" || catalog.lang === "en-sa") bodyHTML = sanskritPassages(bodyHTML);
+    let head = entry.head;
+    if (catalog.lang === "sa" || catalog.lang === "en-sa") {
+      ({html:bodyHTML,head} = sanskritPassages(bodyHTML,head));
+    }
     const isWiktionary = newEditions[source]?.wiktionary;
     const familyClass = isWiktionary && source !== "wikt" ? "wikt " : "";
     const embeddedHead = isWiktionary || catalog.lang === "sa" || catalog.lang === "en-sa" ||
@@ -371,10 +378,14 @@
     const recordId = source === "sh" ? ' · ' + esc(body.originalId) : "";
     const panel = "entry-content-" + esc(entry.id);
     const homonym = displayHomonym(entry,catalog);
-    const buttonName = esc([entry.head,homonym].filter(Boolean).join(" ") + ", " + title);
+    // The category remains visible when collapsed. Only add a number here
+    // when that category doesn't already show it.
+    const identifier = esc(head) + (homonym && !showHomonym ? ' <small>' + esc(homonym) + '</small>' : "");
+    const name = [head,homonym].filter(Boolean).join(" ");
+    const buttonName = esc([name,body.section,title].filter(Boolean).join(", "));
     return '<article class="article" id="article-' + esc(entry.id) + '"><header><h2><button type="button" class="entry-toggle" aria-label="' +
       buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(title) + '</button></h2>' +
-      '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
+      '<span class="entry-identifier">' + identifier + '</span><span class="category">' + label +
       '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' + familyClass +
       (source === "si" ? "silva" : source) + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
       '</div><div class="article-source"><a href="' + creditURL + '">' + esc(credits[source]) + '</a> · ' +

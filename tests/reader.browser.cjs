@@ -115,6 +115,12 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.goto(app+"?lang=la&q=canis");
           await ready(reader);
           const dog=articles.filter({hasText:"a dog, a hound"});
+          const dogCard=reader.locator(".article").filter({has:dog});
+          const dogToggle=dogCard.getByRole("button",{name:"canis 1, Noun, Wiktionary",exact:true});
+          await toggle(dogToggle);
+          assert.equal(await dogCard.locator(".entry-identifier").innerText(),"canis");
+          assert.equal(await dogCard.locator(".category").textContent(),"Homonym 1 · Noun");
+          await toggle(dogToggle);
           assert.equal(await articles.locator("details[open]").count(),0);
           assert.deepEqual(await dog.locator("summary").allTextContents(),[
             "Alternative forms","Pronunciation","Etymology","Declension","Synonyms","Derived terms","Descendants"]);
@@ -184,6 +190,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await reader.locator("#nav-settings").click();
           for (const id of ["wikt","wiktgrc","wiktsa"]) assert.equal(await box(id).isChecked(),false);
           await click(box("wiktgrc"));
+          await find("grc","·");
+          assert.match(await article("wiktgrc").innerText(),/The high point/);
           await find("grc","lo/gos");
           const greek=article("wiktgrc");
           assert.equal(await greek.locator("details[open]").count(),0);
@@ -245,6 +253,13 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
             await reader.getByRole("radio",{name:script,exact:true}).click();
             await find("sa",script==="Both" ? "अग्नि" : "agni");
             assert.equal(await sanskrit.count(),2);
+            assert.equal(await fire.locator(".lemma").innerText(),expected);
+            const fireCard=reader.locator(".article").filter({has:fire});
+            const fireToggle=fireCard.getByRole("button",{name:expected+", Noun, Wiktionary",exact:true});
+            await click(fireToggle);
+            assert.equal(await fireCard.locator(".entry-identifier").innerText(),expected);
+            assert.ok(await fits());
+            await click(fireToggle);
             assert.equal(await fire.locator(".lemma").innerText(),expected);
             assert.equal(await sanskrit.locator("details[open]").count(),0);
             await click(fire.getByText("Declension",{exact:true}));

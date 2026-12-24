@@ -18,6 +18,11 @@ test("Wiktionary indexes only lexical Greek and Sanskrit records using each dire
   assert.equal(sanskrit.lang,"sa");
   assert.equal(greek.byRef.size,22701);
   assert.equal(sanskrit.byRef.size,13025);
+  // The ano teleia itself is a Wiktionary article, not an empty heading.
+  for (const symbol of ["·","·"]) {
+    assert.deepEqual(exact(greek,symbol).map(row=>row.head),["·"]);
+    assert.deepEqual(suggestions([greek],symbol,1),["·"]);
+  }
   assert.deepEqual(exact(greek,"lo/gos").map(row=>row.head),["λόγος"]);
   assert.deepEqual(exact(greek,"λογος"),exact(greek,"λόγος".normalize("NFD")));
   assert.deepEqual(exact(greek,"ἀνδρός").map(row=>row.head),["Ἄνδρος"]);
