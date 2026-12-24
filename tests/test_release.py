@@ -304,12 +304,34 @@ class ReleaseTests(unittest.TestCase):
     def test_lsj_release(self):
         rows = articles("lsj")
         original = []
+        breaks = []
         for source in sorted((ROOT / "sources/lsj").glob("greatscott*.xml")):
-            for entry in ET.parse(source).iter("div2"):
-                if "key" in entry.attrib:
+            for entry in ET.parse(source).iter():
+                if entry.tag == "pb" and entry.get("n", "").isdecimal():
+                    breaks.append((len(original), int(entry.attrib["n"])))
+                elif entry.tag == "div2" and "key" in entry.attrib:
                     original.append((entry.get("orig_id"), entry.attrib["key"]))
         self.assertEqual(len(rows), 117185)
         self.assertEqual([(r["originalId"],r["key"]) for r in rows],original)
+        index = asset("lsj/index")
+        self.assertTrue(index["legacy"])
+        ranges = index["pageRanges"]
+        self.assertEqual((ranges[0], ranges[-1]), ([0, 61, 1], [117149, 117185, 2042]))
+        self.assertEqual(len(ranges), 1961)
+        self.assertEqual(sum(end - start for start, end, _ in ranges), 113810)
+        counts = Counter(page for _, page in breaks)
+        self.assertEqual({p for p, n in counts.items() if n > 1}, {888, 1122})
+        boundaries = set(breaks)
+        previous = 0
+        for start, end, page in ranges:
+            self.assertLessEqual(previous, start)
+            self.assertLess(start, end)
+            self.assertEqual(counts[page], 1)
+            self.assertIn((start, page), boundaries)
+            if end != len(rows):
+                self.assertIn((end, page + 1), boundaries)
+            previous = end
+
         logos = next(r for r in rows if r["key"] == "lo/gos")
         self.assertEqual(logos["head"], "λόγος")
         self.assertIn("speech", VisibleText.extract(logos["html"]))

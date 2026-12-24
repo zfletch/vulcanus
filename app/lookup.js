@@ -35,6 +35,9 @@
       return entry;
     }
     const records = data.rows.map((row,i) => insert(row,i,undefined,data.refs?.[i]));
+    for (const [start,end,page] of data.pageRanges || []) {
+      for (let i=start; i<end; i++) records[i].page = page;
+    }
     const children = (data.subentries || []).map(([parent,sense,row],i) => insert(row,parent,sense,data.subrefs?.[i]));
     return {source,lang,records,searchRecords:children.length ? records.concat(children) : records,byId,byRef,byKey,keyOf,blockSize:data.size,blocks:data.blocks,
       search:data.search,legacy:data.legacy === true};

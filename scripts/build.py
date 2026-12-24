@@ -267,6 +267,10 @@ def build(source, rows):
     if articles:
         flush()
     catalog = {"size":BLOCK,"blocks":blocks,"rows":index,"subentries":embedded}
+    if source == "lsj":
+        # Keep page breaks in the index so every existing article block and
+        # published link remains valid when pagination is added or corrected.
+        catalog["pageRanges"] = list(greek_data.lsj_page_ranges(SOURCES / "lsj", len(index)))
     if proper_start is not None:
         catalog["properStart"] = proper_start
     search_data.augment(source, DATA / source, catalog)
