@@ -21,6 +21,14 @@
       notes:"sources/cologne/NOTICE.md"};
   }
 
+  function wiktionary(language) {
+    return {name:"Wiktionary", code:"Wikt.", wiktionary:true,
+      description:language+" definitions, etymologies and inflection tables",
+      credit:"Wiktionary contributors", url:"https://en.wiktionary.org/wiki/Category:"+language.replaceAll(" ","_")+"_lemmas",
+      notice:language+" entries from English Wiktionary, October 1, 2026, extracted by Wiktextract via Kaikki.org. Vulcanus selects lexical senses, preserves available etymologies and formats the inflection tables for the reader. Each Source link leads to the original page and its contributor history.",
+      notes:"sources/wiktionary/NOTICE.md"};
+  }
+
   const newEditions = {
     mw: cologne("MW","Monier-Williams",1899,"Sanskrit–English dictionary","Monier Monier-Williams, A Sanskrit-English Dictionary (1899)."),
     ap90: cologne("AP90","Apte",1890,"Practical Sanskrit–English dictionary","Vaman Shivram Apte, The Practical Sanskrit-English Dictionary (1890)."),
@@ -38,10 +46,9 @@
       url:"http://gerardgreco.free.fr/spip.php?article47", license:"by-nc-nd/4.0", lang:"fr",
       notice:"The 2016 edition of Félix Gaffiot’s Dictionnaire latin–français, edited by Gérard Gréco, Mark De Wilde, Bernard Maréchal and Katsuhiko Ôkubo. The reader displays the French text from the digital-gaffiot JSON transcription of the May 2016 release. © Gérard Gréco 2015–2016. The edition notes give the May 2, 2016 source date and the editors’ full reuse terms.",
       notes:"sources/gaffiot/README.upstream.md"},
-    wikt: {name:"Wiktionary", code:"Wikt.", description:"Latin definitions, etymologies and inflection tables",
-      credit:"Wiktionary contributors", url:"https://en.wiktionary.org/wiki/Category:Latin_lemmas",
-      notice:"Latin entries from English Wiktionary, October 1, 2026, extracted by Wiktextract via Kaikki.org. Vulcanus selects lexical senses, preserves available etymologies and formats the inflection tables for the reader. Each Source link leads to the original page and its contributor history.",
-      notes:"sources/wiktionary/NOTICE.md"},
+    wikt: wiktionary("Latin"),
+    wiktgrc: wiktionary("Ancient Greek"),
+    wiktsa: wiktionary("Sanskrit"),
     middle: {name:"Middle Liddell", code:"ML", description:"Intermediate Greek–English lexicon",
       credit:"H. G. Liddell and R. Scott · Perseus Digital Library · Benjamin Linskey", url:"https://github.com/blinskey/middle-liddell",
       notice:"An Intermediate Greek–English Lexicon (1889), by Henry George Liddell and Robert Scott. The Perseus Project at Tufts University prepared the electronic edition with support from the Annenberg/CPB Project. Vulcanus renders Benjamin Linskey’s maintained transcription, converting Beta Code to Unicode Greek.",
@@ -64,7 +71,7 @@
       notice:"Erudite Greek terms for modern concepts is a community glossary for writing about contemporary subjects in Ancient Greek. Its entries include modern coinages and Katharevousa vocabulary. This searchable snapshot of revision 6719350 preserves the published translations, language columns and usage notes.",
       notes:"https://incubator.wikimedia.org/w/index.php?curid=58560&action=history", notesLabel:"Contributors and revision history"}
   };
-  const defaultOff = new Set(["gaff","wikt","bailly","md","bop","gra"]);
+  const defaultOff = new Set(["gaff","wikt","bailly","wiktgrc","md","bop","gra","wiktsa"]);
   const names = {ls:"Lewis & Short", ra:"Riddle & Arnold", sh:"Smith & Hall", si:"Morgan–Owens Silva", lsj:"LSJ", aut:"Autenrieth", wood:"Woodhouse"};
   const credits = {ls:"Perseus Digital Library · Chicago edition", ra:"Digitized by Fergus Walsh",
     sh:"Smith–Hall Transcription project · Distributed Proofreaders · Nikita Murzintcev",
@@ -83,7 +90,7 @@
     credits[id] = edition.credit;
     sources[id] = edition.url;
   }
-  const directions = {la:["ls","elem","gaff","wikt"], en:["ra","sh","si"], grc:["lsj","middle","aut","cun","ubs","bailly"], "en-grc":["wood","wiki"],
+  const directions = {la:["ls","elem","gaff","wikt"], en:["ra","sh","si"], grc:["lsj","middle","aut","cun","ubs","bailly","wiktgrc"], "en-grc":["wood","wiki"],
     sa:VulcanusSanskrit.fromDictionaries, "en-sa":VulcanusSanskrit.toDictionaries};
   const languageNames = {la:"From Latin", en:"To Latin", grc:"From Greek", "en-grc":"To Greek", sa:"From Sanskrit", "en-sa":"To Sanskrit"};
   const preferencePrefix = "vulcanus.dictionary.v1.";
@@ -236,15 +243,15 @@
     }
   }
 
-  // Only the publisher's <s> elements become these spans. Never infer
-  // Sanskrit from the surrounding prose or the spelling of a headword.
+  // Only structured source spans change scripts. Where Wiktionary supplies
+  // both scripts, keep its exact pair, including the printed pitch accents.
   function sanskritPassages(html) {
     if (sanskritScript === "iast" || !html.includes('lang="sa"')) return html;
     const template = document.createElement("template");
     template.innerHTML = html;
     for (const span of template.content.querySelectorAll('span[lang="sa"]')) {
       if (span.childElementCount) continue;
-      const deva = VulcanusSanskrit.articleDevanagari(span.textContent);
+      const deva = span.dataset.deva || VulcanusSanskrit.articleDevanagari(span.textContent);
       if (!deva) continue;
       const rendered = document.createElement("span");
       rendered.lang = "sa-Deva";
@@ -293,8 +300,9 @@
       bodyHTML = template.innerHTML;
     }
     if (catalog.lang === "sa" || catalog.lang === "en-sa") bodyHTML = sanskritPassages(bodyHTML);
-    const embeddedHead = catalog.lang === "sa" || catalog.lang === "en-sa" ||
-      ["ls","lsj","aut","sh","elem","middle","bailly","gaff","wikt","cun"].includes(source);
+    const isWiktionary = newEditions[source]?.wiktionary;
+    const embeddedHead = isWiktionary || catalog.lang === "sa" || catalog.lang === "en-sa" ||
+      ["ls","lsj","aut","sh","elem","middle","bailly","gaff","cun"].includes(source);
     const heading = embeddedHead ? "" : '<h3>' + esc(body.head) + '</h3>';
     const articleLang = newEditions[source]?.lang;
     const shared = body.sharedUrl ? ' · Shared article for <a href="' + esc(body.sharedUrl) + '">' + esc(body.sharedHead) + '</a>' : "";
@@ -312,7 +320,7 @@
       buttonName + '" aria-expanded="true" aria-controls="' + panel + '">' + esc(names[source]) + '</button></h2>' +
       '<span class="entry-identifier">' + cleanLabel(entry,homonym) + '</span><span class="category">' + label +
       '</span><a class="source-link" href="' + external + '">' + sourceLabel + '</a></header><div id="' + panel + '"><div class="article-body ' +
-      (source === "si" ? "silva" : source) + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
+      (source === "si" ? "silva" : source) + (isWiktionary && source !== "wikt" ? " wikt" : "") + '"' + (articleLang ? ' lang="' + articleLang + '"' : "") + '>' + heading + bodyHTML +
       '</div><div class="article-source"><a href="' + creditURL + '">' + credits[source] + '</a> · ' +
       licenseLink + recordId + shared + '</div></div></article>';
   }

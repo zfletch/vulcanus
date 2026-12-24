@@ -58,7 +58,7 @@ def articles(code):
 class ReleaseTests(unittest.TestCase):
     def test_added_dictionaries_have_complete_content_addressed_blocks(self):
         counts = {"bailly": 110646, "gaff": 72163, "middle": 36490, "elem": 17582,
-                  "wikt": 59821, "cun": 9852, "ubs": 5507, "wiki": 1430,
+                  "wikt": 59821, "wiktgrc": 22701, "wiktsa": 13025, "cun": 9852, "ubs": 5507, "wiki": 1430,
                   "mw": 204321, "ap90": 34882, "md": 20749, "bop": 8961, "gra": 12785,
                   "ae": 11359, "mwe": 32378}
         for code, count in counts.items():

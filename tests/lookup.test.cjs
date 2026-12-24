@@ -12,6 +12,31 @@ function catalog(code) {
 }
 const ls = catalog("ls"), ra = catalog("ra"), sh = catalog("sh"), si = catalog("si");
 
+test("Wiktionary indexes only lexical Greek and Sanskrit records using each direction’s keys", () => {
+  const greek = catalog("wiktgrc"), sanskrit = catalog("wiktsa");
+  assert.equal(greek.lang,"grc");
+  assert.equal(sanskrit.lang,"sa");
+  assert.equal(greek.byRef.size,22701);
+  assert.equal(sanskrit.byRef.size,13025);
+  assert.deepEqual(exact(greek,"lo/gos").map(row=>row.head),["λόγος"]);
+  assert.deepEqual(exact(greek,"λογος"),exact(greek,"λόγος".normalize("NFD")));
+  assert.deepEqual(exact(greek,"ἀνδρός").map(row=>row.head),["Ἄνδρος"]);
+  for (const q of ["λόγους","ἔλυσα","μῆνιν","ἄνδρα"]) assert.deepEqual(exact(greek,q),[]);
+  for (const q of ["ἔρρωσο","κράτιστος","κύων"]) assert.ok(exact(greek,q).length);
+  for (const q of ["agnim","अग्निः","गच्छामि","देवः"]) assert.deepEqual(exact(sanskrit,q),[]);
+  const entries = exact(sanskrit,"अग्नि");
+  assert.equal(entries.length,2);
+  assert.deepEqual(exact(sanskrit,"agní"),entries);
+  assert.deepEqual(suggestions([sanskrit],"अग्नि",1),["अग्नि"]);
+  assert.deepEqual(suggestions([sanskrit],"agni",1),["agni"]);
+  assert.equal(exact(sanskrit,"gam")[0].head,"गम्");
+  const mw = catalog("mw");
+  assert.deepEqual(selection([mw,sanskrit],"sa","agni").entries,[...exact(mw,"agni"),...entries]);
+  const ref = entries[0].ref;
+  assert.deepEqual(selection([mw,sanskrit],"sa","agni",null,ref).entries,[entries[0]]);
+  assert.ok(selection([mw],"sa","agni",null,ref).unavailable);
+});
+
 test("Latin Wiktionary keeps lexical homographs and excludes form-only records", () => {
   const w = catalog("wikt");
   assert.equal(w.lang,"la");

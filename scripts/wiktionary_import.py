@@ -150,6 +150,13 @@ def display_head(d):
 # The named template produced the actual table. Wiktextract's surrounding
 # heading occasionally says "conjugation" for a noun or vice versa.
 TABLE_SECTIONS = {
+    **dict.fromkeys(("sa-decl-noun-m", "sa-decl-noun-f", "sa-decl-noun-n", "sa-decl-adj-mfn",
+                     "sa-decl-adj", "sa-decl-num", "grc-decl", "grc-adecl", "grc-ndecl", "grc-decl-art",
+                     "grc-decl-blank-sing", "grc-decl-blank-M-sing", "grc-decl-blank-full",
+                     "grc-adecl-blank-mn-novoc", "grc-decl-blank-M-plur", "grc-decl-blank-plur",
+                     "grc-decl-blank-F-sing", "grc-adecl-blank-novoc"), "Declension"),
+    **dict.fromkeys(("sa-conj", "sa-conj-reg", "grc-conj", "grc-conj-έω", "grc-conj-ίζω",
+                     "grc-conj-άζω", "grc-conj-όω", "grc-conj-aorist-blank-middle"), "Conjugation"),
     "la-ndecl": "Declension", "la-adecl": "Declension", "la-decl-gerund": "Declension",
     "la-vul-decl-3rd": "Declension", "la-conj": "Conjugation", "PItR-conj": "Conjugation",
     "la-vul-conj-1st": "Conjugation", "la-vul-conj-3rd": "Conjugation",
@@ -219,12 +226,14 @@ def sections(record, senses, paradigms):
     return result
 
 
-def project(d, senses, expanded, stats):
+def project(d, senses, expanded, stats, calls=None):
     title = d.get('original_title', d['word'])
     headings = [h['expansion'] for h in d.get('head_templates', []) if h.get('expansion')]
     ipa = list(dict.fromkeys((s.get("note") or ", ".join(s.get("tags", [])), s["ipa"])
                              for s in d.get('sounds', []) if s.get('ipa')))
-    paradigms = [expanded[invocation(d, t)] for t in d.get('inflection_templates', [])]
+    if calls is None:
+        calls = [invocation(d, t) for t in d.get('inflection_templates', [])]
+    paradigms = [expanded[key] for key in calls]
     if paradigms:
         stats["with_template"] += 1
     elif any(a.get('source') for a in d.get('forms', [])):
@@ -233,8 +242,10 @@ def project(d, senses, expanded, stats):
     etymology = d.get("etymology_text", "")
     if etymology:
         stats['with_etymology'] += 1
-    pos = "part" if "la-part" in head_types(d) else d["pos"]
-    return dict(head=display_head(d), title=title, pos=pos, heading=headings, ipa=ipa,
+    participles = {"la-part", "sa-part", "sa-participle", "grc-part-1&2", "grc-part-1&3"}
+    pos = "part" if participles & head_types(d) else d["pos"]
+    head = d['word'] if d.get("lang_code") in ("grc", "sa") else display_head(d)
+    return dict(head=head, title=title, pos=pos, heading=headings, ipa=ipa,
                 etymology=etymology, links=d.get('etymology_links', []), number=d.get("etymology_number"),
                 glosses=[s.get('raw_glosses') or s['glosses'] for s in senses],
                 ids=[s['id'] for s in senses], tables=paradigms, **sections(d, senses, paradigms))

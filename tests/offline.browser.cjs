@@ -351,6 +351,23 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.match(await dog.innerText(),/ˈka.nɪs/);
     await settings();
     await page.locator(wikt).uncheck();
+    const companion=id=>page.locator('input[data-dictionary][value="'+id+'"]');
+    for(const id of ["wiktgrc","wiktsa"]) {
+      assert.equal(await companion(id).isChecked(),false);
+      await companion(id).check();
+    }
+    await launch(true);
+    assert.ok((await lookup("grc","λογος","wiktgrc")).fromServiceWorker());
+    const greek=page.locator(".article-body.wiktgrc");
+    assert.equal(await greek.locator("details[open]").count(),0);
+    await greek.getByText("Declension",{exact:true}).tap();
+    assert.match(await greek.innerText(),/λόγοι/);
+    assert.ok((await lookup("sa","agni","wiktsa")).fromServiceWorker());
+    const fire=page.locator(".article-body.wiktsa").filter({hasText:"sacrificial fire"});
+    await fire.getByText("Declension",{exact:true}).tap();
+    assert.match(await fire.innerText(),/अ॒ग्निः/);
+    await settings();
+    for(const id of ["wiktgrc","wiktsa"]) await companion(id).uncheck();
     await lookup("la","amo","ls");
     assert.equal(await page.locator(".article-body.wikt").count(),0);
     assert.ok((await lookup("en","Zwickau","sh")).fromServiceWorker());

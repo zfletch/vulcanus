@@ -3,7 +3,7 @@
   const ortho = typeof module === "object" && module.exports ? require("./orthography") : globalThis.VulcanusOrthography;
   const Greek = typeof module === "object" && module.exports ? require("./greek") : globalThis.VulcanusGreek;
   const Sanskrit = typeof module === "object" && module.exports ? require("./sanskrit") : globalThis.VulcanusSanskrit;
-  const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly"].includes(id);
+  const greekEdition = id => ["lsj","middle","aut","cun","ubs","bailly","wiktgrc"].includes(id);
   const latinEdition = id => ["ls","elem","gaff","wikt"].includes(id);
   const language = id => {
     if (Sanskrit.fromDictionaries.includes(id)) return "sa";
@@ -126,6 +126,7 @@
   }
 
   function navigationHead(lang, word) {
+    if (lang === "sa" && Sanskrit.isDevanagari(word)) return Sanskrit.key(word);
     if (lang === "la") word = ortho.unmarked(ortho.latinDisplay(word));
     if (lang === "grc") word = ortho.joinHeadword(ortho.headwordSpelling(lang,word)).normalize("NFD").replace(/[\u0304\u0306]/gu,"").trim().replace(/\s+/gu," ");
     return word.normalize("NFC");

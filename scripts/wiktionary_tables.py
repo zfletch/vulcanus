@@ -1,4 +1,4 @@
-"""Convert the pinned Wiktionary release's expanded Latin tables to inert, accessible HTML."""
+"""Convert the pinned Wiktionary release's expanded tables to inert, accessible HTML."""
 import html
 import re
 
@@ -37,6 +37,88 @@ def frame(caption, rows):
             + ("<caption>" + caption + "</caption>" if caption else "")
             + "".join("<tr>" + "".join(row) + "</tr>" for row in rows if row) + "</table></div>")
 
+# Source templates explicitly mark each native form and its transliteration.
+# Capture only adjacent pairs. Loose text, glosses and other scripts are inert.
+SA_NATIVE = r'<span [^>]*class="Deva[^"]*" lang="sa"[^>]*>[^<>]+</span>[¹²³⁴⁵⁶⁷⁸⁹⁰]*'
+SA_PAIR = re.compile(
+    rf'({SA_NATIVE}(?: / {SA_NATIVE})*|-)\s*'
+    r'(?:<br\s*/?>|<span [^>]*>\(</span>)\s*'
+    r'<span [^>]*lang="sa-Latn"[^>]*>([^<>]+)</span>(?:<span [^>]*>\)</span>)?')
+
+
+def script_pair(native, roman):
+    return '<span lang="sa" data-deva="' + html.escape(native) + '">' + html.escape(roman) + '</span>'
+
+
+def paired_text(text):
+    if 'lang="sa-Latn"' not in text:
+        return cell_text(text)
+    result = []
+    pos = 0
+    for pair in SA_PAIR.finditer(text):
+        result.append(cell_text(text[pos:pair.start()]))
+        native, roman = (html.unescape(TAG.sub("", t)) for t in pair.groups())
+        result.append("-" if native == roman == "-" else script_pair(native, roman))
+        pos = pair.end()
+    result.append(cell_text(text[pos:]))
+    return "".join(result)
+
+
+def grid_rows(grid):
+    """Parse one expanded wiki grid. A continuation belongs to the preceding cell."""
+    for raw in grid.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("|-"):
+            yield None
+        elif line.startswith(("!", "|")):
+            yield [line[0], line[1:].strip()]
+        else:
+            yield ["", line]
+
+
+def render_grid(caption, grid):
+    rows = [[]]
+    notes = []
+    for item in grid_rows(grid):
+        if item is None:
+            rows.append([])
+        elif not item[0]:
+            if not rows[-1]:
+                raise ValueError("Missing cell before continuation")
+            rows[-1][-1][1] += "<br>" + item[1]
+        elif item[1].startswith("+ ") and item[0] == "|":
+            caption = item[1][2:].partition("|")[-1]
+        else:
+            rows[-1].append(item)
+
+    output = []
+    for row in rows:
+        cells = []
+        for marker, value in row:
+            attrs = ""
+            if ATTRS.match(value):
+                attrs, sep, value = value.partition("|")
+                if not sep:
+                    raise ValueError("Missing cell delimiter")
+            if 'class="separator"' in attrs:
+                continue
+            spans = "".join(f' {name}="{n}"' for name,n in SPAN.findall(attrs) if n != "1")
+            cell = "th" if marker == "!" else "td"
+            content = paired_text(value).removeprefix("<br>")
+            cells.append((cell, spans, content))
+        # These footers use a fixed colspan even on narrow paradigms.
+        # Put their text immediately below the table, outside its scroll area.
+        if len(cells) == 2 and cells[0][2].rstrip(":") == "Notes":
+            notes.append(cells[1][2])
+        elif cells:
+            output.append([f"<{tag}{spans}>{value}</{tag}>" for tag, spans, value in cells])
+    if not output:
+        raise ValueError("Empty Wiktionary table")
+    return frame(paired_text(caption), output) + "".join(
+        '<p class="table-notes">' + text + '</p>' for text in notes if text)
+
 
 def render(text):
     # A few multiline overrides have a line break inside a link. Resolve
@@ -47,28 +129,7 @@ def render(text):
         raise ValueError("Expected an expanded table")
     result = []
     for caption, grid in zip(parts[::2], parts[1::2]):
-        rows = [[]]
-        for raw in grid.splitlines():
-            line = raw.strip()
-            if not line:
-                continue
-            if line.startswith("|-"):
-                rows.append([])
-                continue
-            if line[0] not in "!|":
-                raise ValueError("Unexpected table row " + repr(line[:80]))
-            cell = "th" if line[0] == "!" else "td"
-            value = line[1:].strip()
-            attrs = ""
-            if ATTRS.match(value):
-                attrs, sep, value = value.partition("|")
-                if not sep:
-                    raise ValueError("Missing cell delimiter")
-            if 'class="separator"' in attrs:
-                continue
-            spans = "".join(f' {name}="{n}"' for name,n in SPAN.findall(attrs) if n != "1")
-            rows[-1].append(f"<{cell}{spans}>" + cell_text(value) + f"</{cell}>")
-        result.append(frame(cell_text(caption), rows))
+        result.append(render_grid(caption, grid))
     notes = cell_text(parts[-1]).removesuffix("<br>")
     if notes:
         result.append('<p class="table-notes">' + notes + '</p>')

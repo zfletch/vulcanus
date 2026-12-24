@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
+import wiktionary
+
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKS = set("address article aside blockquote br dd details div dl dt h1 h2 h3 h4 h5 h6 hr li ol p section summary table td th tr ul".split())
 VOID = set("area base br col embed hr img input link meta param source track wbr".split())
@@ -54,7 +56,7 @@ def visible(source, article):
     if source == "ra":
         return article["head"] + " " + article["text"].replace("||"," ||")
     # Wiktionary section labels are controls, not definition text.
-    parser = VisibleText(omit_details=source == "wikt")
+    parser = VisibleText(omit_details=source in wiktionary.EDITIONS)
     if source in WITH_HEADING:
         parser.parts.extend((article["head"], " "))
     parser.feed(article["html"])

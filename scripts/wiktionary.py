@@ -2,14 +2,22 @@
 import gzip
 from html import escape
 import json
+import unicodedata
 from urllib.parse import quote
 
 import wiktionary_tables as tables
 
+# Reader id, language, source page fragment, frozen input.
+EDITIONS = {
+    "wikt": ("la", "Latin", "latin-20261001.jsonl.gz"),
+    "wiktgrc": ("grc", "Ancient_Greek", "ancient-greek-20261001.jsonl.gz"),
+    "wiktsa": ("sa", "Sanskrit", "sanskrit-20261001.jsonl.gz"),
+}
+
 POS = {
     "adj": "Adjective", "adv": "Adverb", "conj": "Conjunction", "det": "Determiner",
     "intj": "Interjection", "name": "Proper noun", "num": "Numeral", "part": "Participle",
-    "postp": "Postposition", "prep": "Preposition", "prep_phrase": "Prepositional phrase",
+    "combining_form": "Combining form", "postp": "Postposition", "prep": "Preposition", "prep_phrase": "Prepositional phrase",
     "pron": "Pronoun", "punct": "Punctuation",
 }
 
@@ -93,30 +101,52 @@ def sections(item):
         yield section("Descendants", descendants(item["descendants"]))
 
 
-def article(item):
+def heading(item, lang, head):
+    text = " ".join(item["heading"])
+    if lang == "la":
+        tail = text[len(head):] if text.startswith(head) else (" " + text if text else "")
+        return '<strong class="lemma" lang="la">' + escape(head) + '</strong>' + escape(tail)
+    # Greek and Sanskrit head templates separate the printed headword
+    # from a romanization with a bullet. Index only the original page title.
+    printed, sep, rest = text.partition(" • (")
+    roman, end, tail = rest.partition(")")
+    if sep and end and printed and roman and not printed.startswith("("):
+        if lang == "sa" and item.get("paired"):
+            return '<strong class="lemma">' + tables.script_pair(printed, roman) + '</strong>' + escape(tail)
+        # Keep a different printed form alongside the indexed title. Quantity
+        # and pitch alone need no repeated title in the article.
+        if lang == "grc":
+            def spelling(s):
+                return unicodedata.normalize("NFD", s).replace("\u0304", "").replace("\u0306", "")
+            if spelling(printed) != spelling(head):
+                return '<strong class="lemma" lang="grc">' + escape(head) + '</strong> ' + escape(text)
+        head, text = printed, sep + rest if roman != "transliteration needed" else tail
+    elif text.startswith(head):
+        text = text[len(head):]
+    elif text:
+        text = " " + text
+    return '<strong class="lemma" lang="' + lang + '">' + escape(head) + '</strong>' + escape(text)
+
+
+def article(item, lang="la", fragment="Latin"):
     title = item["title"]
     head = item["head"]
     section = POS.get(item["pos"], item["pos"].capitalize())
-    if title.startswith("Reconstruction:Latin/"):
+    if title.startswith("Reconstruction:" + fragment.replace("_", " ") + "/"):
         head = "*" + head
         section += " · Reconstruction"
-    headings = " ".join(item["heading"])
-    # When a template prints a different spelling, keep the entire heading.
-    if headings.startswith(head):
-        headings = headings[len(head):]
-    elif headings:
-        headings = " " + headings
-    parts = ['<strong class="lemma" lang="la">' + escape(head) + '</strong>', escape(headings)]
+    parts = [heading(item, lang, head)]
     parts.append("<ol>")
     for gloss in item["glosses"]:
         parts.append("<li>" + " ".join(map(escape, gloss)) + "</li>")
     parts.append("</ol>")
     parts.extend(sections(item))
-    url = "https://en.wiktionary.org/wiki/" + quote(title.replace(" ", "_"), safe="/:") + "#Latin"
+    url = "https://en.wiktionary.org/wiki/" + quote(title.replace(" ", "_"), safe="/:") + "#" + fragment
     return [head, [], item["number"] or ""], dict(head=head, section=section, url=url, html="".join(parts))
 
 
-def records(directory):
-    with gzip.open(directory / "latin-20261001.jsonl.gz") as stream:
+def records(directory, source="wikt"):
+    lang, fragment, filename = EDITIONS[source]
+    with gzip.open(directory / filename) as stream:
         for item in map(json.loads, stream):
-            yield article(item)
+            yield article(item, lang, fragment)

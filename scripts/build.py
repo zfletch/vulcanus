@@ -242,7 +242,7 @@ def build(source, rows):
     def flush():
         encoded = json.dumps(articles, ensure_ascii=False, separators=(",", ":")).encode()
         payload = articles
-        if source == "wikt":
+        if source in wiktionary.EDITIONS:
             # Paradigms repeat substantial markup. Reuse the text index codec
             # and hash the stored payload, including its compression.
             payload = base64.b64encode(gzip.compress(encoded, compresslevel=6, mtime=0)).decode("ascii")
@@ -286,7 +286,8 @@ def main():
                "middle": ("middle-liddell", lambda d: tei_editions.school_dictionary(d, True)),
                "cun": ("cunliffe", cunliffe_data.cunliffe), "ubs": ("ubs", modern_editions.ubs),
                "wiki": ("wikimedia-greek", modern_editions.wikimedia),
-               "wikt": ("wiktionary", wiktionary.records),
+               **{code: ("wiktionary", lambda d, key=code: wiktionary.records(d, key))
+                  for code in wiktionary.EDITIONS},
                "gaff": ("gaffiot", french_data.gaffiot), "bailly": ("bailly", french_data.bailly)}
     pins = json.loads((SOURCES / "dictionary-inputs.json").read_text())
     def verify(dirname, filename):

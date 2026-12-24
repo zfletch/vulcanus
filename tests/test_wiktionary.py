@@ -144,3 +144,56 @@ class WiktionaryTests(unittest.TestCase):
         self.assertNotRegex(table, r"<script|onclick|<img|bad")
         with self.assertRaises(ValueError):
             tables.render("{{la-ndecl|rosa<1>}}")
+
+
+class CompanionEditionTests(unittest.TestCase):
+    def test_first_class_source_data_and_safe_disclosures(self):
+        import wiktionary_greek_sanskrit as refresh
+        decisions = refresh.decisions()
+        self.assertEqual(Counter(decisions.values()), {True: 169, False: 109})
+        for code, size, senses, grids, etym in (
+                ("wiktgrc", 22701, 41096, 36306, 18895), ("wiktsa", 13025, 28953, 16360, 11130)):
+            lang, fragment, filename = wiktionary.EDITIONS[code]
+            totals = Counter()
+            ids = set()
+            with gzip.open(edition.SOURCE / filename) as stream:
+                for item in map(json.loads, stream):
+                    ids.update(item["ids"])
+                    totals["size"] += 1
+                    totals["senses"] += len(item["ids"])
+                    row, article = wiktionary.article(item, lang, fragment)
+                    html = article["html"]
+                    totals["grids"] += html.count("<table>")
+                    totals["etym"] += html.count("<summary>Etymology</summary>")
+                    labels = re.findall(r"<details><summary>(.*?)</summary>", html)
+                    self.assertEqual(len(set(labels)), html.count("<details"))
+                    self.assertEqual(len(labels), html.count("</details>"))
+                    self.assertIn("</ol>", html.partition("<details>")[0])
+                    self.assertTrue(article["url"].endswith("#" + fragment))
+                    self.assertEqual(row[0], article["head"])
+                    self.assertEqual(len(set(item["tables"])), len(item["tables"]))
+                    self.assertNotRegex(html, r"\[\[|\]\]|\{\{|Template:|Module:|Category:|<script|</summary></details>")
+                    if item["title"].startswith("Reconstruction:"):
+                        self.assertTrue(row[0].startswith("*"))
+                        self.assertIn("Reconstruction", article["section"])
+            self.assertEqual(totals, dict(size=size, senses=senses, grids=grids, etym=etym))
+            for sense, keep in decisions.items():
+                if "-" + lang + "-" in sense:
+                    self.assertEqual(sense in ids, keep, sense)
+
+    def test_scripts_notes_nested_calls_and_inflection_filter(self):
+        import wiktionary_greek_sanskrit as refresh
+        row = {"word": "देव", "inflection_templates": [
+            {"name": name, "args": {}} for name in ("sa-decl-adj-mfn", "sa-decl-noun-m",
+                                                     "sa-decl-noun-f", "sa-decl-noun-n")]}
+        self.assertEqual(len(refresh.calls(row)), 3)
+        self.assertFalse(refresh.lexical({"head_templates": [{"name": "sa-head", "args": {"1": "nounf"}}]}, {}))
+        self.assertFalse(refresh.lexical({}, {"tags": ["form-of", "aorist"]}))
+        self.assertTrue(refresh.lexical({}, {"tags": ["form-of", "diminutive"]}))
+        markup = ('{|\n|+ class="title" | Forms\n|-\n! plural\n| <span class="Deva" lang="sa">अग्नयः</span>'
+                  '<br/><span lang="sa-Latn">agnayaḥ</span>\n|-\n! Notes:\n| colspan="13" | \n* Vedic\n|}')
+        table = tables.render(markup)
+        self.assertIn("<caption>Forms</caption>", table)
+        self.assertIn('data-deva="अग्नयः">agnayaḥ</span>', table)
+        self.assertIn('</table></div><p class="table-notes">* Vedic</p>', table)
+        self.assertNotIn('colspan="13"', table)
