@@ -210,6 +210,7 @@ summary { color: var(--muted); cursor: pointer; }
 .wikt details ul ul { margin-block: .1rem; }
 .wikt details li { overflow-wrap: anywhere; }
 .wikt summary { min-height: 44px; padding-block: .65rem; font: 600 .86rem/1.5 var(--sans); color: var(--wine); }
+.wikt details details > summary { margin-inline-start: 1rem; }
 .wikt .paradigm { overflow-x: auto; margin-block: .3rem .8rem; }
 .wikt table { width: 100%; border-collapse: collapse; overflow-wrap: normal; font-size: .95em; }
 .wikt caption { text-align: left; padding-bottom: .45rem; }

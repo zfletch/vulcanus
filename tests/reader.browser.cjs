@@ -131,6 +131,13 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
             await toggle(control);
             assert.equal(await dog.locator("details[open]").count(),0);
           }
+          await reader.goto(app+"?lang=la&q=audendum");
+          await ready(reader);
+          await toggle(articles.getByText("Declension",{exact:true}));
+          const tables=articles.locator("details details summary");
+          assert.deepEqual(await tables.allInnerTexts(),["Second declension (1)","Second declension (2)"]);
+          await toggle(tables.last());
+          assert.equal(await articles.locator(".paradigm:visible").count(),1);
           await reader.goto(app+"?lang=la&q=bonus");
           await ready(reader);
           const adjective=reader.locator(".article").filter({has:reader.locator("header .category",{hasText:"Adjective"})}).locator(".article-body.wikt");
@@ -189,11 +196,44 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
             await click(control);assert.ok((await greek.innerText()).includes(body));
             await click(control);assert.equal(await greek.locator("details[open]").count(),0);
           }
+          assert.equal(await greek.locator("details details").count(),0,"λόγος opens its only table directly");
           await find("grc","λύω");
-          await click(greek.getByText("Conjugation",{exact:true}));
-          assert.equal(await greek.locator(".paradigm").count(),14);
+          const conjugation=greek.getByText("Conjugation",{exact:true});
+          const toggles=greek.locator("details details > summary");
+          await click(conjugation);
+          assert.equal(await toggles.count(),14);
+          await find("grc","καλέω");
+          assert.equal(await greek.locator("details[open]").count(),0);
+          await click(conjugation);
+          assert.equal(await toggles.count(),35);
+          const titles=await toggles.allInnerTexts();
+          assert.equal(new Set(titles).size,35);
+          assert.equal(titles[0],"Present: κᾰλέω, κᾰλέομαι (Attic, uncontracted)");
+          assert.equal(titles[34],"Future perfect: κεκλήσομαι (Ionic)");
+          assert.equal(await greek.locator(".paradigm:visible, .table-notes:visible").count(),0);
+          const parentBox=await conjugation.boundingBox(),childBox=await toggles.first().boundingBox();
+          assert.ok(childBox.x>parentBox.x && childBox.x-parentBox.x<=24 && childBox.height>=44);
+          await click(toggles.first());
+          const grid=greek.locator(".paradigm").first();
+          assert.ok(await grid.isVisible());
+          assert.equal((await grid.boundingBox()).width,parentBox.width,"the indentation is only for the controls");
+          assert.equal(await grid.locator("table").getAttribute("aria-labelledby"),await toggles.first().getAttribute("id"));
+          assert.match(await grid.innerText(),/κᾰλέεις/);
+          assert.equal(await greek.locator(".table-notes:visible").count(),1);
+          if (mobile) assert.ok(await grid.evaluate(el=>{el.scrollLeft=100;return el.scrollLeft>0;}));
+          await click(toggles.last());
+          assert.equal(await greek.locator(".paradigm:visible").count(),2);
+          await click(toggles.first());
+          assert.ok(!await grid.isVisible());
+          await click(conjugation);
+          // WebKit can retain the last layout of an open inner table while
+          // its outer disclosure is closed. Check the collapsed row itself.
+          assert.ok(await conjugation.evaluate(el=>!el.parentElement.open &&
+            el.parentElement.offsetHeight===el.offsetHeight));
+          await click(conjugation);
+          assert.ok(await conjugation.evaluate(el=>el.parentElement.open));
+          assert.ok(await greek.locator(".paradigm").last().isVisible());
           assert.ok(await fits());
-          if (mobile) assert.ok(await greek.locator(".paradigm").first().evaluate(el=>{el.scrollLeft=100;return el.scrollLeft>0;}));
           await find("sa","अग्नि");
           assert.ok(requests.every(u=>u.includes("/wiktgrc/")));
           await reader.locator("#nav-settings").click();
@@ -216,6 +256,11 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           }
           await find("sa","gacchati");
           await click(sanskrit.getByText("Conjugation",{exact:true}));
+          const verbTables=sanskrit.locator("details details > summary");
+          assert.equal(await verbTables.count(),2);
+          assert.match(await verbTables.first().innerText(),/^Present: गच्छ॑ति \(gácchati\)/);
+          assert.equal(await sanskrit.locator(".paradigm:visible").count(),0);
+          await click(verbTables.first());
           assert.match(await sanskrit.innerText(),/gácchanti/);
           await reader.reload();await ready(reader);
           assert.equal(await sanskrit.locator("details[open]").count(),0);

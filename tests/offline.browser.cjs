@@ -362,6 +362,14 @@ for (const [name,engine,device] of [["Android Chromium",chromium,"Pixel 7"],["iP
     assert.equal(await greek.locator("details[open]").count(),0);
     await greek.getByText("Declension",{exact:true}).tap();
     assert.match(await greek.innerText(),/λόγοι/);
+    assert.ok((await lookup("grc","καλέω","wiktgrc")).fromServiceWorker());
+    await greek.getByText("Conjugation",{exact:true}).tap();
+    const paradigms=greek.locator("details details > summary");
+    assert.equal(await paradigms.count(),35);
+    assert.equal(await greek.locator(".paradigm:visible").count(),0);
+    await paradigms.first().tap();
+    assert.match(await greek.innerText(),/κᾰλέεις/);
+    assert.equal(await greek.locator(".paradigm:visible").count(),1);
     assert.ok((await lookup("sa","agni","wiktsa")).fromServiceWorker());
     const fire=page.locator(".article-body.wiktsa").filter({hasText:"sacrificial fire"});
     await fire.getByText("Declension",{exact:true}).tap();

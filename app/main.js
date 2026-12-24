@@ -264,6 +264,46 @@
     return template.innerHTML;
   }
 
+  // Group the rendered tables after script selection. This keeps the
+  // original article data, search index and direct links unchanged.
+  function groupInflectionTables() {
+    let sequence = 0;
+    for (const section of content.querySelectorAll(".wikt > details")) {
+      const grids = [...section.querySelectorAll(":scope > .paradigm")];
+      if (grids.length < 2) continue;
+      const titles = grids.map(grid => {
+        const table = grid.querySelector("table");
+        // Sanskrit verb tables put the title in a spanning header. Their
+        // caption, when present, is a usage note and stays inside the table.
+        const first = table.rows[0]?.cells;
+        const title = first?.length === 1 && first[0].matches("th[colspan]") ? first[0] : table.caption;
+        const label = title?.textContent.trim();
+        return label && !label.includes("Template:") ? title : null;
+      });
+      const labels = titles.map(title => title?.textContent.trim());
+      grids.forEach((grid, i) => {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.id = "inflection-table-" + ++sequence;
+        const title = titles[i];
+        if (title) {
+          summary.append(...title.childNodes);
+          if (title.tagName === "TH") {
+            title.parentElement.remove();
+            for (const node of summary.childNodes) {
+              if (node.nodeType === Node.TEXT_NODE && /[:,]$/.test(node.data)) node.data += " ";
+            }
+          } else title.remove();
+          if (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i])) summary.append(" (" + (i+1) + ")");
+          grid.querySelector("table").setAttribute("aria-labelledby",summary.id);
+        } else summary.textContent = "Table " + (i+1);
+        grid.before(details);
+        details.append(summary,grid);
+        while (details.nextElementSibling?.matches(".table-notes")) details.append(details.nextElementSibling);
+      });
+    }
+  }
+
   function card(entry, body, catalog, term) {
     const source = entry.source;
     const external = esc(body.url || sources[source]);
@@ -784,6 +824,7 @@
       }
       if (current !== generation) return;
       content.innerHTML = result.reading;
+      groupInflectionTables();
       showRail(result,{focusList:refocus,newLookup:true});
       disclosure.querySelector("span").textContent=lang.startsWith("en") ? "Related words and other entries" : "Morphology and other entries";
       if (remember) rememberLookup(lang,term,params);
