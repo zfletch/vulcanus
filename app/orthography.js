@@ -36,8 +36,8 @@
     let head = word.trimEnd();
     if (/[··]$/u.test(head)) {
       const bare = head.slice(0,-1).trimEnd();
-      // A single closing ano teleia separates the heading. Keep a run of dots intact.
-      if (!/[··]$/u.test(bare)) head = bare;
+      // Strip a separator after a heading, never a run or the sign's own entry.
+      if (bare && !/[··]$/u.test(bare)) head = bare;
     }
     if (/[.:*†]$/u.test(head) && pairedGreekSpellings.has(key("grc",head))) return head.slice(0,-1);
     return head;

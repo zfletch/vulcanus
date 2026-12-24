@@ -1,4 +1,15 @@
 {
+  "wiktionary": {
+    "latin-20261001.jsonl.gz": {
+      "sha256": "1a94c32087448bc6da8f30d2ffbdbe7bd1d3c371b29c429b527a5d33b097da32"
+    },
+    "ancient-greek-20261001.jsonl.gz": {
+      "sha256": "f6990bfc84c858fc69f8705c144dcd3f5cdbc8f03c3e48ec8be6ab9f7b7b1e32"
+    },
+    "sanskrit-20261001.jsonl.gz": {
+      "sha256": "5d26b703e6e7b041451ca873fb9fe55efba66adcff793408360f231acd3baf4a"
+    }
+  },
   "smith-hall": {
     "Smith-Hall-1871.zip": {
       "url": "https://raw.githubusercontent.com/zfletch/smith-hall-transcription/e4e6bda964ff77bdb4b3fbe687fff41f7c630843/edition/Smith-Hall-1871.zip",

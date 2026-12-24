@@ -50,6 +50,41 @@ test("Greek article text searches retain literal punctuation and link to the cle
   assert.deepEqual(await listed("Δένθις·"),["δενέμωρ"]);
 });
 
+test("Greek and Sanskrit Wiktionary Matches use definitions but exclude inflection cells and etymologies",async()=>{
+  for (const [id,head,visible,hidden] of [
+    ["wiktgrc","λόγος","that which is said",["Proto-Hellenic","λόγοις","Pronunciation","Second declension of ὁ λόγος"]],
+    ["wiktsa","अग्नि","sacrificial fire",["Proto-Indo-Aryan","agníbhyām","Declension"]]
+  ]) {
+    const catalog=indexEdition(id,asset(id+"/index"));
+    async function found(term) {
+      const query=textSearch.query(catalog.lang,term);
+      for await(const row of textSearch.matches([catalog],query,async path=>asset(path),[])) {
+        if(row?.head===head) return true;
+      }
+      return false;
+    }
+    assert.ok(await found(visible));
+    // The printed heading of λόγος itself says “second declension”.
+    if (id==="wiktgrc") assert.ok(await found("second declension"));
+    for(const term of hidden) assert.equal(await found(term),false,term);
+  }
+});
+
+test("Wiktionary Matches indexes definitions and excludes all disclosure content",async()=>{
+  const c=indexEdition("wikt",asset("wikt/index"));
+  async function found(term,head){
+    for await(const e of textSearch.matches([c],textSearch.query("la",term),async name=>asset(name),[])){
+      if(e?.head===head) return true;
+    }
+    return false;
+  }
+  assert.ok(await found("a dog, a hound","canis"));
+  for (const term of ["earlier canēs","Italianate Ecclesiastical","canārius","Sardinian","Alternative forms"]) {
+    assert.equal(await found(term,"canis"),false,term);
+  }
+  assert.equal(await found("amābāmus","amō"),false);
+});
+
 test("a real full-text result occurs in the recorded visible article and headword links round-trip",async()=>{
   const c=indexEdition("wiki",asset("wiki/index"));
   const found=[];

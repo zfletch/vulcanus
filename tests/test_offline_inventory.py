@@ -16,7 +16,7 @@ class OfflineInventoryTests(unittest.TestCase):
 
     def test_each_edition_covers_its_index_and_every_referenced_block(self):
         editions = self.manifest["editions"]
-        self.assertEqual(set(editions), {"ls", "elem", "gaff", "ra", "sh", "si", "lsj", "middle",
+        self.assertEqual(set(editions), {"ls", "elem", "gaff", "wikt", "wiktgrc", "wiktsa", "ra", "sh", "si", "lsj", "middle",
                                         "aut", "cun", "ubs", "bailly", "wood", "wiki",
                                         "mw", "ap90", "md", "bop", "gra", "ae", "mwe"})
         for edition, rows in editions.items():
@@ -25,7 +25,7 @@ class OfflineInventoryTests(unittest.TestCase):
                 catalog = offline_data.script_data(index)
                 blocks = catalog["blocks"] + catalog["search"]["files"]
                 expected = {index, *(index.parent / (name + ".js") for name in blocks)}
-                if edition in ("mw", "ap90", "md", "bop", "gra"):
+                if edition in ("mw", "ap90", "md", "bop", "gra", "wiktsa"):
                     forms = ROOT / "app/data/heritage/forms.js"
                     expected.add(forms)
                     expected.update(forms.parent / (name + ".js") for name in offline_data.script_data(forms)["blocks"])
@@ -54,7 +54,7 @@ class OfflineInventoryTests(unittest.TestCase):
                          "sources/smith-hall/RIGHTS.md", "sources/smith-hall/SOURCES.txt", "sources/smith-hall/LICENSE",
                          "sources/smith-hall/LICENSE.upstream", "sources/smith-hall/emendations.jsonl",
                          "app/sanskrit.js", "sources/heritage/LGPLLR.pdf",
-                         "sources/cologne/NOTICE.md", "sources/heritage/NOTICE.md"} <= paths)
+                         "sources/wiktionary/NOTICE.md", "sources/cologne/NOTICE.md", "sources/heritage/NOTICE.md"} <= paths)
         self.assertFalse(any("/data/heritage/" in name for name in paths))
         self.assertTrue(all("app/data/models/" + n + ".js" in paths for n in offline_data.MODEL_NAMES))
         fonts = list((ROOT / "app/fonts").rglob("*.woff2"))

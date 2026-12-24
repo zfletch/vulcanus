@@ -1,5 +1,7 @@
 """Project the visible, published article body for the substring search index."""
+import base64
 from collections import Counter
+import gzip
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -9,6 +11,8 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
+import wiktionary
+
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKS = set("address article aside blockquote br dd details div dl dt h1 h2 h3 h4 h5 h6 hr li ol p section summary table td th tr ul".split())
 VOID = set("area base br col embed hr img input link meta param source track wbr".split())
@@ -16,15 +20,16 @@ WITH_HEADING = {"ra","si","ubs","wiki","wood"}
 
 
 class VisibleText(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, omit_details=False):
         super().__init__(convert_charrefs=True)
+        self.omit_details = omit_details
         self.parts = []
         self.stack = [("", True, False)]
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         _, shown, closed = self.stack[-1]
-        hidden = (tag in {"script", "style", "template", "head", "noscript"} or "hidden" in attrs
+        hidden = ((self.omit_details and tag == "details") or tag in {"script", "style", "template", "head", "noscript"} or "hidden" in attrs
                   or attrs.get("aria-hidden") == "true" or "sr-only" in (attrs.get("class") or "").split()
                   or re.search(r"(?:display:\s*none|visibility:\s*hidden)", attrs.get("style") or "", re.I))
         shown = shown and not hidden and (not closed or tag == "summary")
@@ -50,7 +55,8 @@ class VisibleText(HTMLParser):
 def visible(source, article):
     if source == "ra":
         return article["head"] + " " + article["text"].replace("||"," ||")
-    parser = VisibleText()
+    # Wiktionary section labels are controls, not definition text.
+    parser = VisibleText(omit_details=source in wiktionary.EDITIONS)
     if source in WITH_HEADING:
         parser.parts.extend((article["head"], " "))
     parser.feed(article["html"])
@@ -59,7 +65,8 @@ def visible(source, article):
 
 
 def asset(path):
-    return json.loads(path.read_text().removeprefix("document.currentScript.lexiconData=").removesuffix(";\n"))
+    payload = json.loads(path.read_text().removeprefix("document.currentScript.lexiconData=").removesuffix(";\n"))
+    return json.loads(gzip.decompress(base64.b64decode(payload))) if isinstance(payload, str) else payload
 
 
 def fingerprint(value):

@@ -124,7 +124,7 @@
     return {groups:[...groups.values()],raw:raw.join("\n")};
   }
 
-  const fromDictionaries = ["mw","ap90","md","bop","gra"];
+  const fromDictionaries = ["mw","ap90","md","bop","gra","wiktsa"];
   const toDictionaries = ["ae","mwe"];
   const api = {key,display,devanagari,articleDevanagari,isDevanagari,sortKey,analyze,fromDictionaries,toDictionaries};
   if (typeof module === "object" && module.exports) module.exports = api;

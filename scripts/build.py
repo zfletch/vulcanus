@@ -1,6 +1,7 @@
 """Build browser-readable indexes and article blocks from the local source editions."""
 import argparse
 import base64
+import gzip
 import hashlib
 import html
 import json
@@ -23,6 +24,7 @@ import reader_release
 import sanskrit
 import search_data
 import smith_hall
+import wiktionary
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
@@ -239,8 +241,14 @@ def build(source, rows):
 
     def flush():
         encoded = json.dumps(articles, ensure_ascii=False, separators=(",", ":")).encode()
+        payload = articles
+        if source in wiktionary.EDITIONS:
+            # Paradigms repeat substantial markup. Reuse the text index codec
+            # and hash the stored payload, including its compression.
+            payload = base64.b64encode(gzip.compress(encoded, compresslevel=6, mtime=0)).decode("ascii")
+            encoded = json.dumps(payload).encode()
         name = hashlib.sha256(encoded).hexdigest()[:20]
-        dump_asset(f"{source}/{name}", articles)
+        dump_asset(f"{source}/{name}", payload)
         blocks.append(name)
         articles.clear()
 
@@ -282,6 +290,8 @@ def main():
                "middle": ("middle-liddell", lambda d: tei_editions.school_dictionary(d, True)),
                "cun": ("cunliffe", cunliffe_data.cunliffe), "ubs": ("ubs", modern_editions.ubs),
                "wiki": ("wikimedia-greek", modern_editions.wikimedia),
+               **{code: ("wiktionary", lambda d, key=code: wiktionary.records(d, key))
+                  for code in wiktionary.EDITIONS},
                "gaff": ("gaffiot", french_data.gaffiot), "bailly": ("bailly", french_data.bailly)}
     pins = json.loads((SOURCES / "dictionary-inputs.json").read_text())
     def verify(dirname, filename):

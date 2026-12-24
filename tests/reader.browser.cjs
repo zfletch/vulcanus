@@ -64,6 +64,229 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
     const lookup = page.locator("#nav-lookup");
     const box = label => page.getByRole("checkbox",{name:label,exact:true});
 
+    await t.test("Latin Wiktionary has independent closed sections and tables stay inside the article",async () => {
+      for (const mobile of [true,false]) {
+        const reader = await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const files = [];
+        reader.on("request",req=>{ if (req.url().includes("/data/wikt/")) files.push(req.url()); });
+        const articles = reader.locator(".article-body.wikt");
+        const box = reader.locator('[data-id="wikt"]').getByRole("checkbox",{name:"Wiktionary",exact:true});
+        const configure = async on => {
+          await reader.locator("#nav-settings").click();
+          assert.equal(await box.isChecked(),!on);
+          if (mobile) await box.tap(); else await box.press("Space");
+          await reader.locator("#nav-lookup").click();
+          await ready(reader);
+        };
+        try {
+          await reader.goto(app+"?lang=la&q=amo");
+          await ready(reader);
+          assert.deepEqual(files,[]);
+          const others = () => reader.locator(".article:not(:has(.wikt))").evaluateAll(rows=>rows.map(r=>r.id));
+          const original = await others();
+          await configure(true);
+          assert.equal(await articles.count(),2);
+          assert.deepEqual(await others(),original);
+          const verb = articles.filter({hasText:"to love"});
+          const toggle=async summary=>mobile ? summary.tap() : summary.press("Enter");
+          assert.equal(await articles.locator("details[open]").count(),0);
+          assert.equal(await verb.locator(".etym").isVisible(),false);
+          assert.ok(await verb.locator("ol").isVisible());
+          await toggle(verb.getByText("Etymology",{exact:true}));
+          assert.match(await verb.locator(".etym").innerText(),/Proto-Italic/);
+          const source = reader.locator(".article:has(.wikt)").first();
+          assert.equal(await source.locator(".source-link").getAttribute("href"),"https://en.wiktionary.org/wiki/amo#Latin");
+          assert.match(await source.locator(".article-source").innerText(),/Wiktionary contributors · CC BY-SA 4.0/);
+          const summary = verb.getByText("Conjugation",{exact:true}), grid = verb.locator(".paradigm");
+          assert.ok(!await grid.isVisible());
+          await toggle(summary);
+          assert.equal(await verb.locator("details[open]").count(),2);
+          assert.match(await grid.innerText(),/amābāmus/);
+          assert.equal(await grid.locator("caption").innerText(),"Conjugation of amō (first conjugation)");
+          assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          if (mobile) assert.ok(await grid.evaluate(el=>{el.scrollLeft=200;return el.scrollLeft>0;}));
+          await source.locator(".entry-toggle").click();
+          assert.ok(!await grid.isVisible());
+          await source.locator(".entry-toggle").click();
+          assert.ok(await grid.isVisible());
+          await summary.click();
+          assert.ok(!await grid.isVisible());
+          await reader.goto(app+"?lang=la&q=canis");
+          await ready(reader);
+          const dog=articles.filter({hasText:"a dog, a hound"});
+          const dogCard=reader.locator(".article").filter({has:dog});
+          const dogToggle=dogCard.getByRole("button",{name:"canis 1, Noun, Wiktionary",exact:true});
+          await toggle(dogToggle);
+          assert.equal(await dogCard.locator(".entry-identifier").innerText(),"canis");
+          assert.equal(await dogCard.locator(".category").textContent(),"Homonym 1 · Noun");
+          await toggle(dogToggle);
+          assert.equal(await articles.locator("details[open]").count(),0);
+          assert.deepEqual(await dog.locator("summary").allTextContents(),[
+            "Alternative forms","Pronunciation","Etymology","Declension","Synonyms","Derived terms","Descendants"]);
+          assert.deepEqual(await articles.filter({hasText:"a river in Arabia"}).locator("summary").allTextContents(),
+            ["Pronunciation","Declension"]);
+          for (const [label,sample] of [["Alternative forms","canēs"],["Pronunciation","[ˈka.nɪs]"],
+            ["Etymology","Proto-Indo-European"],["Declension","canibus"],["Synonyms","lātrātor"],
+            ["Derived terms","canārius"],["Descendants","Sardinian"]]) {
+            const control=dog.getByText(label,{exact:true});
+            assert.ok((await control.boundingBox()).height>=44);
+            await toggle(control);
+            assert.ok((await dog.innerText()).includes(sample),label);
+            assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            await toggle(control);
+            assert.equal(await dog.locator("details[open]").count(),0);
+          }
+          await reader.goto(app+"?lang=la&q=audendum");
+          await ready(reader);
+          await toggle(articles.getByText("Declension",{exact:true}));
+          const tables=articles.locator("details details summary");
+          assert.deepEqual(await tables.allInnerTexts(),["Second declension (1)","Second declension (2)"]);
+          await toggle(tables.last());
+          assert.equal(await articles.locator(".paradigm:visible").count(),1);
+          await reader.goto(app+"?lang=la&q=bonus");
+          await ready(reader);
+          const adjective=reader.locator(".article").filter({has:reader.locator("header .category",{hasText:"Adjective"})}).locator(".article-body.wikt");
+          assert.equal(await adjective.locator("details[open]").count(),0);
+          await toggle(adjective.getByText("Etymology",{exact:true}));
+          assert.match(await adjective.innerText(),/Etymology tree/);
+          assert.match(await adjective.innerText(),/Inherited from Old Latin duonus/);
+          assert.equal(await articles.locator("details[open]").count(),1);
+          assert.equal(await adjective.locator("details details").count(),0);
+          await reader.goto(app+"?lang=la&q=amabamus");
+          await ready(reader);
+          assert.equal(await articles.count(),0);
+          await expandAnalyses(reader);
+          await reader.locator(".form-choice").first().click();
+          await ready(reader);
+          assert.equal(await articles.count(),2);
+          await reader.reload();
+          await ready(reader);
+          assert.match(await verb.innerText(),/amō/);
+          await configure(false);
+          assert.equal(await articles.count(),0);
+          assert.deepEqual(await others(),original);
+        } finally { await reader.close(); }
+      }
+    });
+
+    await t.test("Greek and Sanskrit Wiktionary share the Latin controls and opt in independently",async () => {
+      for (const mobile of [true,false]) {
+        const reader=await browser.newPage(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
+          {viewport:{width:1200,height:820},colorScheme:"light"});
+        const click=async el=>mobile ? el.tap() : el.press("Space");
+        const box=id=>reader.locator('input[data-dictionary][value="'+id+'"]');
+        const find=async(lang,q)=>{
+          await reader.goto(app+"?"+new URLSearchParams({lang,q}));
+          await ready(reader);
+        };
+        const fits=()=>reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+        const requests=[];
+        reader.on("request",r=>{if(/\/data\/wikt(?:sa|grc)?\//.test(r.url())) requests.push(r.url());});
+        const article=id=>reader.locator(".article-body."+id);
+        try {
+          await find("grc","λογος");await find("sa","agni");
+          assert.deepEqual(requests,[]);
+          await reader.locator("#nav-settings").click();
+          for (const id of ["wikt","wiktgrc","wiktsa"]) assert.equal(await box(id).isChecked(),false);
+          await click(box("wiktgrc"));
+          await find("grc","·");
+          assert.match(await article("wiktgrc").innerText(),/The high point/);
+          await find("grc","lo/gos");
+          const greek=article("wiktgrc");
+          assert.equal(await greek.locator("details[open]").count(),0);
+          assert.match(await greek.innerText(),/that which is said/);
+          const source=reader.locator(".article:has(.wiktgrc)");
+          assert.ok((await source.locator(".source-link").getAttribute("href")).endsWith("#Ancient_Greek"));
+          assert.match(await source.locator(".article-source").innerText(),/Wiktionary contributors · CC BY-SA 4.0/);
+          for (const [label,body] of [["Declension","λόγοι"],["Etymology","Proto-Hellenic"]]) {
+            const control=greek.getByText(label,{exact:true});
+            await click(control);assert.ok((await greek.innerText()).includes(body));
+            await click(control);assert.equal(await greek.locator("details[open]").count(),0);
+          }
+          assert.equal(await greek.locator("details details").count(),0,"λόγος opens its only table directly");
+          await find("grc","λύω");
+          const conjugation=greek.getByText("Conjugation",{exact:true});
+          const toggles=greek.locator("details details > summary");
+          await click(conjugation);
+          assert.equal(await toggles.count(),14);
+          await find("grc","καλέω");
+          assert.equal(await greek.locator("details[open]").count(),0);
+          await click(conjugation);
+          assert.equal(await toggles.count(),35);
+          const titles=await toggles.allInnerTexts();
+          assert.equal(new Set(titles).size,35);
+          assert.equal(titles[0],"Present: κᾰλέω, κᾰλέομαι (Attic, uncontracted)");
+          assert.equal(titles[34],"Future perfect: κεκλήσομαι (Ionic)");
+          assert.equal(await greek.locator(".paradigm:visible, .table-notes:visible").count(),0);
+          const parentBox=await conjugation.boundingBox(),childBox=await toggles.first().boundingBox();
+          assert.ok(childBox.x>parentBox.x && childBox.x-parentBox.x<=24 && childBox.height>=44);
+          await click(toggles.first());
+          const grid=greek.locator(".paradigm").first();
+          assert.ok(await grid.isVisible());
+          assert.equal((await grid.boundingBox()).width,parentBox.width,"the indentation is only for the controls");
+          assert.equal(await grid.locator("table").getAttribute("aria-labelledby"),await toggles.first().getAttribute("id"));
+          assert.match(await grid.innerText(),/κᾰλέεις/);
+          assert.equal(await greek.locator(".table-notes:visible").count(),1);
+          if (mobile) assert.ok(await grid.evaluate(el=>{el.scrollLeft=100;return el.scrollLeft>0;}));
+          await click(toggles.last());
+          assert.equal(await greek.locator(".paradigm:visible").count(),2);
+          await click(toggles.first());
+          assert.ok(!await grid.isVisible());
+          await click(conjugation);
+          // WebKit can retain the last layout of an open inner table while
+          // its outer disclosure is closed. Check the collapsed row itself.
+          assert.ok(await conjugation.evaluate(el=>!el.parentElement.open &&
+            el.parentElement.offsetHeight===el.offsetHeight));
+          await click(conjugation);
+          assert.ok(await conjugation.evaluate(el=>el.parentElement.open));
+          assert.ok(await greek.locator(".paradigm").last().isVisible());
+          assert.ok(await fits());
+          await find("sa","अग्नि");
+          assert.ok(requests.every(u=>u.includes("/wiktgrc/")));
+          await reader.locator("#nav-settings").click();
+          await click(box("wiktsa"));
+          assert.equal(await box("wikt").isChecked(),false);
+          const sanskrit=article("wiktsa");
+          const fire=sanskrit.filter({hasText:"sacrificial fire"});
+          for (const [script,expected] of [["Devanagari","अ॒ग्नि"],["IAST","agní"],["Both","अ॒ग्नि (agní)"]]) {
+            await reader.getByRole("radio",{name:script,exact:true}).click();
+            await find("sa",script==="Both" ? "अग्नि" : "agni");
+            assert.equal(await sanskrit.count(),2);
+            assert.equal(await fire.locator(".lemma").innerText(),expected);
+            const fireCard=reader.locator(".article").filter({has:fire});
+            const fireToggle=fireCard.getByRole("button",{name:expected+", Noun, Wiktionary",exact:true});
+            await click(fireToggle);
+            assert.equal(await fireCard.locator(".entry-identifier").innerText(),expected);
+            assert.ok(await fits());
+            await click(fireToggle);
+            assert.equal(await fire.locator(".lemma").innerText(),expected);
+            assert.equal(await sanskrit.locator("details[open]").count(),0);
+            await click(fire.getByText("Declension",{exact:true}));
+            const form=await fire.locator("td").first().innerText();
+            assert.equal(form.includes("अ॒ग्निः"),script!=="IAST");
+            assert.equal(form.includes("agníḥ"),script!=="Devanagari");
+            assert.ok(await fits());
+            await reader.locator("#nav-settings").click();
+          }
+          await find("sa","gacchati");
+          await click(sanskrit.getByText("Conjugation",{exact:true}));
+          const verbTables=sanskrit.locator("details details > summary");
+          assert.equal(await verbTables.count(),2);
+          assert.match(await verbTables.first().innerText(),/^Present: गच्छ॑ति \(gácchati\)/);
+          assert.equal(await sanskrit.locator(".paradigm:visible").count(),0);
+          await click(verbTables.first());
+          assert.match(await sanskrit.innerText(),/gácchanti/);
+          await reader.reload();await ready(reader);
+          assert.equal(await sanskrit.locator("details[open]").count(),0);
+          await reader.locator("#nav-settings").click();await click(box("wiktgrc"));
+          await find("grc","λόγος");assert.equal(await greek.count(),0);
+          await find("sa","अग्नि");assert.equal(await sanskrit.count(),2);
+          assert.ok(await fits());
+        } finally {await reader.close();}
+      }
+    });
+
     await t.test("Sanskrit directions, scripts, morphology and saved dictionary choices",async () => {
       for (const mobile of [true,false]) {
         const fresh = await browser.newContext(mobile ? {...devices[device],viewport:{width:320,height:740},colorScheme:"dark"} :
@@ -380,7 +603,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         await reader.reload();
         await reader.getByRole("heading",{name:"About Vulcanus"}).waitFor();
         await reader.getByRole("link",{name:"Settings",exact:true}).click();
-        assert.equal(await reader.getByRole("checkbox").count(),21);
+        assert.equal(await reader.getByRole("checkbox").count(),24);
         await reader.locator("#nav-lookup").click();
         await ready(reader);
         assert.equal(new URL(reader.url()).searchParams.get("q"),"μῆνις");
@@ -1274,7 +1497,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]);
         assert.equal(await reader.locator("input[data-dictionary]:checked").count(),16);
         for (const id of ["elem","middle","cun","ubs","wiki","mw","ap90","ae","mwe"]) assert.ok(await dictionary(id).isChecked(),id);
-        for (const id of ["gaff","bailly","md","bop","gra"]) assert.equal(await dictionary(id).isChecked(),false,id);
+        for (const id of ["gaff","wikt","bailly","md","bop","gra","wiktgrc","wiktsa"]) assert.equal(await dictionary(id).isChecked(),false,id);
         await search("la","motus");
         for (const label of ["From Latin","To Latin","From Greek","To Greek","From Sanskrit","To Sanskrit"]) {
           assert.equal(await reader.getByRole("radio",{name:label,exact:true}).count(),1);
@@ -1293,7 +1516,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
         assert.match(await reader.locator(".article-body.wiki").innerText(),/Ὑπολογιστικὴ μηχανή/);
         await search("en-grc","integration");
         assert.match(await reader.getByText("Atticist Greek",{exact:true}).evaluate(dt => dt.nextElementSibling.textContent),/Ὁλοκλήρωσις/);
-        assert.ok(!paths.some(p => /\/(bailly|gaff)\//.test(p)),"opt-in indexes should load only after enabling them");
+        assert.ok(!paths.some(p => /\/(bailly|gaff|wikt|wiktgrc|wiktsa)\//.test(p)),"opt-in indexes should load only after enabling them");
 
         await reader.goto(app + "?view=settings");
         await dictionary("ls").uncheck();
@@ -1540,22 +1763,24 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           assert.deepEqual(lists[0],lists[1]);
           assert.equal(new Set(lists[0].map(group=>group.x)).size,mobile ? 1 : 2);
           const labels = Object.fromEntries(lists[0].flatMap(group=>group.rows));
-          assert.equal(Object.keys(labels).length,21);
+          assert.equal(Object.keys(labels).length,24);
           for (const [id,name] of Object.entries({
-            gaff:"Gaffiot 2016 (French)",bailly:"Bailly 2020 (French)",lsj:"Liddell–Scott–Jones (LSJ)",
+            gaff:"Gaffiot 2016 (French)",wikt:"Wiktionary",wiktgrc:"Wiktionary",wiktsa:"Wiktionary",bailly:"Bailly 2020 (French)",lsj:"Liddell–Scott–Jones (LSJ)",
             mw:"Monier-Williams 1899",ap90:"Apte 1890",md:"Macdonell 1893",mwe:"Monier-Williams 1851",
             bop:"Bopp 1847 (Latin)",gra:"Grassmann 1873 (German)"
           })) assert.equal(labels[id],name);
           for (const [id,name] of Object.entries(labels)) {
-            assert.equal(await reader.getByRole("checkbox",{name,exact:true}).getAttribute("value"),id);
-            assert.equal(await reader.getByRole("button",{name:"Download "+name,exact:true}).getAttribute("data-edition"),id);
+            const row=reader.locator('[data-id="'+id+'"]');
+            assert.equal(await row.getByRole("checkbox",{name,exact:true}).getAttribute("value"),id);
+            assert.equal(await row.getByRole("button",{name:"Download "+name,exact:true}).getAttribute("data-edition"),id);
           }
-          for (const id of ["gaff","bailly","bop","gra"]) {
-            const box = reader.getByRole("checkbox",{name:labels[id],exact:true});
+          for (const id of ["gaff","wikt","bailly","bop","gra","wiktgrc","wiktsa"]) {
+            const row=reader.locator('[data-id="'+id+'"]');
+            const box = row.getByRole("checkbox",{name:labels[id],exact:true});
             assert.equal(await box.isChecked(),false);
             if (mobile) await box.tap(); else await box.press("Space");
             assert.ok(await box.isChecked());
-            assert.ok(await reader.getByRole("button",{name:"Download "+labels[id],exact:true}).isEnabled());
+            assert.ok(await row.getByRole("button",{name:"Download "+labels[id],exact:true}).isEnabled());
           }
           assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth <= innerWidth &&
             [...document.querySelectorAll(".settings label,.settings button:not([hidden])")].every(el=>el.getBoundingClientRect().height>=44)));
@@ -1647,7 +1872,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       assert.equal(new Set(grantLabels).size,2);
       await page.goto(app + "?lang=la&q=motus");
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),21);
+      assert.equal(await page.getByRole("checkbox").count(),24);
       await box("Lewis & Short").uncheck();
       await box("Lewis’s Elementary Latin Dictionary").uncheck();
       await box("Riddle & Arnold").uncheck();
@@ -1777,7 +2002,7 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       await expandAnalyses(page);await page.getByRole("button",{name:"Matches",exact:true}).click();
       await page.getByRole("listbox",{name:"Matches"}).getByRole("option").first().waitFor();
       await gear.click();
-      assert.equal(await page.getByRole("checkbox").count(),21);
+      assert.equal(await page.getByRole("checkbox").count(),24);
       assert.equal(requests.some(url => url.includes("release.json") || /^https?:/.test(url)),false);
       assert.deepEqual(errors,[]);
     });

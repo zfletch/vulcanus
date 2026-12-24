@@ -2,7 +2,9 @@
 import hashlib
 import json
 
-from sanskrit import FROM_SANSKRIT
+from sanskrit import FROM_SANSKRIT as COLOGNE_FROM_SANSKRIT
+
+FROM_SANSKRIT = (*COLOGNE_FROM_SANSKRIT, "wiktsa")
 
 ASSET_PREFIX = "document.currentScript.lexiconData="
 FACSIMILE = "sources/autenrieth/homericdictiona00aute.pdf"
