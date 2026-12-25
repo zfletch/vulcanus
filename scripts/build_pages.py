@@ -1,6 +1,5 @@
 """Stage the public Pages reader from a complete local Vulcanus build."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -10,22 +9,6 @@ import reader_release
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_PREFIX = "document.currentScript.lexiconData="
-
-
-def upstream_stems():
-    stemlib = ROOT / "sources/morpheus/stemlib"
-    manifest = json.loads((stemlib / "stemlib-manifest.json").read_text())
-    digest = hashlib.sha256()
-    files = []
-    for entry in manifest["files"]:
-        data = (stemlib / entry["path"]).read_bytes()
-        if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
-            raise ValueError("Unexpected Morpheus input: " + entry["path"])
-        files.append([entry["path"], len(data)])
-        digest.update(data)
-    revision = manifest["revision"]
-    return {"baseURL": f"https://raw.githubusercontent.com/alpheios-project/morpheus/{revision}/dist/stemlib/",
-            "files": files, "sha256": digest.hexdigest()}
 
 
 def stage(output):
@@ -50,9 +33,8 @@ def stage(output):
             copy((index.parent / (name + ".js")).relative_to(ROOT))
     for model in (*MODEL_NAMES, *MIGRATION_MODELS):
         copy("app/data/models/" + model + ".js")
-    copy("app/data/morpheus/engine.js")
-    stems = json.dumps(upstream_stems(), separators=(",", ":"))
-    (output / "app/data/morpheus/stems.js").write_text(ASSET_PREFIX + stems + ";\n")
+    for name in ("engine.js", "stems.js"):
+        copy("app/data/morpheus/" + name)
 
     if (ROOT / "app/data/heritage/forms.js").is_file():
         for file in heritage_files(ROOT / "app/data"):

@@ -26,7 +26,7 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Wiktionary | Latin, Ancient Greek and Sanskrit to English dictionaries | [English Wiktionary via Kaikki.org](sources/wiktionary/NOTICE.md) | CC BY-SA 4.0 |
 | Gaffiot 2016 | Latin to French dictionary | [Digital Gaffiot JSON](https://github.com/Gaffiot/digital-gaffiot-json) | CC BY-NC-ND 4.0 |
 | Bailly 2020 | Ancient Greek to French dictionary | [Gérard Gréco’s StarDict edition](http://gerardgreco.free.fr/spip.php?article52) | CC BY-NC-ND 4.0 |
-| Morpheus | Ancient Greek morphological parser | [libmorpheus](https://github.com/defense-humanites/libmorpheus/tree/v0.6.0) and [Alpheios Greek stems](https://github.com/alpheios-project/morpheus/tree/4632415fe93c85e9fdca47a0c5a13f31385f0023/dist/stemlib/Greek) | AGPL-3.0-or-later, MPL-2.0, MIT (WASM); [stem data terms](sources/morpheus/NOTICE.md) |
+| Morpheus | Ancient Greek morphological parser | [libmorpheus](https://github.com/defense-humanites/libmorpheus/tree/v0.6.0) and [Perseids Greek stem library](https://github.com/perseids-tools/morpheus/tree/ab6898ffed335fc6169fa02c9940657a9b5a78e0/stemlib/Greek) | AGPL-3.0-or-later, MPL-2.0, MIT (WASM); MPL-2.0 (stems) |
 | Monier-Williams 1899 | Sanskrit to English dictionary | [Cologne MW](https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/downloads/mwxml.zip) | CC BY-NC-SA 3.0 |
 | Apte 1890 | Sanskrit to English dictionary | [Cologne AP90](https://www.sanskrit-lexicon.uni-koeln.de/scans/AP90Scan/2020/downloads/ap90xml.zip) | CC BY-NC-SA 3.0 |
 | Macdonell 1893 | Sanskrit to English dictionary | [Cologne MD](https://www.sanskrit-lexicon.uni-koeln.de/scans/MDScan/2020/downloads/mdxml.zip) | CC BY-NC-SA 3.0 |

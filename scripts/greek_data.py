@@ -195,14 +195,20 @@ def morpheus_assets(directory):
                          "factory": module_url(member("dist/morpheus.mjs")),
                          "wasm": b64(member("dist/morpheus.wasm"))}
     stemlib = directory / "stemlib"
-    manifest = json.loads((stemlib / "stemlib-manifest.json").read_text())
-    if manifest["revision"] != "4632415fe93c85e9fdca47a0c5a13f31385f0023" or len(manifest["files"]) != 155:
+    manifest_bytes = (stemlib / "stemlib-manifest.json").read_bytes()
+    if hashlib.sha256(manifest_bytes).hexdigest() != "b9ac31dfd9f1602503c17bc31f30556d476ec82c0992c01f91d3402f73e3cf59":
+        raise ValueError("Unexpected Greek stem library manifest")
+    if hashlib.sha256((stemlib / "UPSTREAM-LICENSE").read_bytes()).hexdigest() != "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5":
+        raise ValueError("Unexpected Greek stem library license")
+    manifest = json.loads(manifest_bytes)
+    if (manifest["dataset"], manifest["revision"], manifest["subset"], manifest["languages"], len(manifest["files"])) != (
+            "perseids", "ab6898ffed335fc6169fa02c9940657a9b5a78e0", "runtime", ["grc"], 158):
         raise ValueError("Unexpected Greek stem library")
     data = bytearray()
     files = []
     for entry in manifest["files"]:
         content = (stemlib / entry["path"]).read_bytes()
-        if hashlib.sha256(content).hexdigest() != entry["sha256"]:
+        if len(content) != entry["size"] or hashlib.sha256(content).hexdigest() != entry["sha256"]:
             raise ValueError("Stem library checksum mismatch: " + entry["path"])
         files.append([entry["path"], len(content)])
         data.extend(content)

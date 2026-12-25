@@ -82,15 +82,6 @@
     catch { return navigator.onLine ? null : []; }
   }
 
-  async function readStems() {
-    if (!controller()) return null;
-    try {
-      if (!(await status()).managed) return null;
-      const res = await fetch("app/data/morpheus/stemlib.bin?v="+release);
-      return res.ok ? await res.arrayBuffer() : null;
-    } catch { return null; }
-  }
-
   async function prepareUpdate(version) {
     const worker = controller();
     if (!worker) return true;
@@ -204,5 +195,5 @@
     navigator.serviceWorker.addEventListener("controllerchange",() => { cachedStatus = undefined; refresh(); });
     for (const type of ["online","offline","pageshow"]) window.addEventListener(type,() => { cachedStatus = undefined; refresh(); });
   }
-  window.VulcanusOffline = {mount,savedEditions,readStems,prepareUpdate};
+  window.VulcanusOffline = {mount,savedEditions,prepareUpdate};
 })();

@@ -1,9 +1,9 @@
 /* The registration is scoped to this copy of the reader. Only a download opts it in. */
 "use strict";
-importScripts("app/stems.js");
 
 const scope = self.registration.scope;
-const virtualStems = "app/data/morpheus/stemlib.bin";
+// Retain the already-cached virtual asset of previous releases until migration finishes.
+const legacyStems = "app/data/morpheus/stemlib.bin";
 const releaseID = /^[0-9a-f]{24}$/;
 const databaseName = "vulcanus-offline-v1:" + new URL(scope).pathname;
 let connection, knownState, work = Promise.resolve(), latestProgress;
@@ -116,10 +116,8 @@ function validate(manifest, release) {
     if (!new URL(path,scope).href.startsWith(scope) || !/^[a-zA-Z0-9._/-]+$/.test(path) || path.split("/").includes("..") ||
         !Number.isSafeInteger(size) || size < 0 || !/^[0-9a-f]{64}$/.test(hash)) throw new Error("Invalid offline file list.");
   }
-  if (manifest.upstream && (!rows.has(virtualStems) || rows.get(virtualStems)[2] !== manifest.upstream.sha256 ||
-      !/^https:\/\/raw\.githubusercontent\.com\/alpheios-project\/morpheus\/[0-9a-f]{40}\/dist\/stemlib\/$/.test(manifest.upstream.baseURL) ||
-      !manifest.upstream.files.every(([path,size]) => /^Greek\/[\w./-]+$/.test(path) && !path.includes("..") && Number.isSafeInteger(size) && size >= 0)))
-    throw new Error("Invalid Greek morphology inventory.");
+  if (manifest.upstream || rows.has(legacyStems))
+    throw new Error("Reload to download the bundled Greek morphology.");
   return manifest;
 }
 
@@ -133,19 +131,14 @@ async function fetchManifest(release) {
 
 const hex = bytes => Array.from(new Uint8Array(bytes),byte => byte.toString(16).padStart(2,"0")).join("");
 
-async function downloadAsset(row, manifest, tick) {
+async function downloadAsset(row, manifest) {
   const [path,size,hash] = row;
-  let buffer;
-  if (path === virtualStems) {
-    // Reuse a previously verified ordinary Greek lookup, or acquire the pinned files from upstream.
-    buffer = await VulcanusStems.stemBuffer(manifest.upstream,{remember:false,progress:tick});
-  } else {
-    const url = new URL(path,scope);
-    url.searchParams.set("v",manifest.release);
-    const response = await fetch(url,{cache:"no-store",signal:AbortSignal.timeout?.(60000)});
-    if (!response.ok) throw new Error("Download interrupted (HTTP " + response.status + "). Reconnect and retry.");
-    buffer = await response.arrayBuffer();
-  }
+  if (path === legacyStems) throw new Error("Reload to download the bundled Greek morphology.");
+  const url = new URL(path,scope);
+  url.searchParams.set("v",manifest.release);
+  const response = await fetch(url,{cache:"no-store",signal:AbortSignal.timeout?.(60000)});
+  if (!response.ok) throw new Error("Download interrupted (HTTP " + response.status + "). Reconnect and retry.");
+  const buffer = await response.arrayBuffer();
   if (buffer.byteLength !== size || hex(await crypto.subtle.digest("SHA-256",buffer)) !== hash)
     throw new Error("The downloaded file did not match this release. Retry when the site has finished updating.");
   return buffer;
@@ -249,9 +242,9 @@ async function change({op,release,id}) {
   const unique = new Map(files(next).map(row => [row[2],row]));
   const pending = [...unique.values()].filter(row => !keys.has(row[2]));
   const total = pending.reduce((n,row) => n + row[1],0);
-  let written = 0, partialStems = 0, last = 0;
+  let written = 0, last = 0;
   function progress(force = false) {
-    latestProgress = {op,id,done:Math.min(total,written+partialStems),total};
+    latestProgress = {op,id,done:Math.min(total,written),total};
     if (force || Date.now()-last > 180) { last = Date.now(); notify({progress:latestProgress}).catch(() => {}); }
   }
   progress(true);
@@ -264,9 +257,8 @@ async function change({op,release,id}) {
       for (const row of queue) {
         if (failure) return;
         try {
-          const body = await downloadAsset(row,manifest,amount => { partialStems += amount; progress(); });
+          const body = await downloadAsset(row,manifest);
           await saveAsset(row[2],body);
-          if (row[0] === virtualStems) partialStems = 0;
           written += row[1]; progress();
         } catch (error) { failure ||= error; return; }
       }
@@ -342,7 +334,7 @@ async function respond(event,url,path) {
     !Object.hasOwn(snapshot.manifest.editions,group) || snapshot.selected.includes(group);
   const stored = selected && await read("assets",row[2]);
   if (stored && stored.byteLength === row[1]) return serveBlob(new Blob([stored]),path,event.request.headers.get("Range"));
-  if (path === virtualStems) return new Response(null,{status:404});
+  if (path === legacyStems) return new Response(null,{status:404});
   try {
     const verified = await downloadAsset(row,snapshot.manifest);
     return serveBlob(new Blob([verified]),path,event.request.headers.get("Range"));

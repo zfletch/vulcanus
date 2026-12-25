@@ -1121,7 +1121,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await pref("ls",false);assert.deepEqual(await ids(),[]);assert.ok(await reader.getByText("Article unavailable.",{exact:true}).isVisible());
           await pref("ls",true);assert.deepEqual(await ids(),["ls-26-s2"]);
           await search("grc","ἄν");const greek=await ids();assert.equal(greek.length,11);
-          assert.deepEqual(new Set(await selected()),new Set(["ἄν","ἄν 2"]));
+          // Perseids explicitly distinguishes a)/n1 and a)/n2. Both select the same literal headword.
+          assert.deepEqual(new Set(await selected()),new Set(["ἄν 1","ἄν 2"]));
           await search("grc","αν");assert.deepEqual(await ids(),greek);
           await search("grc","λύσεις");assert.deepEqual(await ids(),[]);await choose("λύσις");
           const chosen=await ids();assert.ok(chosen.includes("ubs-3097") && chosen.includes("lsj-64737"));
@@ -1457,24 +1458,29 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
       } finally { await reader.close(); }
     });
 
-    await t.test("Greek parsing reuses downloaded stem data across page loads",async () => {
+    await t.test("Greek morphology works with a fresh browser and no third-party network access",async () => {
       const fresh = await browser.newContext(devices[device]);
       try {
         const reader = await fresh.newPage();
-        const downloads = [];
-        reader.on("request",request => {
-          const url = new URL(request.url());
-          if (url.hostname === "raw.githubusercontent.com") downloads.push(url.pathname);
+        const external = [], stemLoads = [], origin = new URL(app).origin;
+        await fresh.route("**/*", route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) {
+            external.push(url.href);
+            return route.abort();
+          }
+          if (url.pathname.endsWith("/app/data/morpheus/stems.js")) stemLoads.push(url.href);
+          return route.continue();
         });
         async function parse(word, expected) {
           await reader.goto(app + "?" + new URLSearchParams({lang:"grc", q:word}));
           await ready(reader);
-          assert.match(await reader.locator(".morph-group").first().innerText(),expected);
+          assert.match(await reader.locator(".morph-group").allInnerTexts().then(rows=>rows.join(" ")),expected);
         }
         await parse("μῆνιν",/μῆνις/);
-        const firstLookup = downloads.length;
         await parse("ἔλυσα",/λύω/);
-        assert.equal(downloads.length,firstLookup,"the second document should reuse the Greek stem data");
+        assert.ok(stemLoads.length,"The fresh reader loads the bundled same-origin stem data.");
+        assert.deepEqual(external,[]);
       } finally {
         await fresh.close();
       }
