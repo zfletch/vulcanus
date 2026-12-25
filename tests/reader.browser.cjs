@@ -1121,7 +1121,8 @@ for (const [name,engine,device] of [["Chromium",chromium,"Pixel 7"],["WebKit",we
           await pref("ls",false);assert.deepEqual(await ids(),[]);assert.ok(await reader.getByText("Article unavailable.",{exact:true}).isVisible());
           await pref("ls",true);assert.deepEqual(await ids(),["ls-26-s2"]);
           await search("grc","ἄν");const greek=await ids();assert.equal(greek.length,11);
-          assert.deepEqual(new Set(await selected()),new Set(["ἄν","ἄν 2"]));
+          // Perseids explicitly distinguishes a)/n1 and a)/n2. Both select the same literal headword.
+          assert.deepEqual(new Set(await selected()),new Set(["ἄν 1","ἄν 2"]));
           await search("grc","αν");assert.deepEqual(await ids(),greek);
           await search("grc","λύσεις");assert.deepEqual(await ids(),[]);await choose("λύσις");
           const chosen=await ids();assert.ok(chosen.includes("ubs-3097") && chosen.includes("lsj-64737"));
