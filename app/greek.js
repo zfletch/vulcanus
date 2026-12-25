@@ -62,7 +62,7 @@
     const [api, {default: factory}, wasmModule, buffer] = await Promise.all([
       import(engine.facade), import(engine.factory), WebAssembly.compile(bytes(engine.wasm)),
       (typeof module === "object" && module.exports ? require("./stems") : globalThis.VulcanusStems)
-        .stemBuffer(stems,{readPacked:globalThis.VulcanusOffline?.readStems})
+        .stemBuffer(stems)
     ]);
     const runtime = await api.createMorpheus({factory, wasmModule, moduleOptions: {locateFile: name => name}});
     let at = 0;

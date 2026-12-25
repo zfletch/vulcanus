@@ -48,6 +48,10 @@ class OfflineInventoryTests(unittest.TestCase):
         release = json.loads((ROOT / "app/release.json").read_text())
         self.assertEqual(self.manifest["release"], release["version"])
         shared = self.manifest["shared"]
+        self.assertNotIn("upstream", self.manifest)
+        self.assertNotIn("app/data/morpheus/stemlib.bin", [row[0] for row in shared])
+        stems = offline_data.script_data(ROOT / "app/data/morpheus/stems.js")
+        self.assertEqual(set(stems), {"files", "gzip"})
         paths = {name for name, _, _ in shared}
         self.assertTrue({"index.html", "app/offline.js", "app/manifest.webmanifest", "offline-worker.js",
                          "app/data/morpheus/engine.js", "app/data/morpheus/stems.js",

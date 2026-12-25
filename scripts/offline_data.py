@@ -8,7 +8,6 @@ FROM_SANSKRIT = (*COLOGNE_FROM_SANSKRIT, "wiktsa")
 
 ASSET_PREFIX = "document.currentScript.lexiconData="
 FACSIMILE = "sources/autenrieth/homericdictiona00aute.pdf"
-STEM_PATH = "app/data/morpheus/stemlib.bin"
 MODEL_NAMES = ("ascii", "quantity", "citations")
 MIGRATION_MODELS = {"generator":"latmor-gen", "macronizer":"latmor-macronizer", "surface":"latmor-macron-ascii"}
 PUBLIC_SOURCE_FILES = (
@@ -69,9 +68,6 @@ def inventory(root, shell):
         if index.parent.name in FROM_SANSKRIT:
             rows.extend(heritage)
         result["editions"][index.parent.name] = rows
-    stems = script_data(data / "morpheus/stems.js")
-    if "baseURL" in stems:
-        # Only the browser acquires the Alpheios files. The combined data is never staged for publication.
-        result["upstream"] = {key: stems[key] for key in ("baseURL", "files", "sha256")}
-        result["shared"].append([STEM_PATH, sum(size for _, size in stems["files"]), stems["sha256"]])
+    if "gzip" not in script_data(data / "morpheus/stems.js"):
+        raise ValueError("Greek morphology data must be bundled")
     return result

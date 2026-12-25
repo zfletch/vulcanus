@@ -147,24 +147,30 @@ test("Woodhouse distinguishes homographs and indexes the proper-name appendix", 
   }
 });
 
-test("Pages verifies the upstream Greek files and analyzes the same inflected form", async t => {
+test("the bundled Perseids data is byte-for-byte the pinned runtime subset and never fetches", async t => {
   const {createHash} = require("node:crypto");
   const {gunzipSync} = require("node:zlib");
   const packed = asset("morpheus/stems");
-  const digest = createHash("sha256").update(gunzipSync(Buffer.from(packed.gzip,"base64"))).digest("hex");
-  const stems = {files:packed.files, baseURL:"https://upstream.example/", sha256:digest};
   const directory = path.join(__dirname,"../sources/morpheus/stemlib");
-  let corrupt = true;
-  t.mock.method(globalThis,"fetch",async url => {
-    assert.equal(url.origin,"https://upstream.example");
-    const name = url.pathname.slice(1);
+  const manifest = JSON.parse(fs.readFileSync(path.join(directory,"stemlib-manifest.json"),"utf8"));
+  assert.equal(manifest.dataset,"perseids");
+  assert.equal(manifest.revision,"ab6898ffed335fc6169fa02c9940657a9b5a78e0");
+  assert.equal(manifest.files.length,158);
+  assert.deepEqual(Object.keys(packed).sort(),["files","gzip"]);
+  assert.deepEqual(packed.files,manifest.files.map(({path,size})=>[path,size]));
+  const originals = manifest.files.map(({path:name,size,sha256})=>{
     const data = fs.readFileSync(path.join(directory,name));
-    if (corrupt && name === packed.files[0][0]) data[0] ^= 1;
-    return new Response(data);
+    assert.equal(data.length,size,name);
+    assert.equal(createHash("sha256").update(data).digest("hex"),sha256,name);
+    return data;
   });
+  assert.deepEqual(gunzipSync(Buffer.from(packed.gzip,"base64")),Buffer.concat(originals));
+  t.mock.method(globalThis,"fetch",()=>{throw new Error("Unexpected network request");});
   const engine = asset("morpheus/engine");
-  await assert.rejects(Greek.createAnalyzer(engine,stems),/checksum mismatch/);
-  corrupt = false;
-  const analyze = await Greek.createAnalyzer(engine,stems);
+  const analyze = await Greek.createAnalyzer(engine,packed);
   assert.ok(analyze("μῆνιν").rows.some(r => r.lemma === "μῆνις" && r.features.includes("accusative")));
+  // Preserve the extra Perseids reading rather than manufacturing Alpheios-equivalent results.
+  assert.ok(analyze("ἔλυσα").rows.some(r => r.lemma === "ἐλύω" && r.features.includes("Homeric / Ionic")));
+  await assert.rejects(Greek.createAnalyzer(engine,{files:packed.files}),/must be bundled/);
+  await assert.rejects(Greek.createAnalyzer(engine,{...packed,gzip:"AAA="}));
 });
