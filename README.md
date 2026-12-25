@@ -4,7 +4,7 @@ Vulcanus is a collection of lexica and morphological parsers for Latin, ancient 
 
 ## Offline use
 
-There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to homepage" feature, it can be used like one. The editions can also be downloaded for offline use. The reader, fonts, lexica and morphological parsers are served by the same site; no third-party service is needed for lookups. This is described in the `Settings` page within Vulcanus.
+There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to homepage" feature, it can be used like one. The editions can also be downloaded for offline use. This is described in the `Settings` page within Vulcanus.
 
 ## Editions
 
