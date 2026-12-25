@@ -36,26 +36,6 @@ There is no plan for a Vulcanus app, but, by using iOS' and Android's "add to ho
 | Monier-Williams 1851 | English to Sanskrit dictionary | [Cologne MWE](https://www.sanskrit-lexicon.uni-koeln.de/scans/MWEScan/2020/downloads/mwexml.zip) | CC BY-NC-SA 3.0 |
 | Sanskrit Heritage | Classical Sanskrit morphology | [Gérard Huet](sources/heritage/NOTICE.md) | LGPLLR |
 
-## Wiktionary
-
-Enable **Wiktionary** independently under **From Latin**, **From Greek** or **From Sanskrit** in Settings. All three editions start disabled. Definitions stay visible. Open the sections available for each entry to see pronunciation, etymology, declension or conjugation, and other details. Matches searches the heading and definitions. Purely inflectional entries are filtered out. LatMor, Morpheus and Sanskrit Heritage still analyze inflected words. Each edition is available under **Offline dictionaries**. See the [edition notes](sources/wiktionary/NOTICE.md) for the source snapshot, selection criteria and rebuild instructions.
-
-## Sanskrit
-
-Search in Devanagari or IAST. For example, `कृष्ण` and `kṛṣṇa` open the same entries. Suggestions also help find spellings from unmarked input. Exact search distinguishes `bala` from `bāla`. Macdonell 1893, Bopp 1847 and Grassmann 1873 start disabled. Enable them individually under From Sanskrit in Settings.
-
-In Settings, **Sanskrit script** controls marked passages in dictionary entries in both directions. Choose Devanagari (the default), IAST or Both. The browser remembers this choice. Unmarked text, including Grassmann’s accented Sanskrit, stays as printed.
-
-[Cologne edition notes](sources/cologne/NOTICE.md) explain the headword and transcription rules. [Sanskrit Heritage](sources/heritage/NOTICE.md) analyzes individual forms independently of the dictionaries. Downloading any From Sanskrit dictionary includes the same form bank, stored once.
-
-## Printed page references
-
-The reader puts the start page at the end of the entry details, with `p.` and any column or supplement marker the source supplies. It removes leading zero padding from the page number. The Cologne dictionaries, Autenrieth and Cunliffe supply entry locations. Smith & Hall supplies both a printed page and a scan page. Only the facsimile link uses the scan page.
-
-The Chicago LSJ XML marks page breaks. A citation requires a unique numbered break followed by the next consecutive number, or the final printed break. The files skip 40 numbers and repeat 888 and 1122. This leaves 113,810 entries with page references and 3,375 without.
-
-The current Lewis & Short, Lewis’s Elementary, Gaffiot and Riddle & Arnold files have no reliable entry pagination. Morgan–Owens Silva is a web edition. The reader never treats entry identifiers, sense numbers or references to other works as page numbers.
-
 ## Building
 
-For a fresh checkout, run `python3 scripts/build.py` to generate the local reader and its data. The build adds the current short Git revision into the reader footer.
+For a fresh checkout, run `python3 scripts/build.py` to generate the local reader and its data.
